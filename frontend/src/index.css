@@ -1,0 +1,359 @@
+/* AquaSentinelle CI — console opérateur.
+   Jetons de conception : source unique pour la console React.
+   Réconcilie trois références :
+   - design-system/aquasentinelle-ci/MASTER.md (portail, refonte v2 : papier/encre, niveaux, verre, deux thèmes) ;
+   - maquettes Stitch (DESIGN.md : bleu « Intelligence » #1769AA, bordures #DFE7EF, densité, rayons techniques) ;
+   - app/static/style.css (valeurs exactes du portail, mêmes niveaux d'alerte pour le citoyen et l'opérateur).
+   Tailwind v4 : pas de tailwind.config.js, la configuration vit dans le bloc @theme ci-dessous. */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Thème piloté par data-theme sur <html>, comme le portail (clé localStorage partagée « aqua-theme »). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------ */
+/* 1. Jetons sémantiques — thème clair                                 */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces (papier du portail, cartes blanches de Stitch) */
+  --background: #eff3f7;          /* papier */
+  --foreground: #0b1120;          /* encre — 17,9:1 sur papier */
+  --card: #ffffff;
+  --card-foreground: #0b1120;
+  --popover: #ffffff;
+  --popover-foreground: #0b1120;
+  --surface-2: #e3e9f0;           /* en-têtes de tableau, survols */
+  --surface-3: #d3dce6;
+
+  /* Marque : bleu d'eau institutionnel (Stitch primary-container) */
+  --primary: #1769aa;             /* 5,8:1 sur blanc, 5,2:1 sur papier */
+  --primary-foreground: #ffffff;
+  --primary-soft: #e0eefa;        /* fond d'élément actif */
+  --primary-soft-foreground: #0b4a7d;
+  --secondary: #e3e9f0;
+  --secondary-foreground: #0b1120;
+  --muted: #e3e9f0;
+  --muted-foreground: #4b5a6e;    /* 6,4:1 sur papier */
+  --accent: #e3e9f0;
+  --accent-foreground: #0b1120;
+  --hydro: #0e7490;               /* cyan hydrométrie lisible (texte) — 5,4:1 sur blanc */
+  --hydro-vif: #27b7c5;           /* cyan décoratif : jauges, liserés */
+  --marque: #ea580c;              /* « CI » du logo uniquement */
+
+  /* Bordures : discrètes pour la structure, contrastées pour les champs (WCAG 1.4.11 ≥ 3:1) */
+  --border: #dfe7ef;
+  --input: #8492a6;
+  --ring: #1769aa;
+
+  /* Erreur système (pas un niveau d'alerte) */
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+
+  /* Niveaux d'alerte — identiques au portail. Champ plein = message ; étiquette = sur papier.
+     Chaque niveau porte aussi une forme (rond, triangle, octogone) : lisible sans la couleur. */
+  --niveau-vert: #22c55e;         /* champ plein, encre nuit 8,3:1 */
+  --niveau-vert-texte: #15803d;   /* texte sur blanc 5,0:1 */
+  --niveau-vert-fond: #dcfce7;
+  --niveau-vert-encre: #14532d;   /* sur son fond 8,3:1 */
+  --niveau-orange: #f77f00;       /* orange du drapeau, encre nuit 7,2:1 */
+  --niveau-orange-texte: #c2410c;
+  --niveau-orange-fond: #ffedd5;
+  --niveau-orange-encre: #7c2d12;
+  --niveau-rouge: #c62828;        /* encre blanche 5,6:1 */
+  --niveau-rouge-texte: #b91c1c;
+  --niveau-rouge-fond: #fee2e2;
+  --niveau-rouge-encre: #7f1d1d;
+  --niveau-gris: #64748b;         /* donnée absente / capteur muet */
+  --niveau-gris-fond: #e2e8f0;
+  --niveau-gris-encre: #334155;
+
+  /* Barre latérale */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #334155;
+  --sidebar-primary: #1769aa;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef3f8;
+  --sidebar-accent-foreground: #0b1120;
+  --sidebar-border: #dfe7ef;
+  --sidebar-ring: #1769aa;
+
+  /* Graphiques : séquence hydrologique, indépendante des niveaux */
+  --chart-1: #1769aa;
+  --chart-2: #27b7c5;
+  --chart-3: #0b4a7d;
+  --chart-4: #64748b;
+  --chart-5: #94a3b8;
+
+  /* Élévation (Stitch : bordure + ombre ambiante légère, jamais de lueur) */
+  --ombre-1: 0 1px 3px rgb(16 42 67 / 0.05);
+  --ombre-2: 0 4px 12px rgb(16 42 67 / 0.08);
+  --ombre-3: 0 12px 32px rgb(16 42 67 / 0.16);
+
+  /* Verre : réservé à ce qui flotte (en-tête collant, contrôles de carte) — MASTER §4 */
+  --verre: rgb(255 255 255 / 0.78);
+  --verre-bord: rgb(255 255 255 / 0.7);
+  --flou: blur(18px) saturate(160%);
+
+  /* Formes : géométrie technique. --radius = 6 px → sm 3,6 / md 4,8 / lg 6 / xl 8,4 (cartes) */
+  --radius: 0.375rem;
+
+  /* Gabarit */
+  --hauteur-entete: 4rem;
+  --largeur-laterale: 17rem;
+
+  /* Mouvement */
+  --sortie: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Thème sombre (valeurs du portail, MASTER §4)                     */
+/* ------------------------------------------------------------------ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #070b14;
+  --foreground: #eef2f7;
+  --card: #101827;
+  --card-foreground: #eef2f7;
+  --popover: #121c2e;
+  --popover-foreground: #eef2f7;
+  --surface-2: #18233a;
+  --surface-3: #23304c;
+
+  --primary: #6cb6ef;             /* 8,1:1 sur la carte sombre */
+  --primary-foreground: #06121f;
+  --primary-soft: #11314f;
+  --primary-soft-foreground: #cfe6fa;
+  --secondary: #18233a;
+  --secondary-foreground: #eef2f7;
+  --muted: #18233a;
+  --muted-foreground: #9aa9be;    /* 7,6:1 sur papier sombre */
+  --accent: #18233a;
+  --accent-foreground: #eef2f7;
+  --hydro: #5fd4e0;
+  --hydro-vif: #27b7c5;
+
+  --border: #23304c;
+  --input: #5b6b86;
+  --ring: #6cb6ef;
+
+  --destructive: #f87171;
+  --destructive-foreground: #06121f;
+
+  /* Champs pleins inchangés (ils portent le niveau) ; textes et étiquettes éclaircis */
+  --niveau-vert-texte: #4ade80;
+  --niveau-vert-fond: rgb(34 197 94 / 0.16);
+  --niveau-vert-encre: #86efac;
+  --niveau-orange-texte: #fb923c;
+  --niveau-orange-fond: rgb(247 127 0 / 0.18);
+  --niveau-orange-encre: #fdba74;
+  --niveau-rouge-texte: #f87171;
+  --niveau-rouge-fond: rgb(198 40 40 / 0.24);
+  --niveau-rouge-encre: #fca5a5;
+  --niveau-gris: #94a3b8;
+  --niveau-gris-fond: #1e293b;
+  --niveau-gris-encre: #cbd5e1;
+
+  --sidebar: #0c1422;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #6cb6ef;
+  --sidebar-primary-foreground: #06121f;
+  --sidebar-accent: #152036;
+  --sidebar-accent-foreground: #eef2f7;
+  --sidebar-border: #1b2740;
+  --sidebar-ring: #6cb6ef;
+
+  --chart-1: #6cb6ef;
+  --chart-2: #27b7c5;
+  --chart-3: #b7dbf7;
+  --chart-4: #94a3b8;
+  --chart-5: #64748b;
+
+  --ombre-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --ombre-2: 0 6px 16px rgb(0 0 0 / 0.45);
+  --ombre-3: 0 16px 40px rgb(0 0 0 / 0.6);
+
+  --verre: rgb(12 20 34 / 0.78);
+  --verre-bord: rgb(255 255 255 / 0.08);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Exposition à Tailwind (classes bg-*, text-*, border-*, etc.)     */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-hydro: var(--hydro);
+  --color-hydro-vif: var(--hydro-vif);
+  --color-marque: var(--marque);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-niveau-vert: var(--niveau-vert);
+  --color-niveau-vert-texte: var(--niveau-vert-texte);
+  --color-niveau-vert-fond: var(--niveau-vert-fond);
+  --color-niveau-vert-encre: var(--niveau-vert-encre);
+  --color-niveau-orange: var(--niveau-orange);
+  --color-niveau-orange-texte: var(--niveau-orange-texte);
+  --color-niveau-orange-fond: var(--niveau-orange-fond);
+  --color-niveau-orange-encre: var(--niveau-orange-encre);
+  --color-niveau-rouge: var(--niveau-rouge);
+  --color-niveau-rouge-texte: var(--niveau-rouge-texte);
+  --color-niveau-rouge-fond: var(--niveau-rouge-fond);
+  --color-niveau-rouge-encre: var(--niveau-rouge-encre);
+  --color-niveau-gris: var(--niveau-gris);
+  --color-niveau-gris-fond: var(--niveau-gris-fond);
+  --color-niveau-gris-encre: var(--niveau-gris-encre);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --shadow-niveau-1: var(--ombre-1);
+  --shadow-niveau-2: var(--ombre-2);
+  --shadow-niveau-3: var(--ombre-3);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Échelle typographique (Stitch, planchers relevés à 12 px pour la lisibilité) */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.02em;
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 2rem;
+  --text-metric--letter-spacing: -0.02em;
+
+  --ease-sortie: var(--sortie);
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Base                                                              */
+/* ------------------------------------------------------------------ */
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Focus toujours visible au clavier (jamais retiré) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Chiffres tabulaires : métriques, horodatages, coordonnées */
+  .chiffres {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  /* Verre : uniquement pour ce qui flotte au-dessus d'un contenu */
+  .verre {
+    background: var(--verre);
+    backdrop-filter: var(--flou);
+    -webkit-backdrop-filter: var(--flou);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .verre {
+      background: var(--card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+
+/* Leaflet : contrôles au gabarit, tuiles inversées en sombre (comme le portail) */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--surface-2);
+}
+.leaflet-bar a {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.leaflet-bar a:hover {
+  background: var(--surface-2);
+}
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);
+}
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgb(12 20 34 / 0.8);
+  color: var(--muted-foreground);
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: var(--primary);
+}
+
+/* Mouvement réduit : aucune animation ni transition de déplacement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

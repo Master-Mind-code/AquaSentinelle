@@ -13,3 +13,7 @@ data/sauvegardes/
 
 # captures et rapports de l'inspecteur de design
 .taste-skill/
+
+# console React (frontend/)
+frontend/node_modules/
+frontend/dist/

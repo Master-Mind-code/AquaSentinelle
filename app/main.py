@@ -8,12 +8,13 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import routes_citoyen, routes_operateur, routes_public, routes_terrain
+from app import routes_api_op, routes_citoyen, routes_operateur, routes_public, routes_terrain
 from app.cycle import cycle_complet
 from app.initialisation import initialiser
 from app.settings import ROOT, reglages
@@ -68,6 +69,29 @@ app.include_router(routes_public.router)
 app.include_router(routes_operateur.router)
 app.include_router(routes_citoyen.router)
 app.include_router(routes_terrain.router)
+app.include_router(routes_api_op.router)
+
+# Console opérateur React (DEC-18) : build Vite de frontend/ (base « /console/ »). Le dossier est lu à chaque
+# requête : un « npm run build » suffit, sans redémarrer ; s'il n'existe pas, le reste de l'application tourne.
+CONSOLE = (ROOT / "frontend" / "dist").resolve()
+
+
+@app.get("/console", include_in_schema=False)
+@app.get("/console/{chemin:path}", include_in_schema=False)
+def console_react(chemin: str = ""):
+    """Fichiers du build ; toute autre route /console/... renvoie index.html (routage côté navigateur)."""
+    index = CONSOLE / "index.html"
+    if not index.is_file():
+        raise HTTPException(404, "Console non construite : lancer « npm run build » dans frontend/.")
+    if chemin:
+        f = (CONSOLE / chemin).resolve()
+        if f.is_file() and f.is_relative_to(CONSOLE):
+            # les fichiers de assets/ portent une empreinte dans leur nom : cache long sans risque
+            cache = "public, max-age=31536000, immutable" if chemin.startswith("assets/") else "no-cache"
+            return FileResponse(f, headers={"Cache-Control": cache})
+        if chemin.startswith("assets/"):
+            raise HTTPException(404)  # un script manquant ne doit pas recevoir du HTML
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402

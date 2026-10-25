@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from app.cycle import cycle_complet, traiter_zone
 from app.db import journaliser, transaction
 from app.securite import hacher_mot_de_passe, verifier_mot_de_passe
-from app.services import alertes, curage, ia, pluie, pluviometre, points
+from app.services import alertes, console, ia, pluie, pluviometre, points
 from app.settings import reglages
 from app.web import admin, noter_echec, noter_reussite, operateur, rendu, trop_d_echecs, verifier_csrf
 from src.accord import interpretation, kappa_cohen, matrice_confusion
@@ -60,24 +60,9 @@ def deconnexion(request: Request, csrf: str = Form("")):
 
 @router.get("/operateur")
 def carte(request: Request, op=Depends(operateur)):
-    from app.routes_public import etat_zones
-    rang = {"rouge": 0, "orange": 1, "vert": 2, None: 3}
     with transaction() as cx:
-        zones = etat_zones(cx)
-        a_curer = curage.points_a_curer(cx)
-        derniere_collecte = cx.execute(text("SELECT max(le) FROM journal WHERE type = 'collecte'")).scalar()
-        crues = cx.execute(text("""
-            SELECT count(*) FROM riviere r WHERE r.seuil_orange IS NOT NULL AND
-              (SELECT max(debit_m3s) FROM mesure_debit m WHERE m.zone_id = r.zone_id AND m.prevision
-                 AND m.jour BETWEEN current_date AND current_date + 7) >= r.seuil_orange
-        """)).scalar_one()
-        points_suivis = cx.execute(text("SELECT count(*) FILTER (WHERE NOT perime), count(*) FROM statut_point")).one()
-    for z in zones:
-        z["niveau"] = z["niveau_annonce"] or z["niveau_calcule"]
-    zones.sort(key=lambda z: (rang.get(z["niveau"], 3), z["nom"]))
-    repartition = {n: sum(1 for z in zones if z["niveau"] == n) for n in ("rouge", "orange", "vert")}
-    return rendu(request, "carte.html", zones=zones, repartition=repartition, a_curer=a_curer,
-                 derniere_collecte=derniere_collecte, crues=crues, points_suivis=points_suivis)
+        etat = console.etat_carte(cx)
+    return rendu(request, "carte.html", **etat)
 
 
 @router.get("/operateur/api/points")
@@ -105,32 +90,10 @@ def photo(point_id: str, nom: str, op=Depends(operateur)):
 @router.get("/operateur/signalements")
 def signalements(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        obs = cx.execute(text("""
-            SELECT o.*, r.pseudo, r.fiabilite, p.zone_id, p.demo FROM observation o
-            JOIN point_controle p ON p.id = o.point_id LEFT JOIN relais r ON r.id = o.relais_id
-            WHERE o.statut = 'a_valider' ORDER BY o.recu_le
-        """)).all()
-        recents = cx.execute(text("""
-            SELECT o.id, o.point_id, o.classe, o.statut, o.motif, o.valide_par, o.recu_le, r.pseudo
-            FROM observation o LEFT JOIN relais r ON r.id = o.relais_id
-            WHERE o.statut <> 'a_valider' ORDER BY o.recu_le DESC LIMIT 30
-        """)).all()
-        libres = cx.execute(text("""
-            SELECT s.*, ST_Y(s.position) AS lat, ST_X(s.position) AS lon, r.pseudo, r.fiabilite, z.nom AS zone
-            FROM signalement s LEFT JOIN relais r ON r.id = s.relais_id LEFT JOIN zone z ON z.id = s.zone_id
-            WHERE s.statut = 'a_valider' ORDER BY s.recu_le
-        """)).all()
-        releves = cx.execute(text("""
-            SELECT v.*, z.nom, r.pseudo, r.fiabilite FROM releve_pluviometre v JOIN zone z ON z.id = v.zone_id
-            LEFT JOIN relais r ON r.id = v.relais_id WHERE v.statut = 'a_valider' ORDER BY v.recu_le
-        """)).all()
-        relais = cx.execute(text("""
-            SELECT pseudo, fiabilite, nb_observations, nb_confirmees, nb_rejetees FROM relais
-            ORDER BY nb_observations DESC LIMIT 30
-        """)).all()
+        f = console.file_verification(cx)
     from app.services.signalements import TYPES as TYPES_SIGNALEMENT
-    return rendu(request, "signalements.html", obs=obs, recents=recents, relais=relais, releves=releves,
-                 libres=libres, types_signalement=TYPES_SIGNALEMENT)
+    return rendu(request, "signalements.html", obs=f["obs"], recents=f["recents"], relais=f["relais"],
+                 releves=f["releves"], libres=f["libres"], types_signalement=TYPES_SIGNALEMENT)
 
 
 @router.post("/operateur/signalements/{obs_id}")
@@ -157,23 +120,8 @@ def decider_releve(request: Request, releve_id: int, csrf: str = Form(""), decis
 @router.get("/operateur/alertes")
 def page_alertes(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        attente = cx.execute(text("""
-            SELECT a.*, z.nom, s.pluie_24h_mm, s.entrees FROM alerte a JOIN zone z ON z.id = a.zone_id
-            LEFT JOIN score_risque s ON s.id = a.score_id
-            WHERE a.statut IN ('en_attente','escaladee') ORDER BY a.cree_le
-        """)).all()
-        historique = cx.execute(text("""
-            SELECT a.*, z.nom,
-              (SELECT count(*) FROM envoi e WHERE e.alerte_id = a.id AND e.statut = 'echec') AS echecs,
-              (SELECT count(*) FROM envoi e WHERE e.alerte_id = a.id AND e.statut LIKE 'bloque%') AS bloques
-            FROM alerte a JOIN zone z ON z.id = a.zone_id
-            WHERE a.statut NOT IN ('en_attente','escaladee') ORDER BY a.cree_le DESC LIMIT 100
-        """)).all()
-        latence = cx.execute(text("""
-            SELECT round(avg(latence_ms)) AS moy, max(latence_ms) AS maxi, count(*) AS n FROM alerte
-            WHERE latence_ms IS NOT NULL AND validee_par IS NULL
-        """)).one()
-    return rendu(request, "alertes.html", attente=attente, historique=historique, latence=latence)
+        a = console.alertes(cx)
+    return rendu(request, "alertes.html", attente=a["attente"], historique=a["historique"], latence=a["latence"])
 
 
 @router.post("/operateur/alertes/{alerte_id}")
@@ -196,11 +144,10 @@ def decider_alerte(request: Request, alerte_id: int, csrf: str = Form(""), decis
 @router.get("/operateur/alertes/{alerte_id}/envois")
 def envois(request: Request, alerte_id: int, op=Depends(operateur)):
     with transaction() as cx:
-        a = cx.execute(text("SELECT a.*, z.nom FROM alerte a JOIN zone z ON z.id = a.zone_id WHERE a.id = :i"),
-                       {"i": alerte_id}).first()
+        a = console.alerte(cx, alerte_id)
         if a is None:
             raise HTTPException(404)
-        lignes = cx.execute(text("SELECT * FROM envoi WHERE alerte_id = :i ORDER BY le"), {"i": alerte_id}).all()
+        lignes = console.envois(cx, alerte_id)
     return rendu(request, "envois.html", a=a, envois=lignes)
 
 
@@ -211,18 +158,8 @@ def scores(request: Request, zone: str = "", op=Depends(operateur)):
     with transaction() as cx:
         zones = pluie.zones(cx)
         zone = zone or (zones[0]["id"] if zones else "")
-        historique = cx.execute(text("""
-            SELECT * FROM score_risque WHERE zone_id = :z ORDER BY calcule_le DESC LIMIT 60
-        """), {"z": zone}).all()
-        mesures = cx.execute(text("""
-            SELECT jour, source, pluie_mm FROM mesure_pluie WHERE zone_id = :z AND jour > current_date - 45
-            ORDER BY jour
-        """), {"z": zone}).all()
-        riviere = cx.execute(text("SELECT nom, seuil_orange, seuil_rouge FROM riviere WHERE zone_id = :z"), {"z": zone}).first()
-        debits = cx.execute(text("""
-            SELECT jour, debit_m3s FROM mesure_debit WHERE zone_id = :z AND prevision AND jour > current_date - 45
-            ORDER BY jour
-        """), {"z": zone}).all()
+        d = console.scores_zone(cx, zone)
+    historique, mesures, riviere, debits = d["historique"], d["mesures"], d["riviere"], d["debits"]
     serie = {}
     for m in mesures:
         serie.setdefault(m.source, []).append({"jour": m.jour.isoformat(), "mm": m.pluie_mm})
@@ -377,20 +314,15 @@ async def simuler(request: Request, csrf: str = Form(""), action: str = Form(...
 @router.get("/operateur/journal")
 def page_journal(request: Request, type: str = "", op=Depends(operateur)):
     with transaction() as cx:
-        lignes = cx.execute(text("SELECT * FROM journal WHERE (:t = '' OR type = :t) ORDER BY le DESC LIMIT 300"),
-                            {"t": type}).all()
-        types = [r[0] for r in cx.execute(text("SELECT DISTINCT type FROM journal ORDER BY 1"))]
+        lignes = console.journal(cx, type)
+        types = console.types_journal(cx)
     return rendu(request, "journal.html", lignes=lignes, types=types, type=type)
 
 
 @router.get("/operateur/abonnes")
 def page_abonnes(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        stats = cx.execute(text("""
-            SELECT z.nom, a.canal, count(*) FILTER (WHERE a.actif) AS actifs,
-                   count(*) FILTER (WHERE NOT a.actif) AS desabonnes
-            FROM abonne a JOIN zone z ON z.id = a.zone_id GROUP BY z.nom, a.canal ORDER BY z.nom, a.canal
-        """)).all()
+        stats = console.stats_abonnes(cx)
     return rendu(request, "abonnes.html", stats=stats)
 
 
