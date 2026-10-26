@@ -34,7 +34,7 @@ Chaque ligne porte donc un niveau de confiance :
 | **GSPM** (sapeurs-pompiers militaires) | Intervention sur sinistre | Localisation fiable des personnes en difficulté ; ne pas être sollicité par un canal non officiel | Déduit |
 | **ARTCI** | Régulation des télécoms et des données personnelles | Conformité du traitement des numéros, photos et positions ; cadre de l'envoi de SMS en masse | Déduit |
 | **Opérateurs télécoms** (Orange, MTN, Moov) | Acheminement des SMS ; mise en œuvre du Cell Broadcast | Conditions commerciales ; pas d'usage abusif de l'envoi en masse | Déduit |
-| **Ministère de tutelle** (repreneur possible) | Destinataire envisagé du projet (DEC-18) | Un dossier reprenable : documentation, limites, conformité, chiffrage, licence, responsabilités | **Établi** (décision de l'équipe) |
+| **Ministère de tutelle** (repreneur possible) | Destinataire envisagé du projet (DEC-25) | Un dossier reprenable : documentation, limites, conformité, chiffrage, licence, responsabilités | **Établi** (décision de l'équipe) |
 | **UNDRR / Fondation CIMA** | Plateforme nationale de profil de risque | Articulation éventuelle avec leur cartographie d'exposition | Supposé |
 
 ### 1.2 Acteurs de terrain

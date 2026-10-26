@@ -7,8 +7,15 @@ soutenance à « pourquoi avoir fait ce choix ? » sans improviser.
 **Format d'une entrée :** identifiant, date, statut, contexte, décision, justification,
 alternatives écartées, conséquences, preuve.
 
-**Statuts possibles :** `Proposée` · `Validée` · `Reconstituée` (décision prise dans les faits mais
-jamais écrite — à confirmer par l'équipe) · `Révisée` · `Abandonnée`.
+**Statuts possibles :** `Proposée` · `Validée` · `Prise` · `Reconstituée` (décision prise dans les
+faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Abandonnée`.
+
+> **Règle de numérotation.** Avant d'ouvrir une décision, vérifier ici le dernier numéro utilisé.
+> Un numéro cité dans le code ou dans un document technique **ne se renumérote jamais** : c'est le
+> document qui s'aligne. Une collision s'est produite le 25 octobre 2026 sur DEC-18, attribuée à
+> deux décisions différentes ; elle a été résolue au profit de la console React, référencée dans
+> `app/main.py`, `app/routes_api_op.py` et `frontend/README.md`. La visée professionnelle est
+> devenue DEC-25.
 
 > ⚠️ Les entrées marquées **Reconstituée** ont été déduites des documents de travail et du code
 > existant lors de la mise en structure du 25 octobre 2026. Elles doivent être relues et confirmées
@@ -237,7 +244,7 @@ jamais écrite — à confirmer par l'équipe) · `Révisée` · `Abandonnée`.
 - **Conséquences :** le risque R-O1 est levé au niveau des personnes, mais **l'affectation des 54
   tâches individuelles reste à faire** (voir DEC-21).
 
-## DEC-18 — Visée professionnelle et transmissible, au-delà de l'académique
+## DEC-25 — Visée professionnelle et transmissible, au-delà de l'académique
 
 - **Date :** 25 octobre 2026 · **Statut :** Validée — **décision de cadrage majeure**
 - **Contexte :** le projet a été confié dans le but de produire une solution technologique et
@@ -293,7 +300,7 @@ jamais écrite — à confirmer par l'équipe) · `Révisée` · `Abandonnée`.
 | DEC-20 | Périmètre exact du terrain : quelle commune, combien de points, qui peint, à quelle date | DEC-07, DEC-19, phase 8 | Cette semaine |
 | DEC-21 | Affectation nominative des 54 tâches (S, H, I) aux 5 membres | Phase 5, preuve de contribution | Cette semaine |
 | DEC-22 | Réaffectation éventuelle de la compétence IoT vers la couche terrain | Cohérence de l'effort avec DEC-04 et DEC-06 | Cette semaine |
-| DEC-16 | Justification écrite de la pile technique (FastAPI, PostGIS, Docker, Leaflet) | Phase 6 | Avant le dossier de conception |
+| ~~DEC-16~~ | ✅ Justification écrite de la pile technique — [faite le 25/10](../06-CONCEPTION/architecture.md#4-justification-des-choix-techniques-dec-16), 9 choix justifiés. **Justifications reconstituées : à relire et confirmer par l'équipe** | — | Fait |
 | DEC-17 | Mode de démonstration : en ligne, hors ligne, ou rejeu enregistré | Phase 9, risque R-T2 | Avant la soutenance |
-| DEC-23 | Licence du code, propriété des données, conditions de transmission à un tiers | DEC-18, transmissibilité | Avant le rapport final |
-| DEC-24 | Politique de conservation et de suppression des données personnelles (cadre ARTCI) | DEC-18, risque R-E3 | Avant le rapport final |
+| DEC-23 | Licence du code, propriété des données, conditions de transmission à un tiers | DEC-25, transmissibilité | Avant le rapport final |
+| DEC-24 | Politique de conservation et de suppression des données personnelles (cadre ARTCI) | DEC-25, risque R-E3 | Avant le rapport final |

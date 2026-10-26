@@ -98,7 +98,7 @@ une analyse qui n'en a pas cherché** — celle-ci en trouve onze.
 
 | ID | Exigence | Besoin / source | Pri. | Critère d'acceptation | Statut |
 |---|---|---|---|---|---|
-| ENF-01 | Latence entre le calcul du score et la réception du message inférieure à 60 s | B-01 | M | Mesure consignée sur 10 envois | ❌ **annoncée, jamais mesurée** |
+| ENF-01 | Latence entre le calcul du score et la réception du message inférieure à 60 s | B-01 | M | Mesure consignée sur 10 envois | 🟡 **le système la mesure** : colonne `alerte.latence_ms`, calculée avec `clock_timestamp()`, agrégée (moyenne, maximum, nombre) et affichée sur la page Alertes avec l'objectif 60 s. **Aucune mesure n'est consignée dans un livrable** |
 | ENF-02 | Le relevé d'un point prend moins de 2 minutes | P2 | S | Chronométré auprès de 3 relais réels | ❌ jamais mesuré |
 | ENF-03 | Les pages du parcours relais fonctionnent en 2G et restent légères | P2 | M | Poids de page et photo mesurés ; parcours testé en réseau bridé | ❌ jamais mesuré |
 | ENF-04 | **Un relevé peut être pris hors ligne et envoyé plus tard** | P2, UC-08/5a | S | Relevé effectué sans réseau puis transmis | ❌ absent — or le réseau est justement défaillant pendant les fortes pluies |
@@ -106,18 +106,18 @@ une analyse qui n'en a pas cherché** — celle-ci en trouve onze.
 | ENF-06 | Les messages sont disponibles en français et dans au moins une langue locale | P1 | S | Modèles de messages par langue | 🟡 mécanisme présent, langues locales non renseignées |
 | ENF-07 | Les interfaces sont utilisables par une personne peu familière du numérique | P1, P2 | M | Test d'utilisabilité auprès de 3 utilisateurs réels | ❌ aucun test d'utilisabilité |
 | ENF-08 | Les numéros de téléphone sont chiffrés au repos | B-14 | M | Base inspectée : aucun numéro en clair | ✅ |
-| ENF-09 | Une politique de conservation et de suppression des données personnelles est définie et appliquée | B-14, DEC-18 | M | Durées écrites, suppression automatique effective | ❌ inexistante (DEC-24) |
-| ENF-10 | Le traitement est conforme au cadre ivoirien des données personnelles (ARTCI) | DEC-18 | M | Analyse écrite au regard du cadre | ❌ inexistante |
-| ENF-11 | Chaque route d'exploitation vérifie le rôle de l'appelant | B-14 | M | Test automatique d'accès non autorisé sur chaque route | ❌ non testé (R-E6) |
+| ENF-09 | Une politique de conservation et de suppression des données personnelles est définie et appliquée | B-14, DEC-25 | M | Durées écrites, suppression automatique effective | ❌ inexistante (DEC-24) |
+| ENF-10 | Le traitement est conforme au cadre ivoirien des données personnelles (ARTCI) | DEC-25 | M | Analyse écrite au regard du cadre | ❌ inexistante |
+| ENF-11 | Chaque route d'exploitation vérifie le rôle de l'appelant, et les tentatives répétées sont limitées | B-14 | M | Test automatique d'accès non autorisé sur chaque route | 🟡 **couvert et testé pour l'API JSON** (`tests/test_api_op.py` : accès refusé sans session, CSRF refusé, 401 avant 403, limitation à 5 échecs par IP sur 10 min). **Non testé pour les 36 routes Jinja opérateur** |
 | ENF-12 | Le téléversement de photos résiste aux fichiers malveillants | B-14 | M | Test avec fichiers non conformes | ❌ non testé |
 | ENF-13 | La panne d'une source de données ne bloque pas le système | B-12 | M | Jours manquants retentés ; comportement dégradé défini par source | 🟡 partiel : les trous CHIRPS sont retentés, le reste n'est pas spécifié |
 | ENF-14 | Toute alerte est explicable après coup : entrées, règles, décideur, horodatage | B-11, P3, P5 | M | Reconstitution possible d'une alerte passée | ✅ |
 | ENF-15 | Le déploiement est reproductible sur une machine neuve | B-12 | M | `docker compose up` suffit à obtenir un système fonctionnel | 🟢 |
-| ENF-16 | La documentation permet la reprise par un tiers sans l'équipe | DEC-18 | M | Un tiers installe et exploite à partir des seuls documents | ❌ (R-P1) |
-| ENF-17 | Le coût d'exploitation annuel est chiffré | DEC-18 | M | Chiffrage par poste : hébergement, SMS, peinture, incitations | ❌ (R-P6) |
-| ENF-18 | La licence du code et la propriété des données collectées sont définies | DEC-18 | M | Fichier de licence et clause de propriété | ❌ (R-P2, DEC-23) |
+| ENF-16 | La documentation permet la reprise par un tiers sans l'équipe | DEC-25 | M | Un tiers installe et exploite à partir des seuls documents | ❌ (R-P1) |
+| ENF-17 | Le coût d'exploitation annuel est chiffré | DEC-25 | M | Chiffrage par poste : hébergement, SMS, peinture, incitations | ❌ (R-P6) |
+| ENF-18 | La licence du code et la propriété des données collectées sont définies | DEC-25 | M | Fichier de licence et clause de propriété | ❌ (R-P2, DEC-23) |
 | ENF-19 | Le dispositif de terrain résiste au vol et au vandalisme | B-13 | M | Points posés et contrôlés après 30 jours | ❌ conçu pour, jamais éprouvé |
-| ENF-20 | Les règles critiques sont couvertes par des tests automatiques | B-12 | M | Les règles d'alerte, de recoupement et de score sont testées | ✅ 33 tests |
+| ENF-20 | Les règles critiques sont couvertes par des tests automatiques | B-12 | M | Les règles d'alerte, de recoupement et de score sont testées | ✅ 48 tests |
 
 ---
 
@@ -128,12 +128,12 @@ une analyse qui n'en a pas cherché** — celle-ci en trouve onze.
 | | Couvert (✅ 🟢) | Partiel (🟡) | Non couvert ou bloqué (❌ ⚠️ 🔴) |
 |---|---|---|---|
 | **Fonctionnelles** (38) | 30 | 3 | 5 |
-| **Non fonctionnelles** (20) | 7 | 3 | 10 |
+| **Non fonctionnelles** (20) | 7 | 5 | 8 |
 
 **Le déséquilibre est le résultat principal de cette phase.** Le système fait très largement *les
 bonnes choses* — 30 exigences fonctionnelles sur 38 sont couvertes, dont toutes les plus critiques.
-Mais il n'est pas démontré qu'il les fait *dans les conditions réelles d'usage* : la moitié des
-exigences non fonctionnelles n'est pas couverte, et presque toutes celles qui manquent relèvent de
+Mais il n'est pas démontré qu'il les fait *dans les conditions réelles d'usage* : huit exigences non
+fonctionnelles sur vingt ne sont pas couvertes, et presque toutes celles qui manquent relèvent de
 trois familles — **la mesure** (latence, poids des pages, durée d'un relevé), **l'épreuve du réel**
 (utilisabilité, 2G, hors ligne, résistance du terrain) et **la transmissibilité** (conformité,
 conservation, licence, chiffrage, documentation de reprise).
@@ -146,17 +146,17 @@ des mesures, des tests et des documents.
 
 | # | Écart | Pourquoi il compte | Effort |
 |---|---|---|---|
-| 1 | **ENF-01** latence jamais mesurée | Un chiffre annoncé sans mesure est le genre d'affirmation qu'un jury vérifie | Faible : une mesure sur 10 envois |
+| 1 | **ENF-01** latence mesurée par le système mais jamais consignée | Le chiffre existe déjà dans l'application : il suffit de le relever et de l'écrire | **Très faible** : lire la page Alertes après une série d'envois |
 | 2 | **EF-33** taux de non-détection non mis en avant | 3 inondations sur 11 non détectées : l'annoncer soi-même est la position la plus solide | Faible : rédaction |
 | 3 | **ENF-03** légèreté en 2G jamais mesurée | C'est la condition d'usage réelle du relais, pas un détail | Faible : navigateur en réseau bridé |
-| 4 | **ENF-11 / ENF-12** sécurité non testée | Le système expose une API, des comptes et des téléversements | Moyen : quelques tests ciblés |
+| 4 | **ENF-12** téléversement de photos non testé, et **ENF-11** non testé côté routes Jinja | L'API JSON est déjà couverte ; il reste les 36 routes Jinja et le contrôle des fichiers déposés | Faible à moyen : étendre des tests qui existent déjà |
 | 5 | **ENF-09 / ENF-10** données personnelles | Première chose qu'examinera un service juridique de ministère | Moyen : rédaction + vérification du cadre |
 | 6 | **EF-23** aucun retour au relais | Mécanisme par lequel un volontaire se lasse — risque humain, pas technique | Faible : une page |
 | 7 | **EF-14** motif de rejet non enregistré | Sans motif, une alerte rejetée n'est pas explicable après coup | Faible : un champ |
 | 8 | **ENF-04** pas de mode hors ligne | Le réseau est défaillant précisément pendant les fortes pluies | Élevé : file d'attente côté client |
 | 9 | **EF-17** pas de saisie manuelle si QR illisible | Une peinture dégradée rend le point inutilisable | Faible : une route |
 | 10 | **ENF-07** aucun test d'utilisabilité | Lacune la plus visible pour un jury, sur un système destiné à des non-spécialistes | Moyen : 3 utilisateurs réels |
-| 11 | **ENF-16 / ENF-17 / ENF-18** transmissibilité | Conditionne toute reprise par une institution (DEC-18) | Élevé : phase 9 |
+| 11 | **ENF-16 / ENF-17 / ENF-18** transmissibilité | Conditionne toute reprise par une institution (DEC-25) | Élevé : phase 9 |
 
 **Recommandation de périmètre.** Les écarts 1, 2, 3, 6, 7 et 9 représentent, ensemble, peu de
 travail et beaucoup de crédibilité. Les écarts 8 et 10 demandent un arbitrage : le mode hors ligne

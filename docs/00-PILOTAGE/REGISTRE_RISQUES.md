@@ -11,7 +11,7 @@ de la solution, et les risques de **transmissibilité** menacent la reprise du p
 Un projet peut parfaitement réussir techniquement et échouer académiquement, et c'est aujourd'hui le
 scénario le plus probable pour AquaSentinelle.
 
-Depuis DEC-18, la visée du projet est professionnelle et transmissible : la section 5 de ce registre
+Depuis DEC-25, la visée du projet est professionnelle et transmissible : la section 5 de ce registre
 existe pour cette raison et ses risques pèsent autant que les risques académiques.
 
 ---
@@ -63,7 +63,7 @@ existe pour cette raison et ses risques pèsent autant que les risques académiq
 ## 5. Risques de transmissibilité
 
 Ces risques n'existaient pas dans un cadre purement académique. Ils deviennent centraux dès lors que
-le projet peut être poursuivi par l'équipe ou **confié à une institution** (DEC-18). Un dossier qui
+le projet peut être poursuivi par l'équipe ou **confié à une institution** (DEC-25). Un dossier qui
 ne permet pas la reprise rend tout le travail technique sans suite.
 
 | ID | Risque | P × I | Crit. | Traitement |

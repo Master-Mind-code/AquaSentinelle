@@ -78,7 +78,7 @@ il faut connaître **les blocs** et savoir dans quel bloc tombe une question.
 | MobileNetV3 (S25) | Entraînement, export ONNX, inférence embarquée | ⚠️ **Code présent, aucun modèle dans le dépôt — à clarifier avant mardi** |
 | Fonctions citoyennes | Carte publique, signalements recoupés à 300 m, page prévention, demande d'aide avec suivi | Fait et testé |
 | Curage préventif | Pluie forte prévue + points bouchés → liste des points à curer avant la pluie | Fait et testé |
-| Socle | PostgreSQL/PostGIS, API FastAPI, Docker, 33 tests automatiques | Fait |
+| Socle | PostgreSQL/PostGIS, API FastAPI, Docker, 48 tests automatiques | Fait |
 | Capteurs IoT | API capteurs avec clé par appareil, alerte de silence, simulateur, programme ESP32 | Code prêt, **aucun capteur posé (choix assumé)** |
 | Évaluation de l'hypothèse (S35) | Comparaison avec et sans la variable caniveaux | **Non faite — exige une saison de relevés** |
 

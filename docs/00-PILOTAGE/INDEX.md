@@ -28,14 +28,14 @@ de la SODEXAM ou du PARU. Voir [Positionnement et innovation](../99-SOURCES/READ
 
 ## 2. Cadre, équipe et échéances
 
-**Visée : professionnelle et transmissible** (DEC-18). Ce projet n'est pas conduit comme un exercice
+**Visée : professionnelle et transmissible** (DEC-25). Ce projet n'est pas conduit comme un exercice
 académique. À l'issue de l'APP3, la suite pourra être poursuivie par l'équipe ou **confiée à une
 institution**. Les livrables doivent donc permettre la **reprise par un tiers** — ce qui exige
 *davantage* de traçabilité et de documentation qu'un simple rapport de soutenance, pas moins.
 
 Conséquence concrète : s'ajoutent aux livrables académiques une documentation de reprise, les
 limites connues écrites, une conformité aux données personnelles (cadre ARTCI), les conditions d'un
-déploiement réel, un chiffrage, et une licence. Voir DEC-18 au
+déploiement réel, un chiffrage, et une licence. Voir DEC-25 au
 [journal de décisions](JOURNAL_DECISIONS.md).
 
 ### Équipe — 5 membres
@@ -75,9 +75,9 @@ Légende : ✅ fait et documenté · 🟡 fait en substance, document académiqu
 | 3 | Parties prenantes, besoins, exigences | 🟢 | [Parties prenantes](../03-BESOINS/parties-prenantes.md) · [Personas](../03-BESOINS/personas.md) · [Cas d'utilisation](../03-BESOINS/cas-utilisation.md) · [Exigences](../03-BESOINS/exigences.md) |
 | 4 | Étude de faisabilité et scénarios | 🟡 | [04-FAISABILITE](../04-FAISABILITE/) |
 | 5 | Cahier des charges et planification | 🟡 | [05-CAHIER-DES-CHARGES](../05-CAHIER-DES-CHARGES/) |
-| 6 | Conception fonctionnelle et technique | 🔴 | [06-CONCEPTION](../06-CONCEPTION/) — aucun diagramme produit |
+| 6 | Conception fonctionnelle et technique | 🟢 | [Architecture](../06-CONCEPTION/architecture.md) · [Modèle de données](../06-CONCEPTION/modele-donnees.md) · [Diagrammes](../06-CONCEPTION/diagrammes.md) · [API et sécurité](../06-CONCEPTION/api.md) |
 | 7 | Réalisation du prototype | ✅ | [07-REALISATION](../07-REALISATION/) + code dans `/app`, `/src`, `/scripts` |
-| 8 | Tests, validation, évaluation | 🟡 | [08-TESTS](../08-TESTS/) — 33 tests et résultats chiffrés, plan de tests absent |
+| 8 | Tests, validation, évaluation | 🟡 | [08-TESTS](../08-TESTS/) — 48 tests et résultats chiffrés, plan de tests absent |
 | 9 | Documentation, livraison, soutenance | 🟡 | [Dossier de maîtrise du 27/10](../09-LIVRAISON-SOUTENANCE/evaluation-parcours-2026-10-27.md) · [09-LIVRAISON-SOUTENANCE](../09-LIVRAISON-SOUTENANCE/) |
 
 **Lecture de ce tableau :** le projet est inversé par rapport à une démarche normale. La

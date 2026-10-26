@@ -94,7 +94,7 @@ Légende de l'état : ✅ réalisé et testé automatiquement · 🟢 réalisé,
 | S31 | Base PostgreSQL / PostGIS | B-12 | `db/schema.sql`, `app/db.py` | tests d'intégration | ✅ |
 | S32 | API FastAPI | B-12 | `app/main.py`, `app/web.py` | tests d'intégration | ✅ |
 | S33 | Déploiement Docker | B-12 | `Dockerfile`, `docker-compose.yml` | — | 🟢 |
-| S34 | Tests automatiques et latence (cible < 60 s) | B-12 | `tests/` | 33 tests | ✅ latence à mesurer et consigner |
+| S34 | Tests automatiques et latence (cible < 60 s) | B-12 | `tests/` | 48 tests | ✅ latence à mesurer et consigner |
 | S35 | **Évaluation avec et sans la variable caniveaux** | **B-15** | `scripts/evaluer_caniveaux.py` | — | 🔴 **exige une saison de relevés réels (R-O2)** |
 
 ### Fonctionnalités ajoutées hors de la liste initiale

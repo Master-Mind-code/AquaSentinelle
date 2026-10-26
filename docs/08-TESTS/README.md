@@ -2,7 +2,7 @@
 
 **Objectif de la phase.** Vérifier que la solution répond aux exigences, mesurer ce qu'elle vaut, et dire honnêtement ce qu'elle ne sait pas faire.
 
-**État :** 🟡 33 tests et résultats chiffrés, aucun cadre écrit
+**État :** 🟡 48 tests et résultats chiffrés, aucun cadre écrit
 
 ## Livrables attendus dans ce dossier
 
@@ -14,7 +14,7 @@
 
 ## Matière déjà disponible
 
-- 33 tests automatiques répartis en 5 fichiers, dont des tests d'intégration
+- 48 tests automatiques répartis en 6 fichiers, dont des tests d'intégration
 - `scripts/verifier_bout_en_bout.py` : scénario complet sur un serveur en marche
 - Résultats chiffrés déjà obtenus : 8/11 au seuil orange 70 mm pour 2,8 jours d'alerte par mois,
   forêt aléatoire 4/11, crues de fleuve 7/9, IA de vision 9/11 sur 11 photos libres

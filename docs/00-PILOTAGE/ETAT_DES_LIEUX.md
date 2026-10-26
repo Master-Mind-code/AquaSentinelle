@@ -8,7 +8,7 @@ code (`aquasentinelle-ci`). Chaque constat ci-dessous est rattaché à sa preuve
 
 > **Mise à jour du 25 octobre 2026, après échange avec le chef de groupe.** Le projet est conduit
 > dans une **visée professionnelle et transmissible** : la suite pourra être poursuivie par l'équipe
-> ou confiée à une institution (DEC-18). Les sections 6 à 8 consignent ce qui a été tranché, ce qui
+> ou confiée à une institution (DEC-25). Les sections 6 à 8 consignent ce qui a été tranché, ce qui
 > reste ouvert, et la contrainte saisonnière qui change la stratégie de validation.
 
 ---
@@ -24,7 +24,7 @@ sourcé, les dispositifs existants sont recensés, l'équipe a identifié elle-m
 projet fait doublon avec l'existant, et a su reformuler son positionnement en conséquence. Les
 résultats d'évaluation sont honnêtes, y compris quand ils sont défavorables (la forêt aléatoire
 perd contre la règle, l'humidité du sol n'apporte rien, et cela est écrit). Le prototype
-fonctionne : environ 12 200 lignes de Python, 33 tests automatiques, base PostGIS, Docker, API.
+fonctionne : environ 12 200 lignes de Python, 48 tests automatiques, base PostGIS, Docker, API.
 
 **La démarche de projet, elle, n'est nulle part.** Il n'existe aucun document qui relie un besoin
 identifié à une exigence, une exigence à une fonctionnalité, une fonctionnalité à un test. Les
@@ -66,7 +66,7 @@ Faits relevés dans le dépôt :
   `src/` (règles métier), `app/services/` (17 modules), `scripts/` (16 scripts d'évaluation et
   d'exploitation), `ia/`, `bot/`, `firmware/`.
 - **Socle** : PostgreSQL/PostGIS, FastAPI, Docker Compose, 31 gabarits HTML, carte Leaflet.
-- **Tests** : 33 fonctions de test réparties en 5 fichiers (`test_alertes`, `test_evaluation`,
+- **Tests** : 48 fonctions de test réparties en 6 fichiers (`test_alertes`, `test_evaluation`,
   `test_integration`, `test_regles`, `test_risk`), dont des tests d'intégration exigeant la base.
 - **Évaluation chiffrée, avec résultats défavorables assumés** : seuil orange 70 mm, 8 inondations
   sur 11 détectées pour 2,8 jours d'alerte par mois en saison ; forêt aléatoire 4/11 contre 8/11
@@ -92,11 +92,11 @@ Faits relevés dans le dépôt :
 | Étude de faisabilité | 🟡 | Les arbitrages ont été faits (IoT écarté pour budget et vol), mais ne sont pas écrits comme une étude : pas de chiffrage, pas de matrice de scénarios comparés |
 | Cahier des charges | 🟡 | À construire à partir du backlog, avec critères d'acceptation et exigences de qualité |
 | Planification | 🔴 | Les étapes é1 à é6 existent mais **sans aucune date** et **la colonne « Responsable » est vide pour les 54 tâches** |
-| Diagrammes UML | 🔴 | **Aucun.** Ni cas d'utilisation, ni séquence, ni classes, ni activité |
-| Modèle de données | 🟡 | `db/schema.sql` existe, mais aucun MCD/MLD ni dictionnaire de données |
-| Architecture technique justifiée | 🟡 | L'architecture existe dans le code, aucun schéma ni justification écrite des choix (FastAPI, PostGIS, règles plutôt qu'apprentissage) |
+| Diagrammes UML | 🟢 | [Produits](../06-CONCEPTION/diagrammes.md) le 25/10 : cas d'utilisation (phase 3), machine à états, 2 séquences, arbre de décision |
+| Modèle de données | 🟢 | [Produit](../06-CONCEPTION/modele-donnees.md) le 25/10 : MCD et dictionnaire des 21 tables et 1 vue |
+| Architecture technique justifiée | 🟢 | [Produite](../06-CONCEPTION/architecture.md) le 25/10 : couches, flux, **9 choix justifiés** (DEC-16), 5 dettes constatées. Justifications reconstituées, à confirmer |
 | Maquettes | 🟡 | 31 gabarits HTML réalisés, aucune maquette ni parcours utilisateur documenté en amont |
-| Plan de tests | 🔴 | 33 tests existent, mais aucune stratégie écrite : que teste-t-on, pourquoi, avec quels critères de réussite |
+| Plan de tests | 🔴 | 48 tests existent, mais aucune stratégie écrite : que teste-t-on, pourquoi, avec quels critères de réussite |
 | Tests d'utilisabilité | 🔴 | **Aucun.** Point faible majeur pour un système destiné à des relais de quartier et à des populations exposées |
 | Tests de sécurité | 🔴 | Aucun, alors que le système traite des numéros de téléphone, des photos et des positions GPS |
 | Bilan de validation | 🔴 | Les résultats chiffrés existent, le bilan qui les interprète n'existe pas |
@@ -133,7 +133,7 @@ réduit le plus vite le risque académique.
 | 2 | **Remplir la matrice de traçabilité** dans le sens code → fonctionnalité → besoin | C'est le document qui reconstruit la cohérence entre l'existant et la démarche. Il révèle aussi les fonctionnalités qui ne répondent à aucun besoin (candidates au retrait) | 0 |
 | 3 | ✅ **Analyse des parties prenantes et des besoins** — [faite le 25/10](../03-BESOINS/README.md) | Maillon manquant le plus critique. Sans lui, aucune exigence n'est justifiable | 3 |
 | 4 | **Formaliser la fiche de cadrage** (phase 1) | Rapide, et c'est la première chose que lit un jury | 1 |
-| 5 | **Produire les diagrammes de conception** (phase 6) | Attendu explicitement, absent totalement, et déductible du code existant | 6 |
+| 5 | ✅ **Diagrammes et dossier de conception** — [faits le 25/10](../06-CONCEPTION/README.md) | Attendu explicitement, absent totalement, et déductible du code existant | 6 |
 | 6 | **Mettre en forme l'étude de l'existant** (phase 2) | La matière est déjà là ; c'est un travail de rédaction, pas de recherche | 2 |
 | 7 | **Écrire le cahier des charges et le planning daté** (phase 5) | Dépend des phases 3 et 1 | 5 |
 | 8 | **Écrire la stratégie et le plan de tests, puis le bilan de validation** (phase 8) | Les résultats existent, il faut le cadre qui les rend lisibles | 8 |
@@ -149,7 +149,7 @@ fonctionnalité que la phase 3 révélerait comme un besoin prioritaire non couv
 
 | Question | Réponse | Conséquence |
 |---|---|---|
-| Cadre du projet | **Professionnel et transmissible**, pas seulement académique : la suite pourra être poursuivie par l'équipe ou confiée à une institution (DEC-18) | Six familles de livrables s'ajoutent : documentation de reprise, limites écrites, conformité ARTCI, conditions de déploiement, chiffrage, licence. La rétro-documentation devient **plus** prioritaire, pas moins |
+| Cadre du projet | **Professionnel et transmissible**, pas seulement académique : la suite pourra être poursuivie par l'équipe ou confiée à une institution (DEC-25) | Six familles de livrables s'ajoutent : documentation de reprise, limites écrites, conformité ARTCI, conditions de déploiement, chiffrage, licence. La rétro-documentation devient **plus** prioritaire, pas moins |
 | Échéance immédiate | **Évaluation de parcours le mardi 27 octobre 2026** : connaître le projet dans son entièreté | [Dossier de maîtrise](../09-LIVRAISON-SOUTENANCE/evaluation-parcours-2026-10-27.md) produit, à lire par les 5 membres |
 | Soutenance | Environ fin janvier 2027, collective, rapport structuré (date exacte à confirmer) | Horizon de planification d'environ 3 mois |
 | Équipe | 5 membres, rôles fixés (DEC-14) | R-O1 ramené au niveau des tâches ; réserve sur l'affectation de 2 membres à l'IoT (DEC-22) |
