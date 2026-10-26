@@ -27,6 +27,11 @@ export interface ObservationAVerifier {
   id: number
   point_id: string
   zone_id: string
+  /** Position du point de contrôle (WGS 84). */
+  lat: number
+  lon: number
+  /** Description du point de contrôle. */
+  description: string | null
   demo: boolean
   recu_le: string
   photo: string | null
@@ -71,16 +76,43 @@ export interface ReleveAVerifier {
   fiabilite: number | null
 }
 
-/** Dernières décisions sur les photos de points (30 au plus) ; les signalements et relevés n'y figurent pas. */
+export type TypeVerification = 'observation' | 'signalement' | 'releve'
+
+/**
+ * Une des 30 dernières décisions, tous types confondus (observations, signalements, relevés),
+ * triées par `decide_le` (à défaut `recu_le`), les plus récentes d'abord.
+ */
 export interface DecisionRecente {
+  type: TypeVerification
   id: number
-  point_id: string
+  /** Observations seulement. */
+  point_id: string | null
+  zone_id: string | null
+  /** Ce qui a été décidé, en clair : « Point ATT-002 », type de signalement, « Relevé 90 mm du 26/10/2026 ». */
+  libelle: string
+  /** Observations seulement. */
   classe: Classe | null
   statut: string
   motif: string | null
+  /** Identifiant de l'opérateur, ou « automatique ». */
   valide_par: string | null
   recu_le: string
+  /** Moment de la décision ; null pour une décision automatique ou inconnue. */
+  decide_le: string | null
+  /**
+   * decide_le + 120 s si la décision est celle de l'opérateur connecté, sinon null. Indicatif :
+   * POST …/annulation tranche (conséquences déjà produites → 409).
+   */
+  annulable_jusqu_au: string | null
   pseudo: string | null
+}
+
+/** Réponse de POST /{observations|signalements|releves}/{id}/annulation (DEC-26). */
+export interface ResultatAnnulation {
+  type: TypeVerification
+  id: number
+  statut: 'a_valider'
+  decision_annulee: string
 }
 
 export interface Relais {
@@ -122,6 +154,22 @@ export const lireFileVerification = (signal?: AbortSignal) => api.get<FileVerifi
 
 /** Peut prendre quelques secondes si Ollama ne répond pas : appel séparé, jamais bloquant pour l'écran. */
 export const lireEtatIA = (signal?: AbortSignal) => api.get<EtatIA>('/ia/etat', { signal })
+
+/** Délai d'annulation d'une décision côté serveur (ANNULATION_SECONDES, DEC-26). */
+export const ANNULATION_MS = 120_000
+
+const SEGMENT: Record<TypeVerification, string> = {
+  observation: 'observations',
+  signalement: 'signalements',
+  releve: 'releves',
+}
+
+/**
+ * Remet un élément « à vérifier » (DEC-26). 403 : décision d'un autre opérateur ; 404 : élément inconnu ;
+ * 409 : rien à annuler, décision automatique, délai dépassé ou décision déjà prise en compte par un score.
+ */
+export const annulerDecision = (type: TypeVerification, id: number) =>
+  api.post<ResultatAnnulation>(`/${SEGMENT[type]}/${id}/annulation`)
 
 export function envoyerDecision(d: Decision): Promise<Resultat> {
   switch (d.type) {

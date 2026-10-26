@@ -43,5 +43,6 @@ export const cles = {
     file: () => [...VERIFICATION, 'file'] as const,
     etatIA: () => [...VERIFICATION, 'etat-ia'] as const,
     decision: () => [...VERIFICATION, 'decision'] as const,
+    annulation: () => [...VERIFICATION, 'annulation'] as const,
   },
 }

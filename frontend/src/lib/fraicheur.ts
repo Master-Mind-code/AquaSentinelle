@@ -4,12 +4,13 @@
  *
  * Les seuils sont exprimés en cycles du planificateur : en retard au-delà de 2 cycles manqués,
  * en panne au-delà de 6. Avec la période par défaut (60 min), cela donne 2 h et 6 h.
- * La période sera bientôt exposée par l'API : il suffira de la passer en paramètre.
+ * La période réelle est fournie par l'API (`TableauDeBord.planificateur_minutes`) : la passer en paramètre ;
+ * la valeur par défaut ne sert que tant qu'elle n'est pas connue.
  */
 
 export type EtatFraicheur = 'ok' | 'retard' | 'panne'
 
-/** Période du planificateur par défaut, en minutes (PLANIFICATEUR_MINUTES côté serveur). */
+/** Période du planificateur par défaut, en minutes (repli si `planificateur_minutes` est inconnu). */
 export const PERIODE_PLANIFICATEUR_MIN = 60
 
 const CYCLES_AVANT_RETARD = 2

@@ -1,11 +1,13 @@
+import { Loader2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formaterDateHeure } from '@/lib/format'
+import { useMaintenant } from '@/hooks/useMaintenant'
+import { formaterDateHeure, formaterHeure } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { DecisionRecente, Relais } from './api'
+import type { DecisionRecente, Relais, TypeVerification } from './api'
 import { ClasseBadge } from './ClasseBadge'
-import { formaterFiabilite, libelleStatut } from './libelles'
+import { cleDecision, estAnnulable, formaterFiabilite, libelleStatut } from './libelles'
 
 const LIGNES_VISIBLES = 8
 
@@ -14,9 +16,27 @@ const TON_STATUT: Record<string, string> = {
   rejete: 'border-niveau-rouge/40 bg-niveau-rouge-fond text-niveau-rouge-encre',
 }
 
-/** Dernières décisions sur les photos de points (30 au plus, fournies par l'API), les plus récentes d'abord. */
-export function DecisionsRecentes({ decisions }: { decisions: DecisionRecente[] }) {
+const LIBELLE_TYPE: Record<TypeVerification, string> = {
+  observation: 'Photo',
+  signalement: 'Signalement',
+  releve: 'Relevé',
+}
+
+interface PropsDecisions {
+  decisions: DecisionRecente[]
+  onAnnuler: (d: DecisionRecente) => void
+  /** Clé (`cleDecision`) de l'annulation en cours, s'il y en a une. */
+  annulationEnCours: string | null
+}
+
+/**
+ * 30 dernières décisions, photos, signalements et relevés confondus, les plus récentes d'abord.
+ * Vos propres décisions restent annulables 2 min (DEC-26) : bouton « Annuler » sur la ligne.
+ */
+export function DecisionsRecentes({ decisions, onAnnuler, annulationEnCours }: PropsDecisions) {
   const [tout, setTout] = useState(false)
+  // Rafraîchi toutes les 5 s : le bouton « Annuler » disparaît une fois le délai passé.
+  const maintenant = useMaintenant(5_000).getTime()
   const visibles = tout ? decisions : decisions.slice(0, LIGNES_VISIBLES)
 
   return (
@@ -26,7 +46,7 @@ export function DecisionsRecentes({ decisions }: { decisions: DecisionRecente[] 
           Décisions récentes
         </h2>
         <p className="text-xs text-muted-foreground">
-          Photos de points uniquement · <span className="chiffres">{decisions.length}</span> dernières
+          <span className="chiffres">{decisions.length}</span> dernières · vos décisions restent annulables 2 min
         </p>
       </div>
       {decisions.length === 0 ? (
@@ -38,40 +58,76 @@ export function DecisionsRecentes({ decisions }: { decisions: DecisionRecente[] 
           <Table>
             <TableHeader className="[&_tr]:border-b">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4 text-xs font-normal text-muted-foreground">Reçue</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Point</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Relais</TableHead>
+                <TableHead className="pl-4 text-xs font-normal text-muted-foreground">Décidée</TableHead>
+                <TableHead className="text-xs font-normal text-muted-foreground">Type</TableHead>
+                <TableHead className="text-xs font-normal text-muted-foreground">Élément</TableHead>
                 <TableHead className="text-xs font-normal text-muted-foreground">Classe</TableHead>
                 <TableHead className="text-xs font-normal text-muted-foreground">Statut</TableHead>
                 <TableHead className="text-xs font-normal text-muted-foreground">Par</TableHead>
-                <TableHead className="pr-4 text-xs font-normal text-muted-foreground">Motif</TableHead>
+                <TableHead className="text-xs font-normal text-muted-foreground">Motif</TableHead>
+                <TableHead className="pr-4 text-right text-xs font-normal text-muted-foreground">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {visibles.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell className="chiffres pl-4 text-muted-foreground">{formaterDateHeure(d.recu_le)}</TableCell>
-                  <TableCell className="font-semibold">{d.point_id}</TableCell>
-                  <TableCell>{d.pseudo ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                  <TableCell>
-                    {d.classe ? <ClasseBadge classe={d.classe} /> : <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex h-6 items-center rounded-sm border px-2 text-xs font-semibold whitespace-nowrap',
-                        TON_STATUT[d.statut] ?? 'border-border bg-surface-2 text-foreground',
+              {visibles.map((d) => {
+                const cle = cleDecision(d)
+                const annulable = estAnnulable(d, maintenant)
+                const enCours = annulationEnCours === cle
+                return (
+                  <TableRow key={cle}>
+                    <TableCell className="chiffres pl-4 text-muted-foreground">
+                      {d.decide_le ? (
+                        <time dateTime={d.decide_le}>{formaterDateHeure(d.decide_le)}</time>
+                      ) : (
+                        <span title={`Décision automatique ou non horodatée ; reçue le ${formaterDateHeure(d.recu_le)}`}>—</span>
                       )}
-                    >
-                      {libelleStatut(d.statut)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{d.valide_par ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                  <TableCell className="pr-4 text-muted-foreground" title={d.motif ?? undefined}>
-                    <span className="block max-w-48 truncate">{d.motif ?? '—'}</span>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{LIBELLE_TYPE[d.type] ?? d.type}</TableCell>
+                    <TableCell>
+                      <span className="block font-semibold">{d.libelle}</span>
+                      {d.pseudo && <span className="block text-xs text-muted-foreground">relais {d.pseudo}</span>}
+                    </TableCell>
+                    <TableCell>
+                      {d.classe ? <ClasseBadge classe={d.classe} /> : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={cn(
+                          'inline-flex h-6 items-center rounded-sm border px-2 text-xs font-semibold whitespace-nowrap',
+                          TON_STATUT[d.statut] ?? 'border-border bg-surface-2 text-foreground',
+                        )}
+                      >
+                        {libelleStatut(d.statut)}
+                      </span>
+                    </TableCell>
+                    <TableCell>{d.valide_par ?? <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="text-muted-foreground" title={d.motif ?? undefined}>
+                      <span className="block max-w-48 truncate">{d.motif ?? '—'}</span>
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
+                      {annulable && d.annulable_jusqu_au && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onAnnuler(d)}
+                          disabled={enCours}
+                          aria-label={`Annuler la décision sur ${d.libelle}`}
+                          title={`Possible jusqu’à ${formaterHeure(new Date(d.annulable_jusqu_au))}`}
+                        >
+                          {enCours ? (
+                            <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                          ) : (
+                            <Undo2 aria-hidden />
+                          )}
+                          Annuler
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
           {decisions.length > LIGNES_VISIBLES && (

@@ -16,7 +16,7 @@ import { HistoriqueEnvois } from './HistoriqueEnvois'
 
 interface Props {
   id: number
-  /** Ligne déjà connue par la liste (porte l'explication pour une alerte en attente). */
+  /** Ligne déjà connue par la liste (affichage immédiat avant le détail). */
   ligne: LigneAlerte | null
   onDecider: (ligne: LigneAlerte, decision: Decision) => void
   /** Identifiant du titre, pour aria-labelledby du conteneur (panneau ou feuille). */
@@ -40,6 +40,7 @@ export function PanneauDetail({ id, ligne, onDecider, idTitre }: Props) {
       texte: alerte.texte,
       cree_le: alerte.cree_le,
       escaladee_le: alerte.escaladee_le,
+      escalade_prevue_le: null,
       pluie_24h_mm: null,
       entrees: null,
       traitee: alerte,
@@ -63,6 +64,8 @@ export function PanneauDetail({ id, ligne, onDecider, idTitre }: Props) {
   const statut = alerte?.statut ?? courante.statut
   const ouverte = STATUTS_OUVERTS.has(statut)
   const ligneAJour = { ...courante, statut }
+  // La liste ne porte l'explication que pour une alerte en attente ; le détail la fournit dans tous les cas.
+  const entrees = detail.data?.entrees ?? courante.entrees
 
   return (
     <article aria-labelledby={idTitre} className="space-y-6">
@@ -82,7 +85,7 @@ export function PanneauDetail({ id, ligne, onDecider, idTitre }: Props) {
 
       {ouverte && (
         <div className="space-y-3 rounded-lg border border-niveau-rouge/40 bg-niveau-rouge-fond/40 p-4">
-          <CompteAReboursEscalade creeLe={courante.cree_le} statut={statut} escaladeeLe={courante.escaladee_le} />
+          <CompteAReboursEscalade creeLe={courante.cree_le} statut={statut} escaladeeLe={courante.escaladee_le} escaladePrevueLe={courante.escalade_prevue_le} />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" size="lg" onClick={() => onDecider(ligneAJour, 'rejeter')}>
               <Ban aria-hidden />
@@ -97,7 +100,11 @@ export function PanneauDetail({ id, ligne, onDecider, idTitre }: Props) {
       )}
 
       <Section titre="Pourquoi cette alerte">
-        <ExplicationDeclenchement entrees={courante.entrees} valeur={courante.pluie_24h_mm} />
+        {entrees === null && detail.isPending ? (
+          <Skeleton className="h-28 w-full" />
+        ) : (
+          <ExplicationDeclenchement entrees={entrees} valeurRepli={courante.pluie_24h_mm} />
+        )}
       </Section>
 
       <Section titre={statut === 'envoyee' ? 'Message diffusé' : 'Message proposé'}>

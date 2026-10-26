@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { Niveau } from '@/lib/niveaux'
+import type { Niveau, NiveauOuInconnu } from '@/lib/niveaux'
 
 /**
  * Centre de commandement. Types recopiés des modèles Pydantic de `app/routes_api_op.py`
@@ -41,9 +41,72 @@ export interface AlerteEnAttente {
   texte: string
   cree_le: string
   escaladee_le: string | null
+  /** cree_le + escalade_minutes tant que l'alerte est « en_attente » ; null une fois escaladée. */
+  escalade_prevue_le: string | null
   pluie_24h_mm: number | null
   /** Explicabilité du score (seuils, lectures, facteurs). */
-  entrees: Record<string, unknown> | null
+  entrees: Entrees | null
+}
+
+/* ---------------------------------------------------------------- */
+/* Explicabilité d'un score — modèle `Entrees` (tout est optionnel)   */
+/* ---------------------------------------------------------------- */
+
+export interface SeuilsNiveau {
+  orange?: number | null
+  rouge?: number | null
+}
+
+export interface EntreeCrue {
+  riviere?: string | null
+  debit_max_m3s?: number | null
+  jour_pic?: string | null
+  seuil_orange?: number | null
+  seuil_rouge?: number | null
+}
+
+export interface EntreeCapteur {
+  id: string
+  /** null si le capteur a été supprimé depuis. */
+  nom: string | null
+  /** Hauteur d'eau retenue par le score. */
+  niveau_cm: number | null
+  /** Seuils ACTUELS du capteur (ceux du moment du calcul ne figurent que dans `facteurs`). */
+  seuil_orange_cm: number | null
+  seuil_rouge_cm: number | null
+}
+
+export interface EntreePrevision {
+  pluie_prevue_mm: number
+  /** Maximum des modèles de prévision (modèle et jour non stockés). */
+  source: 'prevision_max'
+  seuils: SeuilsNiveau | null
+}
+
+export type Lecture = 'observee' | 'prevision' | 'debit' | 'capteur'
+
+export interface Entrees {
+  /** observee | prevision | debit | capteur (chaîne libre côté API). */
+  lecture_retenue?: string | null
+  /** chirps_max, pluviometre, simulation, prevision_max, glofas ou identifiant de capteur. */
+  source?: string | null
+  /** Valeur comparée aux seuils (score_risque.pluie_24h_mm). */
+  valeur_retenue?: number | null
+  unite?: string | null
+  pluie_observee_mm?: number | null
+  source_observee?: string | null
+  pluie_prevue_mm?: number | null
+  part_caniveaux_bouches?: number | null
+  points_a_statut_frais?: number | null
+  seuils_observes?: SeuilsNiveau | null
+  seuils_prevision?: SeuilsNiveau | null
+  seuils_transposes?: boolean | null
+  facteurs?: string[]
+  crue?: EntreeCrue | null
+  /** Seulement si lecture_retenue = capteur. */
+  capteur?: EntreeCapteur | null
+  /** Dès qu'une pluie prévue est connue. */
+  prevision?: EntreePrevision | null
 }
 
 export interface ZoneACurer {
@@ -64,7 +127,11 @@ export interface Riviere {
   seuil_rouge: number | null
   /** Débit maximal prévu sur 7 jours (m³/s). */
   pic_prevu: number | null
+  /** Jour du débit maximal prévu (AAAA-MM-JJ). */
+  jour_pic: string | null
   en_crue: boolean
+  /** Pic prévu comparé aux seuils (rouge ≥ crue de 5 ans, orange ≥ crue annuelle) ; « inconnu » sans prévision ou sans seuil orange. */
+  niveau: NiveauOuInconnu
 }
 
 export interface ResumeCapteurs {
@@ -85,6 +152,9 @@ export interface TableauDeBord {
   points_suivis: { a_jour: number; total: number }
   capteurs: ResumeCapteurs
   rivieres: Riviere[]
+  /** Période du cycle collecte → score → alertes (minutes). */
+  planificateur_minutes: number
+  planificateur_actif: boolean
 }
 
 /** GET /capteurs — modèle `Capteur` (jamais la clé d'API). */

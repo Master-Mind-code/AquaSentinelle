@@ -114,6 +114,22 @@ export interface Carte {
   signalements: SignalementCarte[]
   /** Demandes ouvertes (reçues ou transmises) géolocalisées. */
   demandes_aide: DemandeAide[]
+  /** Inondations documentées, par identifiant de zone ; seules les zones qui ont un historique y figurent. */
+  historique: Record<string, HistoriqueInondations>
+}
+
+export interface EvenementInondation {
+  /** Jour (AAAA-MM-JJ). */
+  date: string
+  note: string
+}
+
+export interface HistoriqueInondations {
+  nombre: number
+  /** Jour de la dernière inondation documentée (AAAA-MM-JJ). */
+  derniere: string
+  /** 5 dernières inondations documentées, de la plus ancienne à la plus récente. */
+  liste: EvenementInondation[]
 }
 
 export const lireCarte = (signal?: AbortSignal) => api.get<Carte>('/carte', { signal })

@@ -1,4 +1,4 @@
-import { Ban, Loader2, Send, TriangleAlert, Users } from 'lucide-react'
+import { Ban, Loader2, Megaphone, Send, TriangleAlert, Users } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -142,13 +142,13 @@ function Contenu({
           <>
             <dt className="self-start text-xs font-medium text-muted-foreground">Destinataires</dt>
             <dd>
-              <Audience zone={ligne.zone} />
+              <Audience zoneId={ligne.zone_id} />
             </dd>
           </>
         )}
       </dl>
 
-      {ouverte && <CompteAReboursEscalade creeLe={ligne.cree_le} statut={ligne.statut} escaladeeLe={ligne.escaladee_le} />}
+      {ouverte && <CompteAReboursEscalade creeLe={ligne.cree_le} statut={ligne.statut} escaladeeLe={ligne.escaladee_le} escaladePrevueLe={ligne.escalade_prevue_le} />}
 
       <figure className="space-y-1">
         <figcaption className="text-xs font-medium text-muted-foreground">
@@ -214,8 +214,12 @@ function Contenu({
   )
 }
 
-/** Audience estimée : abonnés actifs de la zone par canal (GET /abonnes). */
-function Audience({ zone }: { zone: string }) {
+/**
+ * Audience estimée : abonnés actifs de la zone par canal (GET /abonnes, jointure par zone_id) et
+ * canal Telegram public de la zone. Seules les zones ayant au moins un abonné figurent dans la réponse :
+ * sans ligne, on ne sait pas si un canal public est configuré.
+ */
+function Audience({ zoneId }: { zoneId: string }) {
   const requete = useStatsAbonnes()
   if (requete.isPending) {
     return (
@@ -225,11 +229,13 @@ function Audience({ zone }: { zone: string }) {
     )
   }
   if (requete.isError) return <span className="text-muted-foreground">Nombre d’abonnés indisponible.</span>
-  const lignes: StatAbonnes[] = requete.data.filter((s) => s.zone === zone && s.actifs > 0)
+  const zone: StatAbonnes[] = requete.data.filter((s) => s.zone_id === zoneId)
+  const lignes = zone.filter((s) => s.actifs > 0)
   const total = lignes.reduce((n, s) => n + s.actifs, 0)
+  const canalPublic = zone.length > 0 ? zone.some((s) => s.canal_telegram_zone) : null
   return (
     <div className="space-y-1">
-      <p className="flex items-center gap-1.5 font-semibold text-foreground">
+      <p className="flex flex-wrap items-center gap-x-1.5 font-semibold text-foreground">
         <Users aria-hidden className="size-4 text-muted-foreground" />
         <span className="chiffres">{formaterNombre(total)}</span> abonné{total > 1 ? 's' : ''} actif{total > 1 ? 's' : ''}
         {lignes.length > 0 && (
@@ -238,10 +244,15 @@ function Audience({ zone }: { zone: string }) {
           </span>
         )}
       </p>
-      <p className="text-xs text-muted-foreground">
-        {total === 0 ? 'Aucun abonné actif : seul le canal public de la zone, s’il existe, sera servi. ' : ''}
-        Envois limités par l’anti-doublon et le plafond journalier.
+      <p className="flex items-center gap-1.5 text-foreground">
+        <Megaphone aria-hidden className="size-4 text-muted-foreground" />
+        {canalPublic === null
+          ? 'Canal Telegram public de la zone : non renseigné ici (aucun abonné).'
+          : canalPublic
+            ? 'Publiée aussi sur le canal Telegram public de la zone.'
+            : 'Pas de canal Telegram public pour cette zone.'}
       </p>
+      <p className="text-xs text-muted-foreground">Envois limités par l’anti-doublon et le plafond journalier.</p>
     </div>
   )
 }

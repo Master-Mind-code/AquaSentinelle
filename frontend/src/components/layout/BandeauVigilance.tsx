@@ -44,7 +44,10 @@ export function BandeauVigilance() {
         {message}
       </p>
       {data?.derniere_collecte && !isError && (
-        <span className="chiffres text-xs opacity-90">Collecte {formaterDepuis(data.derniere_collecte)}</span>
+        <span className="chiffres text-xs opacity-90">
+          Collecte {formaterDepuis(data.derniere_collecte)}
+          {data.planificateur_actif ? '' : ' · planificateur arrêté'}
+        </span>
       )}
       {niveau !== 'vert' && niveau !== 'inconnu' && (
         <Link to="/alertes" className="text-xs font-bold underline underline-offset-2">

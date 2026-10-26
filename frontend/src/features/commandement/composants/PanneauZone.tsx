@@ -10,7 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formaterDateHeure, formaterDepuis, formaterJourCourt, formaterMesure } from '@/lib/format'
 import type { AlerteEnAttente, ScoresZone, Zone } from '../api'
 import { useScoresZone } from '../hooks'
-import { facteursScore, libelleSource, niveauOuInconnu } from '../outils'
+import { facteursScore, niveauOuInconnu } from '../outils'
+import { libelleSource } from '@/lib/sources'
 import { GraphiqueSerie, type SeuilGraphique, type Serie } from '@/components/graphiques/GraphiqueSerie'
 
 /** Couleurs des séries de pluie (une par source), jetons `--chart-*`. */

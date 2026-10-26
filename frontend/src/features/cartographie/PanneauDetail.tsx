@@ -3,10 +3,21 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Button } from '@/components/ui/button'
-import { formaterDateHeure, formaterDepuis, formaterNombre } from '@/lib/format'
+import { formaterDateHeure, formaterDepuis, formaterJourIso, formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import { cn } from '@/lib/utils'
-import type { Capteur, Carte, DemandeAide, LieuSur, PointControle, Riviere, SignalementCarte, Zone } from './api'
+import { libelleSource } from '@/lib/sources'
+import type {
+  Capteur,
+  Carte,
+  DemandeAide,
+  HistoriqueInondations,
+  LieuSur,
+  PointControle,
+  Riviere,
+  SignalementCarte,
+  Zone,
+} from './api'
 import {
   LIBELLE_ETAT_POINT,
   LIBELLE_STATUT_AIDE,
@@ -16,7 +27,6 @@ import {
   idRiviere,
   libelleTypeLieu,
   niveauCapteur,
-  niveauRiviere,
   niveauZone,
   valeurZone,
   type Selection,
@@ -138,7 +148,7 @@ function contenuZone(z: Zone, carte: Carte): Contenu {
           <Ligne libelle="Type">{z.type === 'fluviale' ? 'Fluviale (crue de rivière)' : z.type === 'urbaine' ? 'Urbaine (pluie)' : z.type}</Ligne>
           <Ligne libelle="Niveau annoncé">{z.niveau_annonce ? LIBELLE_NIVEAU[z.niveau_annonce] : null}</Ligne>
           <Ligne libelle="Niveau calculé">{z.niveau_calcule ? LIBELLE_NIVEAU[z.niveau_calcule] : null}</Ligne>
-          <Ligne libelle="Source du calcul">{z.source}</Ligne>
+          <Ligne libelle="Source du calcul">{z.source ? libelleSource(z.source) : null}</Ligne>
           <Ligne libelle="Calculé le">
             <Quand iso={z.calcule_le} />
           </Ligne>
@@ -148,10 +158,45 @@ function contenuZone(z: Zone, carte: Carte): Contenu {
           <Ligne libelle="Signalements en cours">{String(signalements)}</Ligne>
           <Ligne libelle="Demandes d'aide ouvertes">{String(aide)}</Ligne>
         </Fiche>
+        <HistoriqueZone historique={carte.historique[z.id]} />
         <Action to={`/alertes?zone=${encodeURIComponent(z.id)}`}>Alertes de {z.nom}</Action>
       </>
     ),
   }
+}
+
+/** Inondations documentées de la zone (archives : data/events*.csv), les plus récentes d'abord. */
+function HistoriqueZone({ historique: h }: { historique: HistoriqueInondations | undefined }) {
+  return (
+    <section aria-labelledby="titre-historique-zone" className="space-y-2">
+      <h3 id="titre-historique-zone" className="text-sm font-semibold text-foreground">
+        Inondations documentées
+      </h3>
+      {!h || h.nombre === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucune inondation documentée pour cette zone dans les archives.</p>
+      ) : (
+        <>
+          <p className="chiffres text-sm text-muted-foreground">
+            <strong className="font-semibold text-foreground">{formaterNombre(h.nombre)}</strong> épisode{h.nombre > 1 ? 's' : ''}, le
+            dernier le {formaterJourIso(h.derniere)}
+          </p>
+          <ol className="space-y-1.5">
+            {h.liste.toReversed().map((e) => (
+              <li key={`${e.date}-${e.note}`} className="grid grid-cols-[5.5rem_1fr] gap-2 text-sm">
+                <time dateTime={e.date} className="chiffres text-muted-foreground">
+                  {formaterJourIso(e.date)}
+                </time>
+                <span className="min-w-0 break-words text-foreground">{e.note}</span>
+              </li>
+            ))}
+          </ol>
+          {h.nombre > h.liste.length && (
+            <p className="text-xs text-muted-foreground">Les {h.liste.length} plus récents sont affichés.</p>
+          )}
+        </>
+      )}
+    </section>
+  )
 }
 
 function contenuPoint(p: PointControle): Contenu {
@@ -217,7 +262,7 @@ function contenuCapteur(c: Capteur): Contenu {
 }
 
 function contenuRiviere(r: Riviere): Contenu {
-  const niveau = niveauRiviere(r)
+  const niveau = r.niveau
   const calibree = r.seuil_orange !== null
   return {
     categorie: 'Station de rivière',
@@ -229,6 +274,7 @@ function contenuRiviere(r: Riviere): Contenu {
         </div>
         <Fiche>
           <Ligne libelle="Pic prévu sur 7 jours">{r.pic_prevu !== null ? `${formaterNombre(r.pic_prevu)}\u00a0m³/s` : null}</Ligne>
+          <Ligne libelle="Jour du pic">{r.pic_prevu !== null && r.jour_pic ? formaterJourIso(r.jour_pic) : null}</Ligne>
           <Ligne libelle="Crue annuelle (orange)">{r.seuil_orange !== null ? `${formaterNombre(r.seuil_orange)}\u00a0m³/s` : null}</Ligne>
           <Ligne libelle="Crue de 5 ans (rouge)">{r.seuil_rouge !== null ? `${formaterNombre(r.seuil_rouge)}\u00a0m³/s` : null}</Ligne>
         </Fiche>

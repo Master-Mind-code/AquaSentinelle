@@ -1,37 +1,40 @@
 import { Info } from 'lucide-react'
+import type { SeuilsNiveau } from '@/features/commandement/api'
 import { formaterJourIso, formaterMesure } from '@/lib/format'
+import { libelleSource } from '@/lib/sources'
 import { cn } from '@/lib/utils'
-import {
-  LIBELLE_LECTURE,
-  UNITE_LECTURE,
-  libelleSource,
-  type Entrees,
-  type Seuils,
-} from '../modele'
+import type { Entrees } from '../api'
+import { LIBELLE_LECTURE, UNITE_LECTURE, lectureRetenue } from '../modele'
 
 interface Props {
   entrees: Entrees | null
-  /** Valeur retenue par le score (unité selon la lecture). */
-  valeur: number | null
+  /** Repli si `entrees.valeur_retenue` est absent (scores anciens) : `pluie_24h_mm` de la file d'attente. */
+  valeurRepli?: number | null
 }
 
 const nb = formaterMesure
 
 /**
- * Pourquoi le calcul de risque propose cette alerte : lecture retenue, valeur, seuils, facteurs.
- * N'affiche que ce que renvoie l'API (`entrees` du score) ; rien n'est extrapolé.
+ * Pourquoi le calcul de risque a proposé cette alerte : lecture retenue, valeur et source, seuils, facteurs.
+ * Fourni par l'API pour les alertes en attente comme pour les alertes traitées (modèle `Entrees`).
+ * N'affiche que ce que renvoie l'API ; rien n'est extrapolé. Toutes les clés sont optionnelles (scores anciens).
  */
-export function ExplicationDeclenchement({ entrees, valeur }: Props) {
+export function ExplicationDeclenchement({ entrees, valeurRepli = null }: Props) {
   if (!entrees) {
     return (
       <p className="flex gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
         <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-        L’explication du calcul n’est fournie par l’API que pour les alertes en attente de décision.
+        Aucune explication n’a été enregistrée pour le score à l’origine de cette alerte.
       </p>
     )
   }
-  const lecture = entrees.lecture_retenue
-  const unite = lecture ? UNITE_LECTURE[lecture] : ''
+  const lecture = lectureRetenue(entrees)
+  const valeur = entrees.valeur_retenue ?? valeurRepli
+  const unite = entrees.unite ?? (lecture ? UNITE_LECTURE[lecture] : '')
+  const facteurs = entrees.facteurs ?? []
+  const prevue = entrees.prevision?.pluie_prevue_mm ?? entrees.pluie_prevue_mm ?? null
+  const seuilsPrevision = entrees.prevision?.seuils ?? entrees.seuils_prevision ?? null
+  const capteur = entrees.capteur ?? null
 
   return (
     <div className="space-y-3">
@@ -39,20 +42,16 @@ export function ExplicationDeclenchement({ entrees, valeur }: Props) {
         <p className="text-xs font-medium text-muted-foreground">Lecture qui a fixé le niveau</p>
         <p className="mt-1 text-sm text-foreground">
           <span className="font-semibold">{lecture ? LIBELLE_LECTURE[lecture] : 'Lecture non précisée'}</span>
-          {valeur !== null && lecture && (
+          {valeur !== null && (
             <>
               {' '}: <span className="chiffres font-bold">{nb(valeur, unite)}</span>
             </>
           )}
-          {lecture === 'observee' && entrees.source_observee && (
-            <span className="text-muted-foreground"> · source {libelleSource(entrees.source_observee)}</span>
-          )}
-          {lecture === 'prevision' && <span className="text-muted-foreground"> · {libelleSource('prevision_max')}</span>}
-          {lecture === 'debit' && <span className="text-muted-foreground"> · {libelleSource('glofas')}</span>}
+          {entrees.source && <span className="text-muted-foreground"> · {libelleSource(entrees.source)}</span>}
         </p>
-        {entrees.facteurs.length > 0 && (
+        {facteurs.length > 0 && (
           <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-foreground">
-            {entrees.facteurs.map((f) => (
+            {facteurs.map((f) => (
               <li key={f}>{f}</li>
             ))}
           </ul>
@@ -65,15 +64,15 @@ export function ExplicationDeclenchement({ entrees, valeur }: Props) {
           retenue={lecture === 'observee'}
           valeur={nb(entrees.pluie_observee_mm, 'mm')}
           sous={entrees.source_observee ? libelleSource(entrees.source_observee) : 'Aucune mesure'}
-          seuils={entrees.seuils_observes}
+          seuils={entrees.seuils_observes ?? null}
           unite="mm"
         />
         <CarteLecture
           titre="Pluie prévue (24 h)"
           retenue={lecture === 'prevision'}
-          valeur={nb(entrees.pluie_prevue_mm, 'mm')}
-          sous={entrees.pluie_prevue_mm === null ? 'Aucune prévision' : libelleSource('prevision_max')}
-          seuils={entrees.seuils_prevision}
+          valeur={nb(prevue, 'mm')}
+          sous={prevue === null ? 'Aucune prévision' : libelleSource('prevision_max')}
+          seuils={seuilsPrevision}
           unite="mm"
         />
         {entrees.crue && (
@@ -87,13 +86,19 @@ export function ExplicationDeclenchement({ entrees, valeur }: Props) {
             libelleSeuils={['crue annuelle', 'crue de 5 ans']}
           />
         )}
-        {lecture === 'capteur' && (
+        {(capteur || lecture === 'capteur') && (
           <CarteLecture
-            titre="Capteur de hauteur d’eau"
-            retenue
-            valeur={nb(valeur, 'cm')}
-            sous="Seuils propres au capteur (non fournis ici)"
-            seuils={null}
+            titre={capteur ? `Capteur ${capteur.nom ?? capteur.id}` : 'Capteur de hauteur d’eau'}
+            retenue={lecture === 'capteur'}
+            valeur={nb(capteur?.niveau_cm ?? valeur, 'cm')}
+            sous={
+              capteur
+                ? capteur.nom
+                  ? `${capteur.id} · seuils actuels du capteur`
+                  : `${capteur.id} · capteur supprimé depuis`
+                : 'Seuils du capteur non fournis'
+            }
+            seuils={capteur ? { orange: capteur.seuil_orange_cm, rouge: capteur.seuil_rouge_cm } : null}
             unite="cm"
           />
         )}
@@ -102,11 +107,14 @@ export function ExplicationDeclenchement({ entrees, valeur }: Props) {
       <ul className="space-y-1 text-xs text-muted-foreground">
         <li>
           Caniveaux bouchés :{' '}
-          {entrees.part_caniveaux_bouches === null
+          {entrees.part_caniveaux_bouches === null || entrees.part_caniveaux_bouches === undefined
             ? 'aucun point à statut récent'
             : `${Math.round(entrees.part_caniveaux_bouches * 100)} % des ${entrees.points_a_statut_frais ?? '?'} point(s) à statut récent (abaisse les seuils de pluie de 15 % au plus)`}
         </li>
         {entrees.seuils_transposes && <li>Seuils transposés depuis une zone de référence (pas encore calibrés localement).</li>}
+        {capteur && (
+          <li>Seuils du capteur : ceux d’aujourd’hui. Ceux du moment du calcul figurent dans les facteurs ci-dessus.</li>
+        )}
       </ul>
     </div>
   )
@@ -125,14 +133,14 @@ function CarteLecture({
   retenue: boolean
   valeur: string
   sous: string
-  seuils: Seuils | null
+  seuils: SeuilsNiveau | null
   unite: string
   libelleSeuils?: [string, string]
 }) {
   return (
     <div className={cn('rounded-lg border bg-card p-3', retenue && 'border-niveau-rouge/60')}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">{titre}</p>
+        <p className="min-w-0 text-xs font-medium break-words text-muted-foreground">{titre}</p>
         {retenue && (
           <span className="rounded-sm bg-niveau-rouge-fond px-1.5 text-xs font-semibold text-niveau-rouge-encre">Retenue</span>
         )}

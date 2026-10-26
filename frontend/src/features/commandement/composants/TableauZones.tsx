@@ -8,7 +8,8 @@ import { formaterDepuis, formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import { cn } from '@/lib/utils'
 import type { Zone } from '../api'
-import { TRI_DEFAUT, libelleSource, niveauOuInconnu, trierZones, type CleTri, type Tri } from '../outils'
+import { TRI_DEFAUT, niveauOuInconnu, trierZones, type CleTri, type Tri } from '../outils'
+import { libelleSource } from '@/lib/sources'
 
 export interface TableauZonesProps {
   zones: Zone[]

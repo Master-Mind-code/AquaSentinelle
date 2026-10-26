@@ -1,5 +1,6 @@
 import { CircleCheck } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useSearchParams } from 'react-router'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
@@ -12,8 +13,8 @@ import { BandeauIA } from './BandeauIA'
 import { FileTravail } from './FileTravail'
 import { LIBELLE_ONGLET, lignes, ONGLETS, resoudreSelection, type Onglet, type Selection } from './file'
 import { DecisionsRecentes, TableauRelais } from './Historique'
-import { useDecision, useFileVerification } from './hooks'
-import { estAlerteIA, ORDRE_CLASSES } from './libelles'
+import { useAnnulation, useDecision, useFileVerification, type CibleAnnulation, type DerniereDecision } from './hooks'
+import { cleDecision, estAlerteIA, estAnnulable, ORDRE_CLASSES } from './libelles'
 import { RevueObservation, RevueReleve, RevueSignalement } from './Revue'
 import { useRaccourcis } from './useRaccourcis'
 
@@ -62,7 +63,11 @@ function constat(f: FileVerification): string {
  */
 export default function PageVerification() {
   const requete = useFileVerification()
-  const decision = useDecision()
+  const annulation = useAnnulation()
+  const annuler = annulation.mutate
+  // Dernière décision prise dans cette session (raccourci U), en plus de la colonne « Décisions récentes ».
+  const [derniere, setDerniere] = useState<DerniereDecision | null>(null)
+  const decision = useDecision({ annuler: (c) => annuler(c), surEnregistree: setDerniere })
   const f = requete.data
 
   // Onglet dans l'URL (?onglet=signalements) : lien direct, retour arrière, rechargement.
@@ -134,6 +139,23 @@ export default function PageVerification() {
     decision.mutate({ ...d, libelle: courant.titre })
   }
 
+  /** U : annule la dernière décision encore annulable (celle de la session, sinon la plus récente de la liste). */
+  const annulerDerniere = () => {
+    const maintenant = Date.now()
+    let cible: CibleAnnulation | null = derniere && derniere.jusqu > maintenant ? derniere : null
+    if (!cible) {
+      const recente = f?.decisions_recentes.find((d) => estAnnulable(d, maintenant))
+      if (recente) cible = { type: recente.type, id: recente.id, libelle: recente.libelle }
+    }
+    if (!cible) {
+      toast.info('Aucune décision à annuler', { description: 'Seules vos décisions des 2 dernières minutes peuvent l’être.' })
+      return
+    }
+    if (annulation.isPending) return
+    setDerniere(null)
+    annuler(cible)
+  }
+
   const corriger = (classe: Classe | null) => {
     if (observation) setCorrection({ id: observation.id, classe: classe === observation.classe ? null : classe })
   }
@@ -156,6 +178,7 @@ export default function PageVerification() {
       '1': () => corriger(ORDRE_CLASSES[0]),
       '2': () => corriger(ORDRE_CLASSES[1]),
       '3': () => corriger(ORDRE_CLASSES[2]),
+      u: annulerDerniere,
       '?': () => setAide(true),
     },
     Boolean(f),
@@ -242,7 +265,11 @@ export default function PageVerification() {
             </Tabs>
 
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <DecisionsRecentes decisions={donnees.decisions_recentes} />
+              <DecisionsRecentes
+                decisions={donnees.decisions_recentes}
+                onAnnuler={(d) => annuler({ type: d.type, id: d.id, libelle: d.libelle })}
+                annulationEnCours={annulation.isPending && annulation.variables ? cleDecision(annulation.variables) : null}
+              />
               <TableauRelais relais={donnees.relais} />
             </div>
           </div>

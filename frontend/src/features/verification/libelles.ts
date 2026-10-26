@@ -1,4 +1,4 @@
-import type { Classe, Decision, ObservationAVerifier } from './api'
+import type { Classe, Decision, DecisionRecente, ObservationAVerifier } from './api'
 
 /** Libellés des classes : identiques à CLASSES de app/web.py (pages Jinja). */
 export const CLASSES: Record<Classe, string> = {
@@ -71,3 +71,10 @@ export const estAlerteIA = (o: Pick<ObservationAVerifier, 'avis_relais' | 'ia'>)
 export const lienCarte = (lat: number, lon: number) =>
   `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`
 
+
+/** Clé d'une décision récente : les identifiants ne sont uniques qu'au sein d'un type. */
+export const cleDecision = (d: Pick<DecisionRecente, 'type' | 'id'>) => `${d.type}-${d.id}`
+
+/** Décision encore annulable selon l'horloge locale (indicatif : le serveur tranche, DEC-26). */
+export const estAnnulable = (d: Pick<DecisionRecente, 'annulable_jusqu_au'>, maintenant: number) =>
+  d.annulable_jusqu_au !== null && Date.parse(d.annulable_jusqu_au) > maintenant

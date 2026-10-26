@@ -3,7 +3,7 @@ import { memo } from 'react'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Button } from '@/components/ui/button'
 import type { Decision } from '../api'
-import { LIBELLE_LECTURE, type LigneAlerte } from '../modele'
+import { libelleLectureRetenue, type LigneAlerte } from '../modele'
 import { BadgeStatut } from './BadgeStatut'
 import { CompteAReboursEscalade } from './CompteAReboursEscalade'
 
@@ -47,13 +47,13 @@ export const FileUrgente = memo(function FileUrgente({ lignes, idActif, onExamin
                   <BadgeStatut statut={l.statut} />
                 </div>
                 <p className="line-clamp-2 text-sm text-muted-foreground">
-                  {l.entrees?.lecture_retenue && (
-                    <span className="font-medium text-foreground">{LIBELLE_LECTURE[l.entrees.lecture_retenue]}. </span>
+                  {libelleLectureRetenue(l.entrees) && (
+                    <span className="font-medium text-foreground">{libelleLectureRetenue(l.entrees)}. </span>
                   )}
-                  {l.entrees?.facteurs.length ? l.entrees.facteurs.join(' · ') : l.texte}
+                  {l.entrees?.facteurs?.length ? l.entrees.facteurs.join(' · ') : l.texte}
                 </p>
               </div>
-              <CompteAReboursEscalade creeLe={l.cree_le} statut={l.statut} escaladeeLe={l.escaladee_le} />
+              <CompteAReboursEscalade creeLe={l.cree_le} statut={l.statut} escaladeeLe={l.escaladee_le} escaladePrevueLe={l.escalade_prevue_le} />
               <div className="flex flex-wrap gap-2 lg:justify-end">
                 <Button
                   variant="ghost"

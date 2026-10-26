@@ -2,11 +2,10 @@ import { Waves } from 'lucide-react'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { formaterNombre } from '@/lib/format'
+import { formaterJourIso, formaterNombre } from '@/lib/format'
 import { GRAVITE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import { cn } from '@/lib/utils'
 import type { Riviere } from '../api'
-import { niveauRiviere } from '../outils'
 
 const REMPLISSAGE: Record<NiveauOuInconnu, string> = {
   vert: 'bg-niveau-vert',
@@ -25,7 +24,7 @@ export interface EtatRivieresProps {
 /** Pic de débit prévu sur 7 jours (GloFAS) comparé aux seuils orange et rouge de chaque rivière. */
 export function EtatRivieres({ rivieres, crues, onOuvrir }: EtatRivieresProps) {
   const triees = rivieres.toSorted(
-    (a, b) => GRAVITE_NIVEAU[niveauRiviere(b)] - GRAVITE_NIVEAU[niveauRiviere(a)] || a.nom.localeCompare(b.nom, 'fr'),
+    (a, b) => GRAVITE_NIVEAU[b.niveau] - GRAVITE_NIVEAU[a.niveau] || a.nom.localeCompare(b.nom, 'fr'),
   )
 
   return (
@@ -55,7 +54,7 @@ export function EtatRivieres({ rivieres, crues, onOuvrir }: EtatRivieresProps) {
 }
 
 function LigneRiviere({ riviere: r, onOuvrir }: { riviere: Riviere; onOuvrir?: (zoneId: string) => void }) {
-  const niveau = niveauRiviere(r)
+  const niveau = r.niveau
   const aSeuils = r.seuil_orange !== null
   // Échelle : 20 % au-delà du plus grand des repères, pour que le seuil rouge ne colle pas au bord.
   const max = Math.max(r.seuil_rouge ?? 0, r.seuil_orange ?? 0, r.pic_prevu ?? 0) * 1.2 || 1
@@ -110,6 +109,7 @@ function LigneRiviere({ riviere: r, onOuvrir }: { riviere: Riviere; onOuvrir?: (
           <strong className="font-semibold text-foreground">
             {r.pic_prevu !== null ? `${formaterNombre(r.pic_prevu)} m³/s` : '—'}
           </strong>
+          {r.pic_prevu !== null && r.jour_pic && <> le {formaterJourIso(r.jour_pic)}</>}
         </span>
         <span>
           {aSeuils

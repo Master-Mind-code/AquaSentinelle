@@ -34,6 +34,7 @@ export function EtatCapteurs() {
 
   let capteurs = { valeur: '…', etat: 'inconnu' as Etat }
   let collecte = { valeur: '…', etat: 'inconnu' as Etat }
+  let arrete = false
   if (isError) {
     capteurs = { valeur: 'indisponible', etat: 'inconnu' }
     collecte = { valeur: 'indisponible', etat: 'inconnu' }
@@ -50,11 +51,12 @@ export function EtatCapteurs() {
     if (data.derniere_collecte) {
       collecte = {
         valeur: formaterDepuis(data.derniere_collecte, maintenant),
-        etat: ETAT_FRAICHEUR[fraicheurCollecte(data.derniere_collecte, maintenant)],
+        etat: ETAT_FRAICHEUR[fraicheurCollecte(data.derniere_collecte, maintenant, data.planificateur_minutes)],
       }
     } else {
       collecte = { valeur: 'jamais', etat: 'panne' }
     }
+    arrete = !data.planificateur_actif
   }
 
   return (
@@ -68,6 +70,7 @@ export function EtatCapteurs() {
       <Indicateur libelle="Capteurs" valeur={capteurs.valeur} etat={capteurs.etat} />
       <Separator orientation="vertical" className="h-4" />
       <Indicateur libelle="Collecte" valeur={collecte.valeur} etat={collecte.etat} />
+      {arrete && <span className="text-muted-foreground">· planificateur arrêté</span>}
     </div>
   )
 }

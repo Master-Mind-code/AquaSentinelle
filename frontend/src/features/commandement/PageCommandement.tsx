@@ -193,7 +193,7 @@ function Contenu({
 
   const sansDonnee = t.zones.length - t.repartition.rouge - t.repartition.orange - t.repartition.vert
   const enService = Math.max(t.capteurs.actifs - t.capteurs.muets, 0)
-  const fraicheur = fraicheurCollecte(t.derniere_collecte, maintenant)
+  const fraicheur = fraicheurCollecte(t.derniere_collecte, maintenant, t.planificateur_minutes)
   const plusAncienne = t.alertes_en_attente.reduce<string | null>(
     (min, a) => (min === null || Date.parse(a.cree_le) < Date.parse(min) ? a.cree_le : min),
     null,
@@ -237,11 +237,11 @@ function Contenu({
           valeur={t.derniere_collecte ? formaterDepuis(t.derniere_collecte, maintenant) : 'Jamais'}
           accent={ACCENT_FRAICHEUR[fraicheur]}
           taille="texte"
-          detail={
+          detail={`${
             t.derniere_collecte
               ? `${formaterDateHeure(t.derniere_collecte)}${fraicheur === 'ok' ? '' : fraicheur === 'retard' ? ' · en retard' : ' · hors délai'}`
               : 'aucune collecte enregistrée'
-          }
+          }${t.planificateur_actif ? ` · cycle de ${t.planificateur_minutes} min` : ' · planificateur arrêté'}`}
         />
         <KpiCard
           libelle="Points de contrôle à jour"

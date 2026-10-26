@@ -10,7 +10,6 @@ import {
   etatPoint,
   idRiviere,
   niveauCapteur,
-  niveauRiviere,
   niveauZone,
   rayonZone,
   type DemandeGeo,
@@ -182,7 +181,7 @@ export const CoucheCapteurs = memo(function CoucheCapteurs({ capteurs, onSelecti
 
 export const CoucheRivieres = memo(function CoucheRivieres({ rivieres, onSelection }: { rivieres: Riviere[]; onSelection: Selectionner }) {
   return rivieres.map((r) => {
-    const niveau = niveauRiviere(r)
+    const niveau = r.niveau
     const id = idRiviere(r)
     return (
       <MarqueurObjet

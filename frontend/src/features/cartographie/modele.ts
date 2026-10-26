@@ -77,13 +77,6 @@ export const niveauZone = (z: Zone): NiveauOuInconnu => z.niveau ?? 'inconnu'
 /** Capteur muet : la dernière mesure n'est plus fiable, niveau indéterminé. */
 export const niveauCapteur = (c: Capteur): NiveauOuInconnu => (c.muet || !c.niveau ? 'inconnu' : c.niveau)
 
-/** Pic prévu sur 7 jours comparé à la crue annuelle (orange) et à la crue de 5 ans (rouge). */
-export function niveauRiviere(r: Riviere): NiveauOuInconnu {
-  if (r.pic_prevu === null || r.seuil_orange === null) return 'inconnu'
-  if (r.seuil_rouge !== null && r.pic_prevu >= r.seuil_rouge) return 'rouge'
-  return r.pic_prevu >= r.seuil_orange ? 'orange' : 'vert'
-}
-
 /** Rayon du cercle d'une zone sans contour : une commune d'Abidjan est bien plus petite qu'une ville de l'intérieur. */
 export const rayonZone = (z: Zone) => (z.region === "District d'Abidjan" ? 1800 : 7000)
 
@@ -170,6 +163,7 @@ export function filtrerParCommune(carte: Carte, zone: Zone | null): DonneesCarte
     lieux: carte.lieux.filter(dansZone),
     signalements: carte.signalements.filter(memeNom),
     demandes_aide: demandes.filter(memeNom),
+    historique: carte.historique,
   }
 }
 

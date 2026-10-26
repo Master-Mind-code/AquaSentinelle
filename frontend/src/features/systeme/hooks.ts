@@ -16,6 +16,10 @@ export interface EtatSysteme {
   /** Décisions humaines en attente (alertes + signalements + demandes d'aide). */
   a_traiter: TableauDeBord['compteurs']
   derniere_collecte: string | null
+  /** Période du cycle collecte → score → alertes (minutes). */
+  planificateur_minutes: number
+  /** Faux : aucune collecte ni aucun calcul automatique n'aura lieu. */
+  planificateur_actif: boolean
 }
 
 function deriver(t: TableauDeBord): EtatSysteme {
@@ -32,6 +36,8 @@ function deriver(t: TableauDeBord): EtatSysteme {
     capteurs: t.capteurs,
     a_traiter: t.compteurs,
     derniere_collecte: t.derniere_collecte,
+    planificateur_minutes: t.planificateur_minutes,
+    planificateur_actif: t.planificateur_actif,
   }
 }
 

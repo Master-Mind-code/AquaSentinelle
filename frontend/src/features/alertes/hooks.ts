@@ -14,6 +14,20 @@ export function useCentreAlertes() {
   })
 }
 
+/**
+ * Délai d'escalade (minutes) fourni par GET /alertes : même clé de cache que la page, aucune requête de plus.
+ * undefined tant que le centre n'est pas chargé.
+ */
+export function useEscaladeMinutes(): number | undefined {
+  const { data } = useQuery({
+    queryKey: cles.alertes.centre(),
+    queryFn: ({ signal }) => lireCentreAlertes(signal),
+    refetchInterval: 30_000,
+    select: (c) => c.escalade_minutes,
+  })
+  return data
+}
+
 /** Détail + journal des envois d'une alerte sélectionnée. */
 export function useDetailAlerte(id: number | null) {
   return useQuery({

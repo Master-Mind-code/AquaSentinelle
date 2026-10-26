@@ -1,4 +1,4 @@
-import type { AlerteEnAttente } from '@/features/commandement/api'
+import type { AlerteEnAttente, Entrees } from '@/features/commandement/api'
 import { api } from '@/lib/api'
 import type { Niveau } from '@/lib/niveaux'
 
@@ -10,7 +10,7 @@ import type { Niveau } from '@/lib/niveaux'
  * - GET  /abonnes                  → `StatAbonnes[]` (effectifs par zone et canal, aucun contact)
  * Dates : chaînes ISO 8601 (UTC).
  */
-export type { AlerteEnAttente }
+export type { AlerteEnAttente, Entrees }
 
 export type StatutAlerte = 'en_attente' | 'escaladee' | 'envoyee' | 'rejetee' | 'annulee'
 
@@ -41,6 +41,11 @@ export interface CentreAlertes {
   historique: Alerte[]
   /** Alertes automatiques seulement (sans validation humaine). */
   latence: { moyenne_ms: number | null; max_ms: number | null; n: number }
+  /**
+   * Délai (min) après lequel une rouge non validée est escaladée aux administrateurs (ESCALADE_MINUTES).
+   * L'escalade effective a lieu au passage suivant du planificateur, une fois ce délai écoulé.
+   */
+  escalade_minutes: number
 }
 
 export type StatutEnvoi = 'ok' | 'echec' | 'bloque_doublon' | 'bloque_plafond'
@@ -58,6 +63,8 @@ export interface Envoi {
 export interface DetailAlerte {
   alerte: Alerte
   envois: Envoi[]
+  /** Explication du score à l'origine de l'alerte (aussi après décision) ; null pour un score très ancien. */
+  entrees: Entrees | null
 }
 
 export type Decision = 'valider' | 'rejeter'
@@ -75,12 +82,16 @@ export interface ResultatAlerte {
   diffusion: Diffusion | null
 }
 
+/** Seules les zones qui ont au moins un abonné apparaissent. */
 export interface StatAbonnes {
-  /** Nom de la zone (pas l'identifiant). */
+  zone_id: string
+  /** Nom de la zone (affichage). */
   zone: string
   canal: string
   actifs: number
   desabonnes: number
+  /** Un canal Telegram public est configuré pour la zone : chaque alerte y est aussi publiée (envoi « telegram_canal »). */
+  canal_telegram_zone: boolean
 }
 
 export const lireCentreAlertes = (signal?: AbortSignal) => api.get<CentreAlertes>('/alertes', { signal })

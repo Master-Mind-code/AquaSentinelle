@@ -187,6 +187,21 @@ export function RevueObservation({ observation: o, correction, onCorrection, onD
           <Fiche
             lignes={[
               ['Point de contrôle', `${o.point_id} (${o.zone_id})`],
+              ['Description du point', o.description ?? <span className="text-muted-foreground">Non renseignée</span>],
+              [
+                'Position',
+                <a
+                  href={lienCarte(o.lat, o.lon)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="chiffres inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+                >
+                  <MapPin aria-hidden className="size-3.5" />
+                  {o.lat.toFixed(5)}, {o.lon.toFixed(5)}
+                  <ExternalLink aria-hidden className="size-3" />
+                  <span className="sr-only">(OpenStreetMap, nouvel onglet)</span>
+                </a>,
+              ],
               ['Reçue le', <span className="chiffres">{formaterDateHeure(o.recu_le)}</span>],
               ['Relais', relais(o.pseudo, o.fiabilite)],
               ['Eau stagnante', oui(o.eau_stagnante)],

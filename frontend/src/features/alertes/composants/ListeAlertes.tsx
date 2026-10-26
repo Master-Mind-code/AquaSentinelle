@@ -47,7 +47,7 @@ function Ligne({ ligne: l, active, onChoisir }: { ligne: LigneAlerte; active: bo
         </span>
       </span>
       {ouverte ? (
-        <CompteAReboursEscalade creeLe={l.cree_le} statut={l.statut} escaladeeLe={l.escaladee_le} compact />
+        <CompteAReboursEscalade creeLe={l.cree_le} statut={l.statut} escaladeeLe={l.escaladee_le} escaladePrevueLe={l.escalade_prevue_le} compact />
       ) : (
         <span className="line-clamp-1 text-sm text-muted-foreground">{l.texte}</span>
       )}

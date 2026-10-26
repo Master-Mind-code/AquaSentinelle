@@ -11,6 +11,7 @@ const RACCOURCIS: [string[], string][] = [
   [['Z'], 'Agrandir la photo (+ / − / 0 pour zoomer)'],
   [['0'], 'Garder la classe retenue'],
   [['1', '2', '3'], 'Corriger la classe : propre, partiellement bouché, bouché'],
+  [['U'], 'Annuler votre dernière décision (2 min au plus)'],
   [['?'], 'Afficher cette aide'],
 ]
 

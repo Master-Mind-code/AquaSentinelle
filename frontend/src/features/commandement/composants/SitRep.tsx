@@ -1,9 +1,10 @@
 import { Circle, HelpCircle, Octagon, Triangle, type LucideIcon } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { formaterDateHeure, formaterDateLongue, formaterDepuis, formaterHeure, formaterMesure, formaterNombre } from '@/lib/format'
+import { formaterDateHeure, formaterDateLongue, formaterDepuis, formaterHeure, formaterJourIso, formaterMesure, formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import type { TableauDeBord } from '../api'
-import { TRI_DEFAUT, libelleSource, niveauGlobal, niveauOuInconnu, niveauRiviere, trierZones } from '../outils'
+import { TRI_DEFAUT, niveauGlobal, niveauOuInconnu, trierZones } from '../outils'
+import { libelleSource } from '@/lib/sources'
 
 /**
  * Rapport de situation (SitRep) imprimable, construit côté client à partir des seules données de l'API.
@@ -38,7 +39,8 @@ export function SitRep({ donnees, genereLe }: { donnees: TableauDeBord; genereLe
       <h1>AquaSentinelle CI · Rapport de situation</h1>
       <p>
         Généré le {formaterDateLongue(genereLe)} à {formaterHeure(genereLe)} (heure d'Abidjan, UTC+0). Dernière collecte :{' '}
-        {t.derniere_collecte ? `${formaterDateHeure(t.derniere_collecte)} (${formaterDepuis(t.derniere_collecte, genereLe)})` : 'jamais effectuée'}.
+        {t.derniere_collecte ? `${formaterDateHeure(t.derniere_collecte)} (${formaterDepuis(t.derniere_collecte, genereLe)})` : 'jamais effectuée'}
+        {t.planificateur_actif ? '' : ' (planificateur arrêté)'}.
       </p>
 
       <h2>Synthèse</h2>
@@ -131,9 +133,12 @@ export function SitRep({ donnees, genereLe }: { donnees: TableauDeBord; genereLe
                     {r.nom} · {r.ville}
                   </td>
                   <td>
-                    <Niveau niveau={niveauRiviere(r)} />
+                    <Niveau niveau={r.niveau} />
                   </td>
-                  <td className="num">{r.pic_prevu !== null ? `${formaterNombre(r.pic_prevu)} m³/s` : '—'}</td>
+                  <td className="num">
+                    {r.pic_prevu !== null ? `${formaterNombre(r.pic_prevu)} m³/s` : '—'}
+                    {r.pic_prevu !== null && r.jour_pic ? ` (${formaterJourIso(r.jour_pic)})` : ''}
+                  </td>
                   <td className="num">{r.seuil_orange !== null ? formaterNombre(r.seuil_orange) : '—'}</td>
                   <td className="num">{r.seuil_rouge !== null ? formaterNombre(r.seuil_rouge) : '—'}</td>
                 </tr>
