@@ -21,6 +21,8 @@ export interface CarteBaseProps {
   children?: ReactNode
   centre?: L.LatLngExpression
   zoom?: number
+  /** Zoom minimal ; 6 laisse voir toute la Côte d'Ivoire (couverture nationale, 18 villes). */
+  zoomMin?: number
   /** Restreint le déplacement à une emprise (défaut : aucune restriction). */
   emprise?: L.LatLngBoundsExpression
   /** Fond de carte ; par défaut OpenStreetMap (attribution obligatoire). */
@@ -59,6 +61,7 @@ export function CarteBase({
   children,
   centre = CENTRE_ABIDJAN,
   zoom = 12,
+  zoomMin = 6,
   emprise,
   urlTuiles = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -75,7 +78,7 @@ export function CarteBase({
       <MapContainer
         center={centre}
         zoom={zoom}
-        minZoom={9}
+        minZoom={zoomMin}
         maxBounds={emprise}
         scrollWheelZoom={false}
         className="size-full"

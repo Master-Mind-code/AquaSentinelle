@@ -1,104 +1,278 @@
-import { ImageOff } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
 import { PageHeader } from '@/components/partages/PageHeader'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formaterDepuis } from '@/lib/format'
-import type { Classe } from './api'
-import { useFileVerification } from './hooks'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AideRaccourcis } from './AideRaccourcis'
+import type { Classe, Decision, FileVerification } from './api'
+import { BandeauIA } from './BandeauIA'
+import { FileTravail } from './FileTravail'
+import { LIBELLE_ONGLET, lignes, ONGLETS, resoudreSelection, type Onglet, type Selection } from './file'
+import { DecisionsRecentes, TableauRelais } from './Historique'
+import { useDecision, useFileVerification } from './hooks'
+import { estAlerteIA, ORDRE_CLASSES } from './libelles'
+import { RevueObservation, RevueReleve, RevueSignalement } from './Revue'
+import { useRaccourcis } from './useRaccourcis'
 
-const GRILLE = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`
 
-const LIBELLE_CLASSE: Record<Classe, string> = {
-  propre: 'Propre',
-  partiel: 'Partiellement obstrué',
-  bouche: 'Bouché',
+const VIDE: Record<Onglet, { titre: string; description: string }> = {
+  observations: {
+    titre: 'Aucune photo de caniveau à vérifier',
+    description: 'Les photos des relais qui demandent un regard humain (désaccord avec l’IA, classe à confirmer) arriveront ici.',
+  },
+  signalements: {
+    titre: 'Aucun signalement en attente',
+    description: 'Les signalements isolés (route inondée, danger…) non confirmés par un 2e habitant arriveront ici.',
+  },
+  releves: {
+    titre: 'Aucun relevé de pluviomètre en attente',
+    description: 'Les relevés forts (au-dessus de 35 mm) non confirmés arriveront ici.',
+  },
+}
+
+const SELECTION_INITIALE: Record<Onglet, Selection> = {
+  observations: { id: null, index: 0 },
+  signalements: { id: null, index: 0 },
+  releves: { id: null, index: 0 },
+}
+
+const compte = (f: FileVerification, o: Onglet) => f[o].length
+
+function constat(f: FileVerification): string {
+  const total = f.observations.length + f.signalements.length + f.releves.length
+  if (total === 0) return 'Rien n’attend de décision : toutes les photos, signalements et relevés reçus ont été traités.'
+  const parts = [
+    pluriel(f.observations.length, 'photo', 'photos'),
+    pluriel(f.signalements.length, 'signalement', 'signalements'),
+    pluriel(f.releves.length, 'relevé', 'relevés'),
+  ].join(', ')
+  const desaccords = f.observations.filter(estAlerteIA).length
+  const suite = desaccords > 0 ? ` Dont ${pluriel(desaccords, 'désaccord net', 'désaccords nets')} entre relais et IA.` : ''
+  return `${parts} attendent votre décision.${suite} L’IA aide, la décision reste la vôtre.`
 }
 
 /**
- * Vérification photos & IA — SQUELETTE (photos des points de contrôle, avec l'avis du modèle).
- * Reste à faire : signalements libres et relevés, comparaison, décision, étiquetage.
+ * Vérification photos & IA (/verification). File de travail à onglets (photos de caniveaux, signalements libres,
+ * relevés de pluviomètre), revue d'un élément avec l'avis de l'IA, décision optimiste et passage automatique
+ * à l'élément suivant, raccourcis clavier, décisions récentes et relais.
  */
 export default function PageVerification() {
   const requete = useFileVerification()
+  const decision = useDecision()
+  const f = requete.data
+
+  // Onglet dans l'URL (?onglet=signalements) : lien direct, retour arrière, rechargement.
+  const [params, setParams] = useSearchParams()
+  const brut = params.get('onglet')
+  const ongletChoisi = ONGLETS.find((o) => o === brut) ?? null
+  const setOngletChoisi = (o: Onglet) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.set('onglet', o)
+        return n
+      },
+      { replace: true },
+    )
+  const [selections, setSelections] = useState(SELECTION_INITIALE)
+  const [correction, setCorrection] = useState<{ id: number; classe: Classe | null } | null>(null)
+  const [photoOuverte, setPhotoOuverte] = useState<string | null>(null)
+  const [aide, setAide] = useState(false)
+  const refTitre = useRef<HTMLHeadingElement>(null)
+
+  // Tant que l'opérateur n'a pas choisi, on ouvre le premier onglet qui a du travail.
+  const onglet: Onglet = ongletChoisi ?? (f ? (ONGLETS.find((o) => compte(f, o) > 0) ?? 'observations') : 'observations')
+  const liste = useMemo(() => (f ? lignes(f, onglet) : []), [f, onglet])
+  const index = resoudreSelection(liste, selections[onglet])
+  const courant = index >= 0 ? liste[index] : null
+  const cleCourante = courant ? `${onglet}-${courant.id}` : null
+
+  const observation = onglet === 'observations' && courant ? f?.observations.find((o) => o.id === courant.id) : undefined
+  const signalement = onglet === 'signalements' && courant ? f?.signalements.find((s) => s.id === courant.id) : undefined
+  const releve = onglet === 'releves' && courant ? f?.releves.find((v) => v.id === courant.id) : undefined
+  const classeCorrigee = correction && observation && correction.id === observation.id ? correction.classe : null
+
+  const choisir = (i: number) => {
+    const cible = liste[i]
+    if (!cible) return
+    setSelections((s) => ({ ...s, [onglet]: { id: cible.id, index: i } }))
+  }
+  const suivant = () => choisir(Math.min(index + 1, liste.length - 1))
+  const precedent = () => choisir(Math.max(index - 1, 0))
+
+  const decider = (choix: 'valide' | 'rejete' | 'resolu') => {
+    if (!courant) return
+    let d: Decision
+    if (onglet === 'observations') {
+      if (choix === 'resolu') return
+      d = { type: 'observation', id: courant.id, decision: choix, classe: classeCorrigee }
+    } else if (onglet === 'signalements') {
+      d = { type: 'signalement', id: courant.id, decision: choix }
+    } else {
+      if (choix === 'resolu') return
+      d = { type: 'releve', id: courant.id, decision: choix }
+    }
+    // L'élément quitte la file (mise à jour optimiste) : on reste au même rang, donc sur le suivant.
+    setSelections((s) => ({ ...s, [onglet]: { id: liste[index + 1]?.id ?? null, index } }))
+    setPhotoOuverte(null)
+    decision.mutate({ ...d, libelle: courant.titre })
+  }
+
+  const corriger = (classe: Classe | null) => {
+    if (observation) setCorrection({ id: observation.id, classe: classe === observation.classe ? null : classe })
+  }
+
+  useRaccourcis(
+    {
+      v: () => decider('valide'),
+      r: () => decider('rejete'),
+      m: onglet === 'signalements' ? () => decider('resolu') : undefined,
+      j: suivant,
+      ArrowDown: suivant,
+      ArrowRight: suivant,
+      k: precedent,
+      ArrowUp: precedent,
+      ArrowLeft: precedent,
+      z: () => {
+        if (courant?.photo && cleCourante) setPhotoOuverte(cleCourante)
+      },
+      '0': () => corriger(null),
+      '1': () => corriger(ORDRE_CLASSES[0]),
+      '2': () => corriger(ORDRE_CLASSES[1]),
+      '3': () => corriger(ORDRE_CLASSES[2]),
+      '?': () => setAide(true),
+    },
+    Boolean(f),
+  )
+
+  const navigation = {
+    position: { index, total: liste.length },
+    onPrecedent: precedent,
+    onSuivant: suivant,
+    refTitre,
+    enCours: false,
+    photoOuverte: photoOuverte !== null && photoOuverte === cleCourante,
+    onPhotoOuverteChange: (o: boolean) => setPhotoOuverte(o ? cleCourante : null),
+  }
 
   return (
-    <>
+    <div className="space-y-5">
       <PageHeader
         titre="Vérification photos & IA"
-        description="Photos envoyées par les relais et les citoyens, avec l'avis du modèle. La décision revient toujours à l'opérateur."
+        description={
+          f
+            ? constat(f)
+            : 'Photos des relais, signalements des habitants et relevés de pluviomètre. L’IA aide, la décision reste la vôtre.'
+        }
+        actions={<AideRaccourcis ouvert={aide} onOuvertChange={setAide} />}
       />
-      <EtatsRequete
-        requete={requete}
-        titreErreur="File de vérification indisponible"
-        squelette={
-          <div className={GRILLE}>
-            {Array.from({ length: 6 }, (_, i) => (
-              <Card key={i} className="gap-3 pt-0" aria-hidden>
-                <Skeleton className="aspect-[4/3] rounded-none" />
-                <div className="space-y-2 px-4">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </Card>
-            ))}
-          </div>
-        }
-        estVide={(f) => f.observations.length + f.signalements.length + f.releves.length === 0}
-        vide={
-          <EtatVide
-            icone={ImageOff}
-            titre="Rien à vérifier"
-            description="Toutes les photos, signalements et relevés reçus ont été traités. Les nouveaux arriveront ici."
-          />
-        }
-      >
-        {(f) =>
-          f.observations.length === 0 ? (
-            <EtatVide
-              icone={ImageOff}
-              titre="Aucune photo de point de contrôle à vérifier"
-              description={`${f.signalements.length} signalement(s) et ${f.releves.length} relevé(s) attendent une décision.`}
-            />
-          ) : (
-          <ul className={GRILLE} aria-label="Photos à vérifier">
-            {f.observations.map((o) => (
-              <li key={o.id}>
-                <Card className="gap-3 pt-0">
-                  {o.photo ? (
-                    <img
-                      src={o.photo}
-                      alt={`Photo du point ${o.point_id}`}
-                      loading="lazy"
-                      className="aspect-[4/3] w-full bg-surface-2 object-cover"
-                    />
+
+      <BandeauIA />
+
+      <EtatsRequete requete={requete} titreErreur="File de vérification indisponible" squelette={<Squelette />}>
+        {(donnees) => (
+          <div className="space-y-5">
+            <Tabs value={onglet} onValueChange={(v) => setOngletChoisi(v as Onglet)} className="gap-4">
+              <div className="overflow-x-auto border-b">
+                <TabsList variant="line" aria-label="Files de vérification" className="h-11! gap-4 p-0">
+                  {ONGLETS.map((o) => (
+                    <TabsTrigger key={o} value={o} className="h-full flex-none px-1 text-sm">
+                      {LIBELLE_ONGLET[o]}
+                      <span className="chiffres ml-1 rounded-sm bg-surface-2 px-1.5 text-xs leading-5 font-semibold text-foreground">
+                        {compte(donnees, o)}
+                      </span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+
+              {ONGLETS.map((o) => (
+                <TabsContent key={o} value={o}>
+                  {o !== onglet ? null : liste.length === 0 ? (
+                    <EtatVide icone={CircleCheck} titre={VIDE[o].titre} description={VIDE[o].description} />
                   ) : (
-                    <div className="grid aspect-[4/3] place-items-center bg-surface-2 text-muted-foreground">
-                      <ImageOff aria-hidden className="size-6" />
-                      <span className="sr-only">Pas de photo</span>
+                    <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                      <FileTravail
+                        libelle={`File : ${LIBELLE_ONGLET[o]}`}
+                        lignes={liste}
+                        indexCourant={index}
+                        onChoisir={(i) => {
+                          choisir(i)
+                          // Sur petit écran, la revue est sous la liste : on y amène le lecteur.
+                          if (window.matchMedia('(max-width: 63.98rem)').matches) {
+                            requestAnimationFrame(() => refTitre.current?.focus())
+                          }
+                        }}
+                      />
+                      <div className="min-w-0">
+                        {observation ? (
+                          <RevueObservation
+                            {...navigation}
+                            observation={observation}
+                            correction={classeCorrigee}
+                            onCorrection={corriger}
+                            onDecider={decider}
+                          />
+                        ) : signalement ? (
+                          <RevueSignalement {...navigation} signalement={signalement} onDecider={decider} />
+                        ) : releve ? (
+                          <RevueReleve {...navigation} releve={releve} onDecider={decider} />
+                        ) : null}
+                      </div>
                     </div>
                   )}
-                  <CardContent className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">Point {o.point_id}</p>
-                      <p className="text-xs text-muted-foreground">Reçue {formaterDepuis(o.recu_le)}</p>
-                    </div>
-                    {o.ia.classe && (
-                      <Badge variant="secondary" className="chiffres">
-                        IA : {LIBELLE_CLASSE[o.ia.classe]}
-                        {o.ia.confiance != null ? ` · ${Math.round(o.ia.confiance * 100)} %` : ''}
-                      </Badge>
-                    )}
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-          )
-        }
+                </TabsContent>
+              ))}
+            </Tabs>
+
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <DecisionsRecentes decisions={donnees.decisions_recentes} />
+              <TableauRelais relais={donnees.relais} />
+            </div>
+          </div>
+        )}
       </EtatsRequete>
-    </>
+    </div>
+  )
+}
+
+/** Chargement : la forme finale (onglets, file, revue), sans scintillement. */
+function Squelette() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <div className="flex gap-6 border-b pb-3">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-5 w-36" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="space-y-1 rounded-xl border bg-card p-1">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 px-2.5 py-2">
+              <Skeleton className="size-12 rounded-md" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-7 w-48" />
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-28" />
+          </div>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+            <Skeleton className="h-72 w-full rounded-xl" />
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

@@ -40,7 +40,7 @@ export function BandeauVigilance() {
       className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-3 py-2 text-sm', FOND[niveau])}
     >
       <NiveauBadge niveau={niveau} variante="plein" libelle={`Vigilance ${niveau === 'inconnu' ? 'inconnue' : niveau}`} />
-      <p aria-live="polite" className="min-w-0 flex-1 font-medium">
+      <p aria-live="polite" className="min-w-48 flex-1 font-medium">
         {message}
       </p>
       {data?.derniere_collecte && !isError && (

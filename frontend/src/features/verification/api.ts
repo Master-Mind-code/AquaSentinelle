@@ -1,15 +1,19 @@
 import { api } from '@/lib/api'
 
 /**
- * Vérification photos & IA. Contrat : GET /api/v1/op/verifications (modèle `FileVerification`).
- * Décisions : POST /observations/{id}/decision, /signalements/{id}/decision, /releves/{id}/decision ;
- * état des modèles : GET /ia/etat (voir API_CONSOLE.md). Seuls les champs utilisés sont typés ici ;
- * compléter depuis /api/docs au besoin.
+ * Vérification photos & IA. Contrat : docs/06-CONCEPTION/API_CONSOLE.md ; types recopiés des modèles Pydantic
+ * de app/routes_api_op.py (`FileVerification`, `EtatIA`, `DecisionObservation`, `DecisionSignalement`,
+ * `DecisionReleve`, `Resultat`). Dates : ISO 8601 UTC ; jours : AAAA-MM-JJ.
+ *
+ * Photos : le champ `photo` est déjà un chemin absolu servi par les routes Jinja avec la même session
+ * (`/operateur/photos/{point}/{fichier}.jpg`, `/operateur/photos-signalements/{fichier}.jpg`) ; à utiliser tel quel.
  */
 export type Classe = 'propre' | 'partiel' | 'bouche'
 
 export interface AvisIA {
+  /** Classe proposée (MobileNet en priorité, sinon modèle de vision). null : pas encore analysée ou indéterminée. */
   classe: Classe | null
+  /** 0 à 1. Pour le modèle de vision, valeur discrète (faible 0,4 · moyenne 0,65 · élevée 0,85). */
   confiance: number | null
   modele: string | null
   obstruction_pct: number | null
@@ -26,7 +30,11 @@ export interface ObservationAVerifier {
   demo: boolean
   recu_le: string
   photo: string | null
+  /** Déclaration humaine du relais. */
   avis_relais: Classe | null
+  eau_stagnante: boolean | null
+  dechets_visibles: boolean | null
+  /** Classe retenue à ce stade (celle que « garder » conserve). */
   classe: Classe | null
   motif: string | null
   pseudo: string | null
@@ -41,9 +49,14 @@ export interface SignalementAVerifier {
   description: string | null
   lat: number
   lon: number
+  precision_m: number | null
   zone: string | null
   recu_le: string
+  expire_le: string
   photo: string | null
+  motif: string | null
+  pseudo: string | null
+  fiabilite: number | null
 }
 
 export interface ReleveAVerifier {
@@ -53,14 +66,73 @@ export interface ReleveAVerifier {
   jour: string
   pluie_mm: number
   recu_le: string
+  motif: string | null
+  pseudo: string | null
+  fiabilite: number | null
+}
+
+/** Dernières décisions sur les photos de points (30 au plus) ; les signalements et relevés n'y figurent pas. */
+export interface DecisionRecente {
+  id: number
+  point_id: string
+  classe: Classe | null
+  statut: string
+  motif: string | null
+  valide_par: string | null
+  recu_le: string
+  pseudo: string | null
+}
+
+export interface Relais {
+  pseudo: string
+  fiabilite: number
+  nb_observations: number
+  nb_confirmees: number
+  nb_rejetees: number
 }
 
 export interface FileVerification {
   observations: ObservationAVerifier[]
   signalements: SignalementAVerifier[]
   releves: ReleveAVerifier[]
-  decisions_recentes: unknown[]
-  relais: unknown[]
+  decisions_recentes: DecisionRecente[]
+  relais: Relais[]
 }
 
+export interface EtatIA {
+  /** Modèle embarqué (models/caniveaux.onnx) chargé. */
+  mobilenet: boolean
+  /** Modèle de vision Ollama joignable. */
+  vision: boolean
+  modele_vision: string
+}
+
+export interface Resultat {
+  id: number
+  statut: string
+}
+
+/** Une décision de l'opérateur, quel que soit le type d'élément. */
+export type Decision =
+  | { type: 'observation'; id: number; decision: 'valide' | 'rejete'; classe?: Classe | null }
+  | { type: 'signalement'; id: number; decision: 'valide' | 'rejete' | 'resolu' }
+  | { type: 'releve'; id: number; decision: 'valide' | 'rejete' }
+
 export const lireFileVerification = (signal?: AbortSignal) => api.get<FileVerification>('/verifications', { signal })
+
+/** Peut prendre quelques secondes si Ollama ne répond pas : appel séparé, jamais bloquant pour l'écran. */
+export const lireEtatIA = (signal?: AbortSignal) => api.get<EtatIA>('/ia/etat', { signal })
+
+export function envoyerDecision(d: Decision): Promise<Resultat> {
+  switch (d.type) {
+    case 'observation':
+      return api.post<Resultat>(`/observations/${d.id}/decision`, {
+        decision: d.decision,
+        ...(d.classe ? { classe: d.classe } : {}),
+      })
+    case 'signalement':
+      return api.post<Resultat>(`/signalements/${d.id}/decision`, { decision: d.decision })
+    case 'releve':
+      return api.post<Resultat>(`/releves/${d.id}/decision`, { decision: d.decision })
+  }
+}

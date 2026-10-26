@@ -1,132 +1,218 @@
-import { BellOff } from 'lucide-react'
-import { useState } from 'react'
+import { BellOff, ListFilter, MousePointerClick, RefreshCw } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
-import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { PageHeader } from '@/components/partages/PageHeader'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formaterDateHeure } from '@/lib/format'
-import type { Niveau } from '@/lib/niveaux'
-import type { StatutAlerte } from './api'
+import { useMaintenant } from '@/hooks/useMaintenant'
+import { formaterHeure, formaterNombre } from '@/lib/format'
+import type { CentreAlertes, Decision } from './api'
+import { DialogueDecision, type DemandeDecision } from './composants/DialogueDecision'
+import { FileUrgente } from './composants/FileUrgente'
+import { FiltresAlertes } from './composants/FiltresAlertes'
+import { ListeAlertes } from './composants/ListeAlertes'
+import { PanneauDetail } from './composants/PanneauDetail'
+import { ResumeAlertes } from './composants/ResumeAlertes'
+import { useEcranLarge, useEtatEcranAlertes } from './etatEcran'
 import { useCentreAlertes } from './hooks'
+import { filtrer, lignesDuCentre, nbFiltresActifs, STATUTS_OUVERTS, type LigneAlerte } from './modele'
 
-type Onglet = 'en_attente' | 'historique'
-
-const LIBELLE_STATUT: Record<StatutAlerte, string> = {
-  en_attente: 'En attente',
-  escaladee: 'Escaladée',
-  envoyee: 'Envoyée',
-  rejetee: 'Rejetée',
-  annulee: 'Annulée',
-}
-
-interface Ligne {
-  id: number
-  niveau: Niveau
-  zone: string
-  texte: string
-  statut: StatutAlerte
-  date: string
-}
-
-function TableauSquelette() {
-  return (
-    <Card className="gap-0 p-0">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 border-b px-4 py-3 last:border-0">
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 flex-1" />
-          <Skeleton className="hidden h-4 w-28 sm:block" />
-        </div>
-      ))}
-    </Card>
-  )
-}
-
-/** Centre d'alertes — SQUELETTE. Reste à faire : détail, explicabilité, valider / rejeter, bilan de diffusion. */
+/**
+ * Centre d'alertes (/alertes). Question de l'écran : « quelles rouges attendent ma décision, et depuis quand ? ».
+ * 1. File des rouges à valider (DEC-10), toujours en tête et hors filtres, avec le compte à rebours d'escalade.
+ * 2. Liste filtrable (niveau, statut, zone, période ; état dans l'URL) et panneau de détail
+ *    (côte à côte sur grand écran, en feuille sur téléphone).
+ * 3. Décision confirmée dans un dialogue (DialogueDecision) ; caches alertes + tableau de bord invalidés.
+ */
 export default function PageAlertes() {
-  const [onglet, setOnglet] = useState<Onglet>('en_attente')
   const requete = useCentreAlertes()
-  const nbAttente = requete.data?.en_attente.length
+  const [demande, setDemande] = useState<DemandeDecision | null>(null)
+  const decider = useCallback((ligne: LigneAlerte, decision: Decision) => setDemande({ ligne, decision }), [])
+  const fermerDialogue = useCallback(() => setDemande(null), [])
+
+  const nbAttente = requete.data?.en_attente.length ?? 0
 
   return (
     <>
       <PageHeader
         titre="Centre d'alertes"
-        description="Alertes proposées par le calcul de risque : validation humaine avant toute diffusion, puis suivi."
+        description={
+          requete.data
+            ? nbAttente > 0
+              ? `${formaterNombre(nbAttente)} alerte${nbAttente > 1 ? 's' : ''} rouge${nbAttente > 1 ? 's' : ''} attend${nbAttente > 1 ? 'ent' : ''} une décision humaine avant toute diffusion.`
+              : 'Aucune alerte rouge en attente. Orange et retour au vert partent automatiquement.'
+            : 'Alertes proposées par le calcul de risque : validation humaine des rouges avant toute diffusion.'
+        }
+        actions={
+          requete.data && (
+            <Fraicheur
+              majLe={requete.dataUpdatedAt}
+              enCours={requete.isFetching}
+              onRafraichir={() => void requete.refetch()}
+            />
+          )
+        }
       />
-
-      <Tabs value={onglet} onValueChange={(v) => setOnglet(v as Onglet)}>
-        <TabsList aria-label="Filtrer les alertes">
-          <TabsTrigger value="en_attente">
-            En attente
-            {nbAttente ? (
-              <Badge variant="secondary" className="chiffres ml-1">
-                {nbAttente}
-              </Badge>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="historique">Historique</TabsTrigger>
-        </TabsList>
-      </Tabs>
 
       <EtatsRequete
         requete={requete}
         titreErreur="Alertes indisponibles"
-        squelette={<TableauSquelette />}
-        estVide={(c) => (onglet === 'en_attente' ? c.en_attente : c.historique).length === 0}
+        squelette={<SqueletteEcran />}
+        estVide={(c) => c.en_attente.length + c.historique.length === 0}
         vide={
           <EtatVide
             icone={BellOff}
-            titre={onglet === 'en_attente' ? 'Aucune alerte en attente' : 'Aucune alerte dans l’historique'}
-            description={
-              onglet === 'en_attente'
-                ? 'Les alertes proposées par le calcul de risque apparaîtront ici automatiquement.'
-                : "L'historique se remplira au fil des décisions."
-            }
+            titre="Aucune alerte pour l’instant"
+            description="Les alertes proposées par le calcul de risque apparaîtront ici automatiquement (rafraîchissement toutes les 30 s)."
           />
         }
       >
-        {(c) => {
-          const lignes: Ligne[] =
-            onglet === 'en_attente'
-              ? c.en_attente.map((a) => ({ ...a, date: a.cree_le }))
-              : c.historique.map((a) => ({ ...a, date: a.envoyee_le ?? a.cree_le }))
-          return (
-            <Card className="gap-0 p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-surface-2/60">
-                    <TableHead>Niveau</TableHead>
-                    <TableHead>Zone</TableHead>
-                    <TableHead className="hidden md:table-cell">Message</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead className="text-right">Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lignes.map((a) => (
-                    <TableRow key={a.id}>
-                      <TableCell>
-                        <NiveauBadge niveau={a.niveau} taille="sm" />
-                      </TableCell>
-                      <TableCell className="font-medium">{a.zone}</TableCell>
-                      <TableCell className="hidden max-w-md truncate text-muted-foreground md:table-cell">{a.texte}</TableCell>
-                      <TableCell>{LIBELLE_STATUT[a.statut]}</TableCell>
-                      <TableCell className="chiffres text-right">{formaterDateHeure(a.date)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          )
-        }}
+        {(c) => <Contenu centre={c} onDecider={decider} />}
       </EtatsRequete>
+
+      <DialogueDecision demande={demande} onFermer={fermerDialogue} />
     </>
+  )
+}
+
+function Contenu({ centre, onDecider }: { centre: CentreAlertes; onDecider: (l: LigneAlerte, d: Decision) => void }) {
+  const { filtres, changerFiltres, idChoisi, choisir } = useEtatEcranAlertes()
+  const large = useEcranLarge()
+  const maintenant = useMaintenant(60_000).getTime()
+
+  const lignes = useMemo(() => lignesDuCentre(centre), [centre])
+  const parId = useMemo(() => new Map(lignes.map((l) => [l.id, l])), [lignes])
+  const ouvertes = useMemo(() => lignes.filter((l) => STATUTS_OUVERTS.has(l.statut)), [lignes])
+  const zones = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const l of lignes) m.set(l.zone_id, l.zone)
+    return [...m].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  }, [lignes])
+  const filtrees = useMemo(() => filtrer(lignes, filtres, maintenant), [lignes, filtres, maintenant])
+
+  // Grand écran : sans choix explicite, on montre la plus urgente (ou la première de la liste).
+  const idActif = idChoisi ?? (large ? (ouvertes[0]?.id ?? filtrees[0]?.id ?? null) : null)
+  const ligneActive = idActif === null ? null : (parId.get(idActif) ?? null)
+
+  const choisirAlerte = useCallback((id: number) => choisir(id), [choisir])
+
+  const detail =
+    idActif === null ? null : (
+      <PanneauDetail key={idActif} id={idActif} ligne={ligneActive} onDecider={onDecider} idTitre="titre-detail-alerte" />
+    )
+
+  return (
+    <div className="space-y-6">
+      <ResumeAlertes centre={centre} />
+      <FileUrgente lignes={ouvertes} idActif={idActif} onExaminer={choisirAlerte} onDecider={onDecider} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <section aria-labelledby="titre-liste-alertes" className="rounded-xl border bg-card">
+          <header className="space-y-3 border-b px-4 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="titre-liste-alertes" className="text-base font-semibold text-foreground">
+                Toutes les alertes{' '}
+                <span className="chiffres text-muted-foreground">({formaterNombre(filtrees.length)})</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">En attente et 100 dernières traitées</p>
+            </div>
+            <FiltresAlertes filtres={filtres} zones={zones} onChange={changerFiltres} resultat={filtrees.length} />
+          </header>
+          {filtrees.length === 0 ? (
+            <EtatVide
+              className="m-4"
+              icone={ListFilter}
+              titre="Aucune alerte ne correspond"
+              description={
+                nbFiltresActifs(filtres) > 0
+                  ? 'Élargissez la période ou retirez un filtre.'
+                  : 'Aucune alerte dans cette fenêtre.'
+              }
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => changerFiltres({ niveau: 'tous', statut: 'tous', zone: 'toutes', periode: 'tout' })}
+                >
+                  Effacer les filtres
+                </Button>
+              }
+            />
+          ) : (
+            <ListeAlertes lignes={filtrees} idActif={idActif} onChoisir={choisirAlerte} />
+          )}
+        </section>
+
+        {large ? (
+          <aside
+            aria-label="Détail de l’alerte"
+            className="rounded-xl border bg-card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+          >
+            {detail ?? (
+              <EtatVide
+                className="border-0"
+                icone={MousePointerClick}
+                titre="Choisissez une alerte"
+                description="Son explication, son message et le journal de ses envois s’afficheront ici."
+              />
+            )}
+          </aside>
+        ) : (
+          <Sheet open={idChoisi !== null} onOpenChange={(ouvert) => !ouvert && choisir(null)}>
+            <SheetContent side="right" className="w-full overflow-y-auto p-4 pt-12 sm:max-w-lg" aria-describedby={undefined}>
+              <SheetTitle className="sr-only">Détail de l’alerte</SheetTitle>
+              {detail}
+            </SheetContent>
+          </Sheet>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Fraicheur({ majLe, enCours, onRafraichir }: { majLe: number; enCours: boolean; onRafraichir: () => void }) {
+  return (
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="chiffres">Mis à jour à {formaterHeure(new Date(majLe))}</span>
+      <Button variant="outline" size="sm" onClick={onRafraichir} disabled={enCours}>
+        <RefreshCw aria-hidden className={enCours ? 'animate-spin motion-reduce:animate-none' : undefined} />
+        Rafraîchir
+      </Button>
+    </div>
+  )
+}
+
+function SqueletteEcran() {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="space-y-2 bg-card px-4 py-3">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-7 w-12" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3 rounded-xl border bg-card p-4">
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="rounded-xl border bg-card">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="space-y-2 border-b px-4 py-3 last:border-0">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
+        <div className="hidden space-y-3 rounded-xl border bg-card p-5 lg:block">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    </div>
   )
 }
