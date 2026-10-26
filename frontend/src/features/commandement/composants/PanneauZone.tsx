@@ -7,11 +7,11 @@ import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formaterDateHeure, formaterDepuis } from '@/lib/format'
+import { formaterDateHeure, formaterDepuis, formaterJourCourt, formaterMesure } from '@/lib/format'
 import type { AlerteEnAttente, ScoresZone, Zone } from '../api'
 import { useScoresZone } from '../hooks'
-import { facteursScore, formaterJour, formaterJourHeure, formaterValeur, libelleSource, niveauOuInconnu } from '../outils'
-import { GraphiqueSerie, type SeuilGraphique, type Serie } from './GraphiqueSerie'
+import { facteursScore, libelleSource, niveauOuInconnu } from '../outils'
+import { GraphiqueSerie, type SeuilGraphique, type Serie } from '@/components/graphiques/GraphiqueSerie'
 
 /** Couleurs des séries de pluie (une par source), jetons `--chart-*`. */
 const COULEURS_SERIES = ['text-chart-1', 'text-chart-2', 'text-chart-3', 'text-chart-4', 'text-chart-5']
@@ -58,14 +58,14 @@ function ContenuPanneau({ zone, alerte }: { zone: Zone; alerte?: AlerteEnAttente
               {alerte.statut === 'escaladee' ? ' (escaladée)' : ''}.
             </p>
             <Button asChild variant="urgence" size="lg" className="w-full sm:w-fit">
-              <Link to="/alertes">Décider dans le Centre d'alertes</Link>
+              <Link to={`/alertes?alerte=${alerte.id}`}>Décider dans le Centre d'alertes</Link>
             </Button>
           </div>
         )}
 
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <Info libelle="Valeur retenue">
-            <span className="chiffres font-semibold">{formaterValeur(zone.pluie_24h_mm, zone.unite)}</span>
+            <span className="chiffres font-semibold">{formaterMesure(zone.pluie_24h_mm, zone.unite)}</span>
           </Info>
           <Info libelle="Source">{libelleSource(zone.source)}</Info>
           <Info libelle="Niveau annoncé">
@@ -205,7 +205,7 @@ function Historique({ donnees }: { donnees: ScoresZone }) {
               titre={`Historique des ${scores.serie.points.length} derniers scores de la zone, en ${scores.unite}`}
               series={[scores.serie]}
               unite={scores.unite}
-              formaterX={formaterJourHeure}
+              formaterX={formaterDateHeure}
             />
             {scores.ecartes > 0 && (
               <p className="text-xs text-muted-foreground">
@@ -226,7 +226,7 @@ function Historique({ donnees }: { donnees: ScoresZone }) {
               series={serieDebits}
               seuils={seuilsDebits}
               unite="m³/s"
-              formaterX={formaterJour}
+              formaterX={formaterJourCourt}
               hauteur={180}
             />
           ) : (
@@ -244,7 +244,7 @@ function Historique({ donnees }: { donnees: ScoresZone }) {
             titre="Pluie journalière par source sur 45 jours, en millimètres"
             series={seriesPluie}
             unite="mm"
-            formaterX={formaterJour}
+            formaterX={formaterJourCourt}
             hauteur={180}
           />
         ) : (

@@ -56,7 +56,7 @@ export function ADecider({ alertes, compteurs }: { alertes: AlerteEnAttente[]; c
                     )}
                   </p>
                   <Button asChild size="sm" variant={a.niveau === 'rouge' ? 'urgence' : 'outline'} className="h-9">
-                    <Link to="/alertes" aria-label={`Décider de l'alerte ${a.niveau} de ${a.zone}`}>
+                    <Link to={`/alertes?alerte=${a.id}`} aria-label={`Décider de l'alerte ${a.niveau} de ${a.zone}`}>
                       Décider
                       <ArrowRight aria-hidden />
                     </Link>

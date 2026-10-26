@@ -1,8 +1,7 @@
 import { Info } from 'lucide-react'
-import { formaterNombre } from '@/lib/format'
+import { formaterJourIso, formaterMesure } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
-  INSECABLE,
   LIBELLE_LECTURE,
   UNITE_LECTURE,
   libelleSource,
@@ -16,7 +15,7 @@ interface Props {
   valeur: number | null
 }
 
-const nb = (v: number | null, unite: string) => (v === null ? '—' : `${formaterNombre(v)}${INSECABLE}${unite}`)
+const nb = formaterMesure
 
 /**
  * Pourquoi le calcul de risque propose cette alerte : lecture retenue, valeur, seuils, facteurs.
@@ -82,7 +81,7 @@ export function ExplicationDeclenchement({ entrees, valeur }: Props) {
             titre={`Débit prévu${entrees.crue.riviere ? ` · ${entrees.crue.riviere}` : ''}`}
             retenue={lecture === 'debit'}
             valeur={nb(entrees.crue.debit_max_m3s, 'm³/s')}
-            sous={entrees.crue.jour_pic ? `Pic prévu le ${formaterJour(entrees.crue.jour_pic)}` : libelleSource('glofas')}
+            sous={entrees.crue.jour_pic ? `Pic prévu le ${formaterJourIso(entrees.crue.jour_pic)}` : libelleSource('glofas')}
             seuils={{ orange: entrees.crue.seuil_orange, rouge: entrees.crue.seuil_rouge }}
             unite="m³/s"
             libelleSeuils={['crue annuelle', 'crue de 5 ans']}
@@ -147,9 +146,4 @@ function CarteLecture({
       )}
     </div>
   )
-}
-
-function formaterJour(jour: string) {
-  const [a, m, j] = jour.split('-')
-  return a && m && j ? `${j}/${m}/${a}` : jour
 }

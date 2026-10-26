@@ -1,12 +1,12 @@
 import { Check, ChevronLeft, ChevronRight, CircleCheckBig, ExternalLink, MapPin, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { Button } from '@/components/ui/button'
-import { formaterDateHeure, formaterNombre } from '@/lib/format'
+import { INSECABLE, formaterDateHeure, formaterJourIso, formaterNombre } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Classe, ObservationAVerifier, ReleveAVerifier, SignalementAVerifier } from './api'
 import { AvisIAPanneau } from './AvisIAPanneau'
 import { ClasseBadge } from './ClasseBadge'
-import { CLASSES, formaterFiabilite, formaterJour, INSECABLE, lienCarte, ORDRE_CLASSES } from './libelles'
+import { CLASSES, formaterFiabilite, lienCarte, ORDRE_CLASSES } from './libelles'
 import { PhotoAgrandissable } from './PhotoAgrandissable'
 
 /* ------------------------------------------------------------------ */
@@ -343,7 +343,7 @@ export function RevueReleve({ releve: v, onDecider, ...nav }: RevueReleveProps) 
     <article aria-labelledby="titre-revue" className="space-y-4">
       <EnTeteRevue
         {...nav}
-        titre={`${v.zone} · ${formaterJour(v.jour)}`}
+        titre={`${v.zone} · ${formaterJourIso(v.jour)}`}
         sousTitre={`Relevé reçu le ${formaterDateHeure(v.recu_le)}`}
         actions={[
           { cle: 'v', libelle: 'Valider', raccourci: 'v', icone: Check, variante: 'default', onClick: () => onDecider('valide') },
@@ -362,7 +362,7 @@ export function RevueReleve({ releve: v, onDecider, ...nav }: RevueReleveProps) 
         <Fiche
           lignes={[
             ['Zone', v.zone],
-            ['Jour du relevé', <span className="chiffres">{formaterJour(v.jour)}</span>],
+            ['Jour du relevé', <span className="chiffres">{formaterJourIso(v.jour)}</span>],
             ['Relais', relais(v.pseudo, v.fiabilite)],
             ['Reçu le', <span className="chiffres">{formaterDateHeure(v.recu_le)}</span>],
           ]}

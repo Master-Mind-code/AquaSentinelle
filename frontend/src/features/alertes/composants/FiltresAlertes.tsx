@@ -1,5 +1,6 @@
-import { ChevronDown, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
+import { SelectNatif } from '@/components/partages/SelectNatif'
 import { Button } from '@/components/ui/button'
 import { LIBELLE_NIVEAU, NIVEAUX } from '@/lib/niveaux'
 import type { StatutAlerte } from '../api'
@@ -17,8 +18,7 @@ interface Props {
 }
 
 /**
- * Filtres de la liste. Listes déroulantes natives (clavier, lecteurs d'écran, mobile) habillées aux jetons :
- * le projet n'a pas encore de composant Select partagé.
+ * Filtres de la liste. Listes déroulantes natives (clavier, lecteurs d'écran, mobile) : composant partagé SelectNatif.
  */
 export function FiltresAlertes({ filtres, zones, onChange, resultat }: Props) {
   const actifs = nbFiltresActifs(filtres)
@@ -89,17 +89,9 @@ function Choix({
       <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {libelle}
       </label>
-      <div className="relative">
-        <select
-          id={id}
-          value={valeur}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-9 min-w-36 appearance-none rounded-md border border-input bg-card py-1 pr-8 pl-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 [&>option]:bg-popover [&>option]:text-popover-foreground"
-        >
-          {children}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      </div>
+      <SelectNatif id={id} value={valeur} onChange={(e) => onChange(e.target.value)} className="w-auto min-w-36">
+        {children}
+      </SelectNatif>
     </div>
   )
 }

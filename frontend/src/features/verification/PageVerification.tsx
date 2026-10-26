@@ -66,9 +66,15 @@ export default function PageVerification() {
   const f = requete.data
 
   // Onglet dans l'URL (?onglet=signalements) : lien direct, retour arrière, rechargement.
+  // Liens profonds (depuis la cartographie) : ?point=<point_id> ouvre la photo à vérifier de ce point,
+  // ?signalement=<id> ouvre ce signalement. Ils valent tant que l'opérateur n'a pas navigué dans l'onglet.
   const [params, setParams] = useSearchParams()
   const brut = params.get('onglet')
-  const ongletChoisi = ONGLETS.find((o) => o === brut) ?? null
+  const lienPoint = params.get('point')
+  const lienSignalement = Number(params.get('signalement'))
+  const ongletLien: Onglet | null =
+    Number.isInteger(lienSignalement) && lienSignalement > 0 ? 'signalements' : lienPoint ? 'observations' : null
+  const ongletChoisi = ONGLETS.find((o) => o === brut) ?? ongletLien
   const setOngletChoisi = (o: Onglet) =>
     setParams(
       (p) => {
@@ -87,7 +93,13 @@ export default function PageVerification() {
   // Tant que l'opérateur n'a pas choisi, on ouvre le premier onglet qui a du travail.
   const onglet: Onglet = ongletChoisi ?? (f ? (ONGLETS.find((o) => compte(f, o) > 0) ?? 'observations') : 'observations')
   const liste = useMemo(() => (f ? lignes(f, onglet) : []), [f, onglet])
-  const index = resoudreSelection(liste, selections[onglet])
+  const idLien =
+    onglet !== ongletLien || selections[onglet] !== SELECTION_INITIALE[onglet]
+      ? null
+      : onglet === 'signalements'
+        ? lienSignalement
+        : (f?.observations.find((o) => o.point_id === lienPoint)?.id ?? null)
+  const index = resoudreSelection(liste, idLien === null ? selections[onglet] : { id: idLien, index: 0 })
   const courant = index >= 0 ? liste[index] : null
   const cleCourante = courant ? `${onglet}-${courant.id}` : null
 

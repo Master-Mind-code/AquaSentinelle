@@ -88,7 +88,13 @@ export const lireCentreAlertes = (signal?: AbortSignal) => api.get<CentreAlertes
 export const lireDetailAlerte = (id: number, signal?: AbortSignal) =>
   api.get<DetailAlerte>(`/alertes/${id}`, { signal })
 
+/**
+ * Valider diffuse les SMS de façon synchrone dans la requête : elle peut dépasser le délai par défaut (20 s).
+ * 90 s laissent la diffusion aboutir sans laisser l'opérateur dans l'incertitude indéfiniment.
+ */
+const DELAI_DECISION_MS = 90_000
+
 export const deciderAlerte = (id: number, decision: Decision) =>
-  api.post<ResultatAlerte>(`/alertes/${id}/decision`, { decision })
+  api.post<ResultatAlerte>(`/alertes/${id}/decision`, { decision }, { delaiMs: DELAI_DECISION_MS })
 
 export const lireStatsAbonnes = (signal?: AbortSignal) => api.get<StatAbonnes[]>('/abonnes', { signal })

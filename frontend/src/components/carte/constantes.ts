@@ -19,3 +19,9 @@ export const COULEUR_NIVEAU: Record<NiveauOuInconnu, string> = {
   rouge: '#c62828',
   inconnu: '#64748b',
 }
+
+/** Contour des pastilles de zone (encre du thème clair) : détache la pastille du fond de carte dans les deux thèmes. */
+export const CONTOUR_MARQUEUR = '#0b1120'
+
+/** Rayon des pastilles de zone (px) : plus le niveau est grave, plus la pastille est grande. */
+export const RAYON_ZONE: Record<NiveauOuInconnu, number> = { rouge: 12, orange: 10, vert: 8, inconnu: 8 }

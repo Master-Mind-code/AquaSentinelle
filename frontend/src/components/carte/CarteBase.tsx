@@ -1,30 +1,22 @@
 import 'leaflet/dist/leaflet.css'
-import L from 'leaflet'
-import iconeMarqueur from 'leaflet/dist/images/marker-icon.png'
-import iconeMarqueur2x from 'leaflet/dist/images/marker-icon-2x.png'
-import ombreMarqueur from 'leaflet/dist/images/marker-shadow.png'
+import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet'
 import { useEffect, type ReactNode } from 'react'
 import { MapContainer, ScaleControl, TileLayer, useMap } from 'react-leaflet'
 import { cn } from '@/lib/utils'
 import { CENTRE_ABIDJAN } from './constantes'
 
-// Les icônes par défaut de Leaflet sont résolues par URL relative : on les fait passer par Vite.
-L.Icon.Default.mergeOptions({
-  iconUrl: iconeMarqueur,
-  iconRetinaUrl: iconeMarqueur2x,
-  shadowUrl: ombreMarqueur,
-})
-
+// Pas d'icône Leaflet par défaut : tous les repères de la console sont des L.divIcon (features/cartographie/symboles.ts)
+// ou des CircleMarker. Un <Marker> sans `icon` afficherait une image cassée.
 
 export interface CarteBaseProps {
   /** Couches métier : marqueurs, zones GeoJSON, etc. (composants react-leaflet). */
   children?: ReactNode
-  centre?: L.LatLngExpression
+  centre?: LatLngExpression
   zoom?: number
   /** Zoom minimal ; 6 laisse voir toute la Côte d'Ivoire (couverture nationale, 18 villes). */
   zoomMin?: number
   /** Restreint le déplacement à une emprise (défaut : aucune restriction). */
-  emprise?: L.LatLngBoundsExpression
+  emprise?: LatLngBoundsExpression
   /** Fond de carte ; par défaut OpenStreetMap (attribution obligatoire). */
   urlTuiles?: string
   attribution?: string

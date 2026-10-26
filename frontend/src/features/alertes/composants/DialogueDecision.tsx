@@ -1,5 +1,12 @@
 import { Ban, Loader2, Send, TriangleAlert, Users } from 'lucide-react'
-import { AlertDialog } from 'radix-ui'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Button } from '@/components/ui/button'
@@ -73,13 +80,12 @@ export function DialogueDecision({ demande, onFermer }: Props) {
   const delaiDepasse = erreurAffichee instanceof ApiError && erreurAffichee.estHorsLigne
 
   return (
-    <AlertDialog.Root open={demande !== null} onOpenChange={(ouvert) => !ouvert && fermer()}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 isolate z-50 bg-black/40 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <AlertDialog.Content
+    <AlertDialog open={demande !== null} onOpenChange={(ouvert) => !ouvert && fermer()}>
+        <AlertDialogContent
           onEscapeKeyDown={(e) => enCours && e.preventDefault()}
           aria-busy={enCours}
-          className="fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl bg-popover p-5 text-sm text-popover-foreground shadow-niveau-3 ring-1 ring-foreground/10 outline-none sm:max-w-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-reduce:animate-none"
+          overlayClassName="bg-black/40"
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 text-sm shadow-niveau-3 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg motion-reduce:animate-none"
         >
           {demande && (
             <Contenu
@@ -90,9 +96,8 @@ export function DialogueDecision({ demande, onFermer }: Props) {
               onConfirmer={confirmer}
             />
           )}
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+        </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -115,14 +120,14 @@ function Contenu({
   return (
     <>
       <div className="min-w-0 space-y-1 pr-2">
-          <AlertDialog.Title className="text-lg leading-tight font-bold text-foreground">
+          <AlertDialogTitle className="text-lg leading-tight font-bold text-foreground">
             {valider ? `Diffuser l’alerte rouge à ${ligne.zone} ?` : `Rejeter l’alerte rouge de ${ligne.zone} ?`}
-          </AlertDialog.Title>
-          <AlertDialog.Description className="text-sm text-muted-foreground">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm text-wrap text-muted-foreground md:text-wrap">
             {valider
               ? 'Le message ci-dessous part immédiatement par SMS et Telegram aux abonnés de la zone. Une diffusion ne peut pas être annulée.'
               : 'Aucun message ne sera envoyé aux abonnés. La décision est enregistrée à votre nom dans le journal.'}
-          </AlertDialog.Description>
+          </AlertDialogDescription>
       </div>
 
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 rounded-lg border bg-surface-2 p-3">
@@ -175,13 +180,11 @@ function Contenu({
         </div>
       )}
 
-      <div className="-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end">
-        <AlertDialog.Cancel asChild>
-          <Button variant="outline" size="lg" disabled={enCours}>
-            Annuler
-          </Button>
-        </AlertDialog.Cancel>
-        {/* Pas d'AlertDialog.Action : il fermerait le dialogue avant la fin de la requête. */}
+      <AlertDialogFooter className="-mx-5 -mb-5">
+        <AlertDialogCancel size="lg" disabled={enCours}>
+          Annuler
+        </AlertDialogCancel>
+        {/* Pas d'AlertDialogAction : il fermerait le dialogue avant la fin de la requête. */}
         <Button
           variant={valider ? 'urgence' : 'secondary'}
           size="lg"
@@ -206,7 +209,7 @@ function Contenu({
                 ? 'Valider et diffuser'
                 : 'Rejeter l’alerte'}
         </Button>
-      </div>
+      </AlertDialogFooter>
     </>
   )
 }

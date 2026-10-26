@@ -172,7 +172,7 @@ function contenuPoint(p: PointControle): Contenu {
           <Ligne libelle="Dernière observation validée">{p.recu_le ? <Quand iso={p.recu_le} /> : 'Jamais'}</Ligne>
           {p.perime && p.classe && <Ligne libelle="Fraîcheur">Observation périmée</Ligne>}
         </Fiche>
-        <Action to="/verification">Photos à vérifier</Action>
+        <Action to={`/verification?point=${encodeURIComponent(p.point_id)}`}>Photos à vérifier</Action>
         <Button asChild variant="ghost" className="h-10 w-full justify-between">
           <a href={`/r/${encodeURIComponent(p.point_id)}`} target="_blank" rel="noopener noreferrer">
             Formulaire du relais
@@ -277,7 +277,7 @@ function contenuSignalement(s: SignalementCarte): Contenu {
             <Quand iso={s.expire_le} />
           </Ligne>
         </Fiche>
-        {s.statut === 'a_valider' && <Action to="/verification">Vérifier ce signalement</Action>}
+        {s.statut === 'a_valider' && <Action to={`/verification?signalement=${s.id}`}>Vérifier ce signalement</Action>}
       </>
     ),
   }

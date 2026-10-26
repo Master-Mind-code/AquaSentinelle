@@ -1,11 +1,11 @@
 import { Circle, HelpCircle, Octagon, Triangle, type LucideIcon } from 'lucide-react'
 import { memo } from 'react'
-import { CircleMarker, Tooltip } from 'react-leaflet'
 import { CarteBase } from '@/components/carte/CarteBase'
-import { COULEUR_NIVEAU } from '@/components/carte/constantes'
+import { MarqueursZones } from '@/components/carte/MarqueursZones'
+import { formaterMesure } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import type { Zone } from '../api'
-import { formaterValeur, niveauOuInconnu } from '../outils'
+import { niveauOuInconnu } from '../outils'
 
 const FORME: Record<NiveauOuInconnu, LucideIcon> = { rouge: Octagon, orange: Triangle, vert: Circle, inconnu: HelpCircle }
 const ENCRE: Record<NiveauOuInconnu, string> = {
@@ -57,27 +57,11 @@ export const CarteZones = memo(function CarteZones({ zones, onOuvrir, className 
         </ul>
       }
     >
-      {/* Les plus graves dessinés en dernier : jamais masqués par un cercle vert voisin. */}
-      {zones
-        .toSorted((a, b) => ORDRE.indexOf(niveauOuInconnu(b.niveau)) - ORDRE.indexOf(niveauOuInconnu(a.niveau)))
-        .map((z) => {
-          const niveau = niveauOuInconnu(z.niveau)
-          return (
-            <CircleMarker
-              key={z.id}
-              center={[z.lat, z.lon]}
-              radius={niveau === 'rouge' ? 12 : niveau === 'orange' ? 10 : 8}
-              // Leaflet écrit ces couleurs en attributs SVG : constantes partagées de la carte (var() non fiable).
-              pathOptions={{ color: '#0b1120', weight: 1.5, fillColor: COULEUR_NIVEAU[niveau], fillOpacity: 0.9 }}
-              eventHandlers={{ click: () => onOuvrir(z) }}
-            >
-              <Tooltip>
-                <strong>{z.nom}</strong> : {LIBELLE_NIVEAU[niveau]}
-                {z.pluie_24h_mm !== null && ` · ${formaterValeur(z.pluie_24h_mm, z.unite)}`}
-              </Tooltip>
-            </CircleMarker>
-          )
-        })}
+      <MarqueursZones
+        zones={zones}
+        onClick={onOuvrir}
+        detail={(z) => z.pluie_24h_mm !== null && ` · ${formaterMesure(z.pluie_24h_mm, z.unite)}`}
+      />
     </CarteBase>
   )
 })

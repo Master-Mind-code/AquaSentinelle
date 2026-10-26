@@ -1,5 +1,6 @@
 import { BellOff, ListFilter, MousePointerClick, RefreshCw } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { BandeKpiSquelette } from '@/components/partages/KpiCard'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
 import { PageHeader } from '@/components/partages/PageHeader'
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMaintenant } from '@/hooks/useMaintenant'
+import { useEcranLarge } from '@/hooks/useMediaQuery'
 import { formaterHeure, formaterNombre } from '@/lib/format'
 import type { CentreAlertes, Decision } from './api'
 import { DialogueDecision, type DemandeDecision } from './composants/DialogueDecision'
@@ -15,7 +17,7 @@ import { FiltresAlertes } from './composants/FiltresAlertes'
 import { ListeAlertes } from './composants/ListeAlertes'
 import { PanneauDetail } from './composants/PanneauDetail'
 import { ResumeAlertes } from './composants/ResumeAlertes'
-import { useEcranLarge, useEtatEcranAlertes } from './etatEcran'
+import { useEtatEcranAlertes } from './etatEcran'
 import { useCentreAlertes } from './hooks'
 import { filtrer, lignesDuCentre, nbFiltresActifs, STATUTS_OUVERTS, type LigneAlerte } from './modele'
 
@@ -186,14 +188,7 @@ function Fraicheur({ majLe, enCours, onRafraichir }: { majLe: number; enCours: b
 function SqueletteEcran() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-2 bg-card px-4 py-3">
-            <Skeleton className="h-3 w-28" />
-            <Skeleton className="h-7 w-12" />
-          </div>
-        ))}
-      </div>
+      <BandeKpiSquelette n={4} className="grid-cols-2 lg:grid-cols-4" />
       <div className="space-y-3 rounded-xl border bg-card p-4">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-16 w-full" />

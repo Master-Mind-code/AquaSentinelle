@@ -1,8 +1,8 @@
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLargeurElement } from '@/hooks/useLargeurElement'
 import { formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import { cn } from '@/lib/utils'
-import { useLargeur } from '../useLargeur'
 
 /**
  * Graphique de séries temporelles en SVG maison (aucune dépendance) :
@@ -82,7 +82,7 @@ function MarqueNiveau({ niveau, cx, cy, actif }: { niveau: NiveauOuInconnu; cx: 
 }
 
 export function GraphiqueSerie({ titre, series, seuils = [], unite, formaterX, hauteur = 200, className }: GraphiqueSerieProps) {
-  const [refConteneur, largeur] = useLargeur<HTMLDivElement>()
+  const [refConteneur, largeur] = useLargeurElement<HTMLDivElement>()
   const [actif, setActif] = useState<number | null>(null)
   const idLecture = useId()
 

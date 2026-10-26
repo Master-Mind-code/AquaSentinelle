@@ -1,4 +1,3 @@
-import { formaterNombre } from '@/lib/format'
 import type { Niveau } from '@/lib/niveaux'
 import type { Alerte, AlerteEnAttente, CentreAlertes, StatutAlerte, StatutEnvoi } from './api'
 
@@ -78,30 +77,6 @@ export function etatEscalade(creeLe: string, maintenant: number): EtatEscalade {
   const ecoule = Math.max(0, maintenant - new Date(creeLe).getTime())
   const restant = ESCALADE_MS - ecoule
   return { ecoule, restant, part: Math.min(1, ecoule / ESCALADE_MS) }
-}
-
-/** 492 000 → « 8 min 12 s » ; 3 900 000 → « 1 h 05 min ». */
-export function formaterDuree(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const sec = s % 60
-  if (h > 0) return `${h}${INSECABLE}h ${String(m).padStart(2, '0')}${INSECABLE}min`
-  if (m > 0) return `${m}${INSECABLE}min ${String(sec).padStart(2, '0')}${INSECABLE}s`
-  return `${sec}${INSECABLE}s`
-}
-
-/** Espace insécable entre un nombre et son unité (jamais coupés en fin de ligne). */
-export const INSECABLE = ' '
-
-/** Durée technique (latence, délai d'envoi) : 98 → « 98 ms », 3108 → « 3,1 s ». Comme duree() de app/web.py. */
-export function formaterLatence(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) return '—'
-  if (ms < 1000) return `${Math.round(ms)}${INSECABLE}ms`
-  const s = ms / 1000
-  if (s < 60) return `${formaterNombre(s)}${INSECABLE}s`
-  if (s < 3600) return `${Math.round(s / 60)}${INSECABLE}min`
-  return `${formaterNombre(s / 3600)}${INSECABLE}h`
 }
 
 /* ------------------------------------------------------------------ */

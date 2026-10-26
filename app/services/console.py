@@ -47,13 +47,15 @@ def etat_carte(cx: Connection) -> dict:
 
 
 def rivieres(cx: Connection):
-    """Stations de rivière (cellules GloFAS), seuils de crue et pic de débit prévu sur 7 jours."""
+    """Stations de rivière (cellules GloFAS), seuils de crue, pic de débit prévu sur 7 jours et son jour."""
     return cx.execute(text("""
         SELECT r.zone_id, r.nom, z.nom AS ville, ST_Y(r.position) AS lat, ST_X(r.position) AS lon,
-               r.seuil_orange, r.seuil_rouge,
-               (SELECT max(debit_m3s) FROM mesure_debit m WHERE m.zone_id = r.zone_id AND m.prevision
-                  AND m.jour BETWEEN current_date AND current_date + 7) AS pic_prevu
-        FROM riviere r JOIN zone z ON z.id = r.zone_id ORDER BY r.nom
+               r.seuil_orange, r.seuil_rouge, p.debit_m3s AS pic_prevu, p.jour AS jour_pic
+        FROM riviere r JOIN zone z ON z.id = r.zone_id
+        LEFT JOIN LATERAL (SELECT jour, debit_m3s FROM mesure_debit m WHERE m.zone_id = r.zone_id AND m.prevision
+                             AND m.jour BETWEEN current_date AND current_date + 7
+                           ORDER BY debit_m3s DESC, jour LIMIT 1) p ON true
+        ORDER BY r.nom
     """)).all()
 
 
@@ -73,7 +75,7 @@ def alertes(cx: Connection) -> dict:
     """Rouges en attente de validation humaine, historique des 100 dernières, latence des envois automatiques."""
     return {
         "attente": cx.execute(text("""
-            SELECT a.*, z.nom, s.pluie_24h_mm, s.entrees FROM alerte a JOIN zone z ON z.id = a.zone_id
+            SELECT a.*, z.nom, s.pluie_24h_mm, s.entrees, s.source AS score_source FROM alerte a JOIN zone z ON z.id = a.zone_id
             LEFT JOIN score_risque s ON s.id = a.score_id
             WHERE a.statut IN ('en_attente','escaladee') ORDER BY a.cree_le
         """)).all(),
@@ -93,10 +95,10 @@ def alertes(cx: Connection) -> dict:
 
 def alerte(cx: Connection, alerte_id: int):
     return cx.execute(text("""
-        SELECT a.*, z.nom,
+        SELECT a.*, z.nom, s.pluie_24h_mm, s.entrees, s.source AS score_source,
           (SELECT count(*) FROM envoi e WHERE e.alerte_id = a.id AND e.statut = 'echec') AS echecs,
           (SELECT count(*) FROM envoi e WHERE e.alerte_id = a.id AND e.statut LIKE 'bloque%') AS bloques
-        FROM alerte a JOIN zone z ON z.id = a.zone_id WHERE a.id = :i
+        FROM alerte a JOIN zone z ON z.id = a.zone_id LEFT JOIN score_risque s ON s.id = a.score_id WHERE a.id = :i
     """), {"i": alerte_id}).first()
 
 
@@ -108,7 +110,8 @@ def file_verification(cx: Connection) -> dict:
     """Ce qui attend un regard humain : photos des points, signalements libres, relevés de pluviomètre."""
     return {
         "obs": cx.execute(text("""
-            SELECT o.*, r.pseudo, r.fiabilite, p.zone_id, p.demo FROM observation o
+            SELECT o.*, r.pseudo, r.fiabilite, p.zone_id, p.demo, ST_Y(p.position) AS lat, ST_X(p.position) AS lon,
+                   p.description AS point_description FROM observation o
             JOIN point_controle p ON p.id = o.point_id LEFT JOIN relais r ON r.id = o.relais_id
             WHERE o.statut = 'a_valider' ORDER BY o.recu_le
         """)).all(),
@@ -131,6 +134,43 @@ def file_verification(cx: Connection) -> dict:
             ORDER BY nb_observations DESC LIMIT 30
         """)).all(),
     }
+
+
+def decisions_recentes(cx: Connection, n: int = 30) -> list[dict]:
+    """Dernières décisions (humaines ou automatiques) sur les observations, signalements et relevés, mêlées.
+
+    decide_le : observation.valide_le ; pour un signalement ou un relevé, heure de la ligne de journal écrite
+    par la décision d'un opérateur (pas de colonne dédiée) : None pour une décision automatique.
+    """
+    lignes = [dict(r._mapping) for r in cx.execute(text("""
+        SELECT 'observation' AS type, o.id, o.point_id, p.zone_id, NULL AS sous_type, o.classe, NULL::real AS pluie_mm,
+               NULL::date AS jour, o.statut, o.motif, o.valide_par, o.recu_le, o.valide_le AS decide_le, r.pseudo
+        FROM observation o JOIN point_controle p ON p.id = o.point_id LEFT JOIN relais r ON r.id = o.relais_id
+        WHERE o.statut <> 'a_valider' ORDER BY o.recu_le DESC LIMIT :n
+    """), {"n": n})]
+    lignes += [dict(r._mapping) for r in cx.execute(text("""
+        SELECT 'signalement' AS type, s.id, NULL AS point_id, s.zone_id, s.type AS sous_type, NULL AS classe,
+               NULL::real AS pluie_mm, NULL::date AS jour, s.statut, s.motif, s.valide_par, s.recu_le,
+               (SELECT max(j.le) FROM journal j WHERE j.type = 'signalement'
+                  AND j.message LIKE 'signalement ' || s.id || ' : %') AS decide_le, r.pseudo
+        FROM signalement s LEFT JOIN relais r ON r.id = s.relais_id
+        WHERE s.statut <> 'a_valider' ORDER BY s.recu_le DESC LIMIT :n
+    """), {"n": n})]
+    lignes += [dict(r._mapping) for r in cx.execute(text("""
+        SELECT 'releve' AS type, v.id, NULL AS point_id, v.zone_id, NULL AS sous_type, NULL AS classe, v.pluie_mm,
+               v.jour, v.statut, v.motif, v.valide_par, v.recu_le,
+               (SELECT max(j.le) FROM journal j WHERE j.type = 'pluviometre'
+                  AND j.message LIKE 'relevé ' || v.id || ' : %') AS decide_le, r.pseudo
+        FROM releve_pluviometre v LEFT JOIN relais r ON r.id = v.relais_id
+        WHERE v.statut <> 'a_valider' ORDER BY v.recu_le DESC LIMIT :n
+    """), {"n": n})]
+    lignes.sort(key=lambda d: d["decide_le"] or d["recu_le"], reverse=True)
+    return lignes[:n]
+
+
+def capteurs_par_id(cx: Connection) -> dict:
+    """Nom et seuils actuels de chaque capteur (explication d'un score retenu sur une lecture de capteur)."""
+    return {r.id: r for r in cx.execute(text("SELECT id, nom, seuil_orange_cm, seuil_rouge_cm FROM capteur"))}
 
 
 def scores_zone(cx: Connection, zone: str) -> dict:
@@ -179,7 +219,9 @@ def types_journal(cx: Connection) -> list[str]:
 
 def stats_abonnes(cx: Connection):
     return cx.execute(text("""
-        SELECT z.nom, a.canal, count(*) FILTER (WHERE a.actif) AS actifs,
-               count(*) FILTER (WHERE NOT a.actif) AS desabonnes
-        FROM abonne a JOIN zone z ON z.id = a.zone_id GROUP BY z.nom, a.canal ORDER BY z.nom, a.canal
+        SELECT z.id AS zone_id, z.nom, a.canal, count(*) FILTER (WHERE a.actif) AS actifs,
+               count(*) FILTER (WHERE NOT a.actif) AS desabonnes,
+               coalesce(z.telegram_chat, '') <> '' AS canal_telegram_zone
+        FROM abonne a JOIN zone z ON z.id = a.zone_id
+        GROUP BY z.id, z.nom, z.telegram_chat, a.canal ORDER BY z.nom, a.canal
     """)).all()

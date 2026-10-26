@@ -21,7 +21,7 @@ import { SitRep } from './composants/SitRep'
 import { TableauZones } from './composants/TableauZones'
 import { ZonesACurer } from './composants/ZonesACurer'
 import { RAFRAICHISSEMENT_MS, useTableauDeBord } from './hooks'
-import { fraicheurCollecte, type EtatFraicheur } from './outils'
+import { fraicheurCollecte, type EtatFraicheur } from '@/lib/fraicheur'
 
 /**
  * Centre de commandement. Question de l'écran : « quelles zones sont en danger maintenant, et qu'est-ce qui
@@ -236,7 +236,7 @@ function Contenu({
           libelle="Dernière collecte"
           valeur={t.derniere_collecte ? formaterDepuis(t.derniere_collecte, maintenant) : 'Jamais'}
           accent={ACCENT_FRAICHEUR[fraicheur]}
-          className="[&_.text-metric]:text-xl"
+          taille="texte"
           detail={
             t.derniere_collecte
               ? `${formaterDateHeure(t.derniere_collecte)}${fraicheur === 'ok' ? '' : fraicheur === 'retard' ? ' · en retard' : ' · hors délai'}`

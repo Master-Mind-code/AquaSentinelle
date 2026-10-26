@@ -102,6 +102,11 @@ export interface OptionsRequete {
   /** Ne pas déclencher la redirection vers /connexion sur 401 (lecture de session). */
   ignorer401?: boolean
   entetes?: Record<string, string>
+  /**
+   * Délai maximal de cette requête, en ms (défaut : 20 s). À relever pour les routes qui font un travail
+   * long et synchrone (ex. validation d'une alerte rouge : diffusion des SMS dans la requête).
+   */
+  delaiMs?: number
   /** Interne : requête rejouée après rafraîchissement du jeton CSRF. */
   rejeu?: boolean
 }
@@ -144,7 +149,7 @@ async function extraireErreur(reponse: Response): Promise<ApiError> {
 }
 
 export async function requete<T>(methode: string, chemin: string, options: OptionsRequete = {}): Promise<T> {
-  const { corps, parametres, signal, ignorer401, entetes } = options
+  const { corps, parametres, signal, ignorer401, entetes, delaiMs = DELAI_MAX_MS } = options
   const m = methode.toUpperCase()
 
   const headers = new Headers({ Accept: 'application/json', ...entetes })
@@ -160,7 +165,7 @@ export async function requete<T>(methode: string, chemin: string, options: Optio
     if (jeton) headers.set(ENTETE_CSRF, jeton)
   }
 
-  const delai = AbortSignal.timeout(DELAI_MAX_MS)
+  const delai = AbortSignal.timeout(delaiMs)
   const signalFinal = signal ? AbortSignal.any([signal, delai]) : delai
 
   let reponse: Response

@@ -1,26 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError, messageErreur } from '@/lib/api'
+import { cles } from '@/lib/cles'
 import { envoyerDecision, lireEtatIA, lireFileVerification, type Decision, type FileVerification } from './api'
 import { libelleDecision } from './libelles'
 
-export const clesVerification = {
-  tout: ['verification'] as const,
-  file: () => [...clesVerification.tout, 'file'] as const,
-  etatIA: () => [...clesVerification.tout, 'etat-ia'] as const,
-}
 
-/**
- * Caches d'autres écrans touchés par une décision (compteurs de la coquille, signalements validés sur la carte).
- * Clés recopiées de features/commandement et features/cartographie (préfixes) : à garder alignées.
- */
-const CLES_LIEES = [['tableau-de-bord'], ['cartographie'], ['compteurs']] as const
+/** Caches d'autres écrans touchés par une décision (compteurs de la coquille, signalements validés sur la carte). */
+const CLES_LIEES = [cles.tableauDeBord, cles.cartographie.tout, cles.compteurs] as const
 
-const CLE_MUTATION = [...clesVerification.tout, 'decision'] as const
+const CLE_MUTATION = cles.verification.decision()
 
 export function useFileVerification() {
   return useQuery({
-    queryKey: clesVerification.file(),
+    queryKey: cles.verification.file(),
     queryFn: ({ signal }) => lireFileVerification(signal),
     refetchInterval: 60_000,
   })
@@ -32,7 +25,7 @@ export function useFileVerification() {
  */
 export function useEtatIA() {
   return useQuery({
-    queryKey: clesVerification.etatIA(),
+    queryKey: cles.verification.etatIA(),
     queryFn: ({ signal }) => lireEtatIA(signal),
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
@@ -61,9 +54,9 @@ export function useDecision() {
     mutationKey: CLE_MUTATION,
     mutationFn: (d: Decision & { libelle: string }) => envoyerDecision(d),
     onMutate: async (d) => {
-      await client.cancelQueries({ queryKey: clesVerification.file() })
-      const avant = client.getQueryData<FileVerification>(clesVerification.file())
-      if (avant) client.setQueryData(clesVerification.file(), retirer(avant, d))
+      await client.cancelQueries({ queryKey: cles.verification.file() })
+      const avant = client.getQueryData<FileVerification>(cles.verification.file())
+      if (avant) client.setQueryData(cles.verification.file(), retirer(avant, d))
       return { avant }
     },
     onSuccess: (_r, d) => {
@@ -76,7 +69,7 @@ export function useDecision() {
         return
       }
       if (contexte?.avant) {
-        client.setQueryData<FileVerification>(clesVerification.file(), (courant) => {
+        client.setQueryData<FileVerification>(cles.verification.file(), (courant) => {
           if (!courant) return contexte.avant
           const champ = CHAMP[d.type]
           type Element = { id: number; recu_le: string }
@@ -92,7 +85,7 @@ export function useDecision() {
     },
     onSettled: () => {
       if (client.isMutating({ mutationKey: CLE_MUTATION }) > 1) return
-      void client.invalidateQueries({ queryKey: clesVerification.file() })
+      void client.invalidateQueries({ queryKey: cles.verification.file() })
       for (const cle of CLES_LIEES) void client.invalidateQueries({ queryKey: cle })
     },
   })

@@ -1,15 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { cles } from '@/lib/cles'
 import { lireCapteurs, lireScoresZone, lireTableauDeBord, type TableauDeBord } from './api'
 
 /** Cadence de rafraîchissement conseillée par le contrat (API_CONSOLE.md §4) pour le tableau de bord. */
 export const RAFRAICHISSEMENT_MS = 60_000
 
-export const cleTableauDeBord = ['tableau-de-bord'] as const
-
-export const clesCommandement = {
-  capteurs: ['commandement', 'capteurs'] as const,
-  scoresZone: (zoneId: string) => ['commandement', 'zones', zoneId, 'scores'] as const,
-}
 
 /**
  * Tableau de bord, rafraîchi chaque minute. Partagé par l'écran et la coquille ;
@@ -17,7 +12,7 @@ export const clesCommandement = {
  */
 export function useTableauDeBord<T = TableauDeBord>(select?: (donnees: TableauDeBord) => T) {
   return useQuery({
-    queryKey: cleTableauDeBord,
+    queryKey: cles.tableauDeBord,
     queryFn: ({ signal }) => lireTableauDeBord(signal),
     refetchInterval: RAFRAICHISSEMENT_MS,
     select,
@@ -27,7 +22,7 @@ export function useTableauDeBord<T = TableauDeBord>(select?: (donnees: TableauDe
 /** Liste détaillée des capteurs (dernière mesure, batterie, silence), au même rythme que le tableau de bord. */
 export function useCapteurs() {
   return useQuery({
-    queryKey: clesCommandement.capteurs,
+    queryKey: cles.commandement.capteurs(),
     queryFn: ({ signal }) => lireCapteurs(signal),
     refetchInterval: RAFRAICHISSEMENT_MS,
   })
@@ -39,7 +34,7 @@ export function useCapteurs() {
  */
 export function useScoresZone(zoneId: string | null) {
   return useQuery({
-    queryKey: clesCommandement.scoresZone(zoneId ?? ''),
+    queryKey: cles.commandement.scoresZone(zoneId ?? ''),
     queryFn: ({ signal }) => lireScoresZone(zoneId as string, signal),
     enabled: zoneId !== null,
     refetchInterval: RAFRAICHISSEMENT_MS,

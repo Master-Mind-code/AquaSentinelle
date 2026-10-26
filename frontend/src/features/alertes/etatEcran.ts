@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 import { NIVEAUX, type Niveau } from '@/lib/niveaux'
 import type { StatutAlerte } from './api'
@@ -54,24 +54,4 @@ export function useEtatEcranAlertes() {
   )
 
   return { filtres, changerFiltres, idChoisi, choisir }
-}
-
-/* ------------------------------------------------------------------ */
-/* Largeur d'écran (liste + détail côte à côte, ou détail en feuille)   */
-/* ------------------------------------------------------------------ */
-
-const REQUETE_LARGE = '(min-width: 64rem)' // lg de Tailwind
-
-function abonner(rappel: () => void) {
-  const mq = window.matchMedia(REQUETE_LARGE)
-  mq.addEventListener('change', rappel)
-  return () => mq.removeEventListener('change', rappel)
-}
-
-export function useEcranLarge(): boolean {
-  return useSyncExternalStore(
-    abonner,
-    () => window.matchMedia(REQUETE_LARGE).matches,
-    () => true,
-  )
 }

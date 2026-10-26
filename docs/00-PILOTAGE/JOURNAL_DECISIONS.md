@@ -290,6 +290,18 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
   C'est honnête, défendable, et c'est un argument de continuité du projet plutôt qu'un aveu
   d'échec.
 
+## DEC-26 — Décisions de vérification annulables plutôt que confirmées
+
+- **Date :** 26 octobre 2026 · **Statut :** Prise (recommandation du chef de projet, réversible)
+- **Décision :** dans l'écran Vérification photos & IA de la console, valider ou rejeter une
+  observation, un signalement ou un relevé reste une action en une touche, sans dialogue de
+  confirmation ; un message propose « Annuler » pendant quelques secondes, et l'API permet de
+  remettre l'élément « à vérifier » tant qu'aucune conséquence n'en a découlé.
+- **Justification :** la file de revue se traite au clavier ; une confirmation à chaque élément
+  ralentit l'opérateur et finit par être validée sans être lue. L'annulation corrige les erreurs
+  de frappe sans ce coût. Les décisions lourdes (validation d'une alerte rouge, DEC-10) gardent
+  leur confirmation explicite.
+
 ---
 
 ## Décisions à prendre — en attente

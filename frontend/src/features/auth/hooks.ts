@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { cles } from '@/lib/cles'
 import { fermerSession, lireSession, ouvrirSession, type Identifiants } from './api'
-
-export const cleSession = ['session'] as const
 
 /**
  * État de session (toujours lu au chargement : il apporte aussi le jeton CSRF).
@@ -9,7 +8,7 @@ export const cleSession = ['session'] as const
  */
 export function useSession() {
   return useQuery({
-    queryKey: cleSession,
+    queryKey: cles.session,
     queryFn: ({ signal }) => lireSession(signal),
     staleTime: 5 * 60_000,
     retry: 1,
@@ -20,7 +19,7 @@ export function useConnexion() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (identifiants: Identifiants) => ouvrirSession(identifiants),
-    onSuccess: (session) => client.setQueryData(cleSession, session),
+    onSuccess: (session) => client.setQueryData(cles.session, session),
   })
 }
 

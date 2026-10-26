@@ -1,9 +1,9 @@
 import { Hourglass, Siren } from 'lucide-react'
 import { useMaintenant } from '@/hooks/useMaintenant'
-import { formaterDepuis } from '@/lib/format'
+import { formaterDepuis, formaterDuree } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { StatutAlerte } from '../api'
-import { ESCALADE_MINUTES, etatEscalade, formaterDuree } from '../modele'
+import { ESCALADE_MINUTES, etatEscalade } from '../modele'
 
 interface Props {
   creeLe: string

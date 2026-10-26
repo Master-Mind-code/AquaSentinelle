@@ -47,9 +47,9 @@ Toutes les erreurs sont en JSON : `{"detail": "message lisible en français"}` (
 | Code | Quand |
 |---|---|
 | 401 | Pas de session opérateur (ou identifiants incorrects sur `POST /session`). La SPA renvoie vers l'écran de connexion. |
-| 403 | Jeton CSRF absent ou invalide. La session est vérifiée **avant** le CSRF : sans session, c'est 401. |
+| 403 | Jeton CSRF absent ou invalide. La session est vérifiée **avant** le CSRF : sans session, c'est 401. Aussi : annulation d'une décision prise par un **autre** opérateur. |
 | 404 | Objet inconnu (alerte, observation, zone…). |
-| 409 | Alerte déjà traitée (validée, rejetée ou annulée entre-temps). Recharger la liste. |
+| 409 | Alerte déjà traitée (validée, rejetée ou annulée entre-temps). Recharger la liste. Annulation impossible : rien à annuler, décision automatique, délai de 120 s dépassé, ou décision déjà prise en compte par un score (§ 3 bis). |
 | 422 | Corps invalide (décision inconnue, champ manquant). |
 | 429 | Trop d'échecs de connexion depuis cette IP (10 min). |
 
@@ -65,27 +65,30 @@ Préfixe commun : `/api/v1/op`. Rôle : **op** = tout opérateur connecté (`ope
 | GET | `/session` | public | Connexion, démarrage SPA | `EtatSession` : `connecte`, `operateur` {identifiant, nom, role} ou null, `csrf` |
 | POST | `/session` | CSRF | Connexion | corps `{identifiant, mot_de_passe}` → `EtatSession` (nouveau `csrf`) ; 401, 429 |
 | DELETE | `/session` | CSRF | Toutes (menu) | 204 |
-| GET | `/tableau-de-bord` | op | Centre de commandement | `TableauDeBord` : `zones[]`, `repartition`, `compteurs`, `alertes_en_attente[]`, `a_curer[]`, `derniere_collecte`, `crues_prevues`, `points_suivis`, `capteurs` (résumé), `rivieres[]` |
+| GET | `/tableau-de-bord` | op | Centre de commandement | `TableauDeBord` : `zones[]`, `repartition`, `compteurs`, `alertes_en_attente[]`, `a_curer[]`, `derniere_collecte`, `crues_prevues`, `points_suivis`, `capteurs` (résumé), `rivieres[]`, `planificateur_minutes`, `planificateur_actif` |
 | GET | `/compteurs` | op | Navigation (pastilles) | `{alertes, signalements, aide}` — léger, à interroger souvent |
 | GET | `/zones` | op | Commandement, filtres | `Zone[]` |
 | GET | `/zones/{zone_id}/scores` | op | Détail d'une zone / courbes | `ScoresZone` : 60 derniers `historique[]` (avec `entrees`), `pluie` {source: [{jour, mm}]} sur 45 j, `riviere`, `debits[]` |
-| GET | `/rivieres` | op | Commandement, Cartographie | `Riviere[]` (seuils, `pic_prevu` 7 j, `en_crue`) |
+| GET | `/rivieres` | op | Commandement, Cartographie | `Riviere[]` (seuils, `pic_prevu` 7 j, `jour_pic`, `en_crue`, `niveau`) |
 | GET | `/capteurs` | op | Commandement, Cartographie | `Capteur[]` (dernière mesure, `niveau`, `muet`) — jamais la clé d'API |
-| GET | `/alertes` | op | Centre d'alertes | `CentreAlertes` : `en_attente[]` (rouges à valider), `historique[]` (100 dernières), `latence` |
-| GET | `/alertes/{id}` | op | Centre d'alertes (détail) | `DetailAlerte` : `alerte`, `envois[]` (un par abonné et canal) |
+| GET | `/alertes` | op | Centre d'alertes | `CentreAlertes` : `en_attente[]` (rouges à valider), `historique[]` (100 dernières), `latence`, `escalade_minutes` ; chaque `en_attente[]` porte `escalade_prevue_le` et `entrees` typé (`Entrees`) |
+| GET | `/alertes/{id}` | op | Centre d'alertes (détail) | `DetailAlerte` : `alerte`, `envois[]` (un par abonné et canal), `entrees` (explication du score, **aussi pour une alerte traitée**) |
 | POST | `/alertes/{id}/decision` | op + CSRF | Centre d'alertes | corps `{decision: "valider" \| "rejeter"}` → `ResultatAlerte` : `alerte`, `diffusion` (bilan, si validée) ; 404, 409 |
-| GET | `/carte` | op | Cartographie du risque | `Carte` : `zones[]`, `contours[]` (GeoJSON), `points[]`, `capteurs[]` actifs, `rivieres[]`, `lieux[]` actifs, `signalements[]` non expirés (à valider + validés), `demandes_aide[]` ouvertes géolocalisées |
+| GET | `/carte` | op | Cartographie du risque | `Carte` : `zones[]`, `contours[]` (GeoJSON), `points[]`, `capteurs[]` actifs, `rivieres[]`, `lieux[]` actifs, `signalements[]` non expirés (à valider + validés), `demandes_aide[]` ouvertes géolocalisées, `historique` {zone_id: inondations documentées} |
 | GET | `/points` | op | Cartographie, gestion des points | `PointControle[]` (statut courant, photo) |
 | GET | `/lieux` | op | Cartographie, lieux sûrs | `LieuSur[]` (actifs et inactifs) |
-| GET | `/verifications` | op | Vérification photos & IA | `FileVerification` : `observations[]` (avec `ia`), `signalements[]`, `releves[]`, `decisions_recentes[]`, `relais[]` |
+| GET | `/verifications` | op | Vérification photos & IA | `FileVerification` : `observations[]` (avec `ia`, `lat`, `lon`, `description` du point), `signalements[]`, `releves[]`, `decisions_recentes[]` (observations + signalements + relevés, champ `type`), `relais[]` |
 | GET | `/ia/etat` | op | Vérification photos & IA | `{mobilenet, vision, modele_vision}` — **jusqu'à ~4 s** si Ollama ne répond pas : appel séparé, non bloquant |
 | POST | `/observations/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete", classe?: "propre" \| "partiel" \| "bouche"}` → `{id, statut}` |
 | POST | `/signalements/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete" \| "resolu"}` → `{id, statut}` |
 | POST | `/releves/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete"}` → `{id, statut}` |
+| POST | `/observations/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | sans corps → `ResultatAnnulation` `{type, id, statut: "a_valider", decision_annulee}` ; 403, 404, 409 |
+| POST | `/signalements/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | idem |
+| POST | `/releves/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | idem |
 | GET | `/aide` | op | Rapports & terrain | `DemandeAide[]` (ouvertes d'abord, 100 au plus) |
 | POST | `/aide/{id}/statut` | op + CSRF | Rapports & terrain | corps `{statut: "recue" \| "transmise" \| "traitee" \| "close", note?}` → `{id, statut}` |
 | GET | `/journal?type=` | op | Journal | `{types[], lignes[]}` (300 dernières) |
-| GET | `/abonnes` | op | Abonnés | `[{zone, canal, actifs, desabonnes}]` — aucun contact |
+| GET | `/abonnes` | op | Abonnés | `[{zone_id, zone, canal, actifs, desabonnes, canal_telegram_zone}]` — aucun contact |
 
 Hors préfixe, déjà existants et utilisables par la SPA avec la même session :
 
@@ -106,6 +109,16 @@ Hors préfixe, déjà existants et utilisables par la SPA avec la même session 
   (le niveau est redescendu avant validation).
 - Une alerte rouge n'est **jamais** diffusée sans `POST /alertes/{id}/decision` `valider` (DEC-10) ;
   `validee_par` porte l'identifiant de l'opérateur. Orange et retour au vert partent automatiquement.
+- Rivière : `niveau` = pic prévu sur 7 jours comparé aux seuils (`rouge` ≥ crue de 5 ans, `orange` ≥ crue
+  annuelle, sinon `vert`) ; `inconnu` sans prévision ou sans seuil orange calibré. `jour_pic` : jour de ce pic.
+- Envois (`Envoi.statut`) : exactement `ok`, `echec`, `bloque_doublon`, `bloque_plafond` (contrainte CHECK de la
+  table `envoi`). Base de démonstration au 26/10/2026 : 4 envois, tous `echec` (canal `sms`). Le canal vaut
+  `telegram`, `sms`, `whatsapp`, `voix`, `console` ou `telegram_canal` (canal public de la zone, `abonne_id` null).
+- **Pas de durée par envoi** (`duree_ms` non exposé) : la table `envoi` n'a qu'une colonne `le`, remplie par
+  `now()`, c'est-à-dire l'heure de **début de la transaction** de diffusion ; elle est identique pour tous les
+  envois d'une alerte. Une durée calculée serait fausse. Seule la `latence_ms` de l'alerte (du calcul du score au
+  dernier envoi) est mesurée. Pour l'avoir par envoi, il faudrait horodater chaque envoi avec `clock_timestamp()`
+  avant et après l'appel au fournisseur (modification de schéma, hors périmètre de cette version).
 - Dates : ISO 8601 en UTC (`2026-10-25T14:39:44.598130Z`) ; jours : `AAAA-MM-JJ`. Coordonnées : WGS 84, degrés.
 
 ---
@@ -171,14 +184,23 @@ Content-Type: application/json
   "capteurs": { "total": 1, "actifs": 0, "muets": 0, "en_alerte": 0 },
   "rivieres": [
     { "zone_id": "tiassale", "nom": "Bandama", "ville": "Tiassalé", "lat": 5.875, "lon": -4.875,
-      "seuil_orange": 333.0, "seuil_rouge": 595.0, "pic_prevu": 450.0, "en_crue": true },
+      "seuil_orange": 333.0, "seuil_rouge": 595.0, "pic_prevu": 450.0, "jour_pic": "2026-10-29",
+      "en_crue": true, "niveau": "orange" },
     { "zone_id": "aboisso", "nom": "Bia", "ville": "Aboisso", "lat": 5.325, "lon": -3.275,
-      "seuil_orange": null, "seuil_rouge": null, "pic_prevu": null, "en_crue": false }
-  ]
+      "seuil_orange": null, "seuil_rouge": null, "pic_prevu": null, "jour_pic": null,
+      "en_crue": false, "niveau": "inconnu" }
+  ],
+  "planificateur_minutes": 60,
+  "planificateur_actif": true
 }
 ```
 `a_curer[]` (quand non vide) : `{zone_id, nom, prevu_mm, points: ["ANY-001"], depuis}` — forte pluie prévue
 et caniveaux bouchés : curage prioritaire.
+
+**Fraîcheur** : `planificateur_minutes` est la période du cycle collecte → score → alertes
+(`PLANIFICATEUR_MINUTES`). Une zone dont `calcule_le` date de plus de `planificateur_minutes` (plus une marge)
+n'a pas été recalculée au dernier cycle. Si `planificateur_actif` est `false`, aucun cycle automatique ne tourne
+(seulement le cycle manuel) : ne pas afficher de « retard ».
 
 ### Centre d'alertes — `GET /alertes`
 
@@ -194,10 +216,15 @@ et caniveaux bouchés : curage prioritaire.
       "cree_le": "2026-10-25T14:39:04.053852Z", "validee_par": null, "validee_le": null, "escaladee_le": null,
       "envoyee_le": null, "nb_destinataires": null, "latence_ms": null, "echecs": 0, "bloques": 0 }
   ],
-  "latence": { "moyenne_ms": 9.0, "max_ms": 26, "n": 29 }
+  "latence": { "moyenne_ms": 9.0, "max_ms": 26, "n": 29 },
+  "escalade_minutes": 15
 }
 ```
-`latence` ne compte que les alertes automatiques (sans validation humaine).
+`latence` ne compte que les alertes automatiques (sans validation humaine). `escalade_minutes`
+(`ESCALADE_MINUTES`) est exposé ici plutôt que dans `GET /session` : c'est un paramètre du centre d'alertes, lu
+avec la liste. Chaque alerte `en_attente` porte en plus `escalade_prevue_le` (= `cree_le` + `escalade_minutes`,
+`null` une fois `escaladee`) : le compte à rebours n'a rien à recalculer. L'escalade réelle a lieu au passage
+suivant du planificateur, donc jusqu'à `planificateur_minutes` plus tard.
 
 ### Validation d'une alerte rouge — `POST /alertes/69/decision`
 
@@ -259,7 +286,8 @@ Second appel : `409 {"detail": "alerte 69 déjà traitée (envoyee)"}`. Un rejet
 ```json
 {
   "observations": [
-    { "id": 53, "point_id": "YOP-002", "zone_id": "yopougon", "demo": true, "recu_le": "2026-10-05T23:23:47.503449Z",
+    { "id": 53, "point_id": "YOP-002", "zone_id": "yopougon", "lat": 5.329, "lon": -4.081,
+      "description": "Démo : sortie de buse", "demo": true, "recu_le": "2026-10-05T23:23:47.503449Z",
       "photo": "/operateur/photos/YOP-002/b35e9bdac1bb4525b6ed8bc7dd853ae1.jpg",
       "avis_relais": "propre", "eau_stagnante": false, "dechets_visibles": false, "classe": "propre",
       "motif": "désaccord net entre le relais (propre) et l'IA (bouche) : vérification requise",
@@ -276,8 +304,10 @@ Second appel : `409 {"detail": "alerte 69 déjà traitée (envoyee)"}`. Un rejet
   ],
   "releves": [],
   "decisions_recentes": [
-    { "id": 76, "point_id": "ATT-002", "classe": "bouche", "statut": "rejete", "motif": "décision de api-test",
-      "valide_par": "api-test", "recu_le": "2026-10-25T14:38:57.488481Z", "pseudo": "api-verif" }
+    { "type": "observation", "id": 76, "point_id": "ATT-002", "zone_id": "attecoube", "libelle": "Point ATT-002",
+      "classe": "bouche", "statut": "rejete", "motif": "décision de api-test", "valide_par": "api-test",
+      "recu_le": "2026-10-25T14:38:57.488481Z", "decide_le": "2026-10-25T14:38:57.601200Z",
+      "annulable_jusqu_au": "2026-10-25T14:40:57.601200Z", "pseudo": "api-verif" }
   ],
   "relais": [ { "pseudo": "curage-test", "fiabilite": 0.9, "nb_observations": 34, "nb_confirmees": 0, "nb_rejetees": 0 } ]
 }
@@ -314,6 +344,108 @@ X-CSRF-Token: …
 
 ---
 
+### 3 bis. Compléments (phase 2 : retours des écrans)
+
+#### Explication typée d'un score — `Entrees`
+
+`AlerteEnAttente.entrees` et `DetailAlerte.entrees` (alerte **traitée** comprise) sont un modèle `Entrees` : mêmes
+clés que le JSON stocké dans `score_risque.entrees` (rétrocompatible), plus `source`, `valeur_retenue`, `unite`
+(colonnes du score) et deux sous-objets. Toutes les clés sont optionnelles (scores anciens).
+`GET /alertes/101` (alerte de crue déjà envoyée), champ `entrees` :
+
+```json
+{ "lecture_retenue": "debit", "source": "glofas", "valeur_retenue": 450.0, "unite": "m³/s",
+  "pluie_observee_mm": null, "source_observee": null, "pluie_prevue_mm": null,
+  "part_caniveaux_bouches": null, "points_a_statut_frais": 0,
+  "seuils_observes": { "orange": 45.0, "rouge": 64.0 }, "seuils_prevision": { "orange": 28.0, "rouge": 82.0 },
+  "seuils_transposes": true,
+  "facteurs": ["Bandama : 450 m³/s prévus le 29/10 (crue annuelle 333, crue de 5 ans 595)"],
+  "crue": { "riviere": "Bandama", "debit_max_m3s": 450.0, "jour_pic": "2026-10-29", "seuil_orange": 333.0, "seuil_rouge": 595.0 },
+  "capteur": null, "prevision": null }
+```
+
+- `lecture_retenue` : `observee` | `prevision` | `debit` | `capteur` (la lecture la plus grave l'emporte).
+- **Capteur** (`lecture_retenue = "capteur"`) : `capteur` = `{id, nom, niveau_cm, seuil_orange_cm, seuil_rouge_cm}`.
+  L'identifiant vient de `score_risque.source` et la hauteur de `pluie_24h_mm`. **Les seuils sont ceux d'aujourd'hui**
+  (table `capteur`) : ceux du moment du calcul ne sont stockés que dans le texte de `facteurs`
+  (« capteur CAP-X : 90 cm (orange 40, rouge 80) »). `nom` est `null` si le capteur a été supprimé.
+- **Prévision** : `prevision` = `{pluie_prevue_mm, source: "prevision_max", seuils}` dès qu'une pluie prévue est
+  connue. **Non stockés, donc non fournis** : le modèle météo qui a donné ce maximum (on garde le maximum de
+  5 modèles) et le jour prévu (aujourd'hui ou demain).
+- **Crue** : `crue` comme avant (`jour_pic` du pic GloFAS).
+
+#### Rivières, carte, abonnés
+
+- `Riviere.niveau` (`vert` | `orange` | `rouge` | `inconnu`) et `Riviere.jour_pic` : voir § 2 « Valeurs à connaître ».
+- `Carte.historique` : même requête que `GET /api/carte` (public), `app/services/historique.par_zone()`
+  (`data/events.csv` et `data/events_national.csv`), indexée par identifiant de zone ; seules les zones qui ont
+  un historique y figurent.
+  ```json
+  "historique": { "abidjan-centre": { "nombre": 9, "derniere": "2025-06-14",
+      "liste": [ { "date": "2021-10-22", "note": "6 morts (Attécoubé-Mossikro, Yopougon) -confirmée" } ] } }
+  ```
+- `GET /abonnes` :
+  ```json
+  [ { "zone_id": "abobo", "zone": "Abobo", "canal": "console", "actifs": 1, "desabonnes": 0, "canal_telegram_zone": false } ]
+  ```
+  `canal_telegram_zone` : `zone.telegram_chat` renseigné ; chaque alerte de la zone y est alors aussi publiée
+  (envoi `telegram_canal`). Seules les zones qui ont au moins un abonné apparaissent.
+
+#### Vérification : décisions récentes et annulation (DEC-26)
+
+`decisions_recentes[]` mêle les 30 dernières décisions sur les observations, les signalements et les relevés,
+triées par `decide_le` (à défaut `recu_le`) :
+
+```json
+{ "type": "signalement", "id": 64, "point_id": null, "zone_id": "attecoube", "libelle": "Route inondée",
+  "classe": null, "statut": "valide", "motif": "décision de api-test", "valide_par": "api-test",
+  "recu_le": "2026-10-26T07:04:46.771944Z", "decide_le": "2026-10-26T07:04:50.102030Z",
+  "annulable_jusqu_au": "2026-10-26T07:06:50.102030Z", "pseudo": "sig-2" }
+```
+
+- `type` : `observation` | `signalement` | `releve` ; `point_id` et `classe` : observations seulement ;
+  `libelle` : « Point ATT-002 », libellé du type de signalement, ou « Relevé 90 mm du 26/10/2026 ».
+- `decide_le` : `observation.valide_le` ; pour un signalement ou un relevé (pas de colonne d'horodatage de
+  décision dans le schéma), heure de la ligne de journal écrite par la décision de l'opérateur. `null` pour une
+  décision automatique (`valide_par = "automatique"`).
+- `annulable_jusqu_au` : `decide_le + 120 s` si la décision est celle de l'opérateur connecté, sinon `null`.
+  Indicatif : le serveur tranche (horloge de la base, conséquences).
+
+```http
+POST /api/v1/op/signalements/64/annulation
+X-CSRF-Token: …
+```
+```json
+{ "type": "signalement", "id": 64, "statut": "a_valider", "decision_annulee": "valide" }
+```
+
+Règles (constante `ANNULATION_SECONDES = 120`, `app/services/annulation.py`) :
+
+| Cas | Réponse |
+|---|---|
+| Élément inconnu | 404 |
+| Déjà « à vérifier » (rien à annuler, ou déjà annulé) | 409 |
+| Décision automatique (recoupement, relais fiable) | 409 |
+| Décision d'un autre opérateur | 403 |
+| Plus de 120 s après la décision, ou moment de décision introuvable | 409 |
+| Observation ou relevé **validé** dont la zone a été recalculée depuis (le score, donc peut-être une alerte, en a tenu compte) | 409 |
+| Sinon | 200 : élément remis `a_valider`, `valide_par` (et `valide_le`) effacés, `motif` = « décision « … » de X annulée » |
+
+Analyse de réversibilité (ce que défait l'annulation) :
+- **Compteurs du relais** (`nb_confirmees` / `nb_rejetees`) décrémentés et `fiabilite` recalculée : réversible.
+- **Observation validée** : entre dans `statut_point`, donc dans `part_caniveaux_bouches` du score et la liste
+  de curage. Tant qu'aucun score n'a été calculé pour la zone, rien n'en a découlé : réversible. Après, refus.
+  Une observation **rejetée** n'a aucun effet sur les scores : toujours réversible dans le délai.
+  La classe requalifiée par l'opérateur est **conservée** (la classe antérieure n'est pas stockée).
+- **Relevé validé** : alimente `mesure_pluie` (source `pluviometre`), donc le score. L'annulation recalcule la
+  pluie « pluviometre » du jour ; refus si un score de la zone a été calculé depuis.
+- **Signalement** : ne nourrit ni score ni alerte, seulement la carte publique (affichage) : réversible
+  (`valide`, `rejete` ou `resolu`).
+- Journal : une ligne `annulation : <type> <id> (décision « … ») par <opérateur>` (types `observation`,
+  `signalement`, `pluviometre`).
+- Limite connue : si un opérateur redécide un élément déjà décidé, les compteurs du relais ne sont incrémentés
+  qu'à la première décision ; l'annulation décrémente la colonne de la dernière (plancher à 0).
+
 ## 4. Intégration côté front
 
 - **Build servi par FastAPI** : `frontend/dist` est servi sur `/console` ; toute route `/console/...` qui n'est pas
@@ -332,7 +464,7 @@ X-CSRF-Token: …
   autre que GET ; sur 401, vider le cache (TanStack Query) et aller à l'écran de connexion ; sur 403, rappeler
   `GET /session` pour reprendre un jeton puis réessayer une fois.
 - **Rafraîchissement conseillé** : `/compteurs` toutes les 15 à 30 s ; `/tableau-de-bord` et `/alertes` toutes les
-  60 s (le cycle de calcul tourne toutes les `PLANIFICATEUR_MINUTES`) ; `/ia/etat` à l'ouverture de l'écran seulement.
+  60 s (le cycle de calcul tourne toutes les `planificateur_minutes`, fourni par `/tableau-de-bord`) ; `/ia/etat` à l'ouverture de l'écran seulement.
 - **Types TypeScript** : générables depuis `/openapi.json` (par exemple `npx openapi-typescript
   http://localhost:8000/openapi.json -o src/api/schema.d.ts`).
 

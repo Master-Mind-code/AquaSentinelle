@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formaterHeure, formaterNombre } from '@/lib/format'
+import { formaterHeure, formaterLatence, formaterNombre } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Alerte, Envoi, StatutEnvoi } from '../api'
-import { LIBELLE_STATUT_ENVOI, formaterLatence, libelleCanal } from '../modele'
+import { LIBELLE_STATUT_ENVOI, libelleCanal } from '../modele'
 
 const LIGNES_INITIALES = 20
 

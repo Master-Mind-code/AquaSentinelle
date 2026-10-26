@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, BellRing } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
+import { SelectNatif } from '@/components/partages/SelectNatif'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { formaterDepuis, formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
@@ -180,8 +181,8 @@ export function TableauZones({ zones, zonesEnAttente, onOuvrir }: TableauZonesPr
             <div className="flex flex-col gap-2 px-4 sm:hidden">
               <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 Trier par
-                <select
-                  className="h-10 rounded-md border border-input bg-card px-2 text-sm text-foreground"
+                <SelectNatif
+                  className="h-10 w-auto"
                   value={`${tri.cle}:${tri.sens}`}
                   onChange={(e) => {
                     const [cle, sens] = e.target.value.split(':') as [CleTri, Tri['sens']]
@@ -192,7 +193,7 @@ export function TableauZones({ zones, zonesEnAttente, onOuvrir }: TableauZonesPr
                   <option value="nom:asc">Nom (A → Z)</option>
                   <option value="valeur:desc">Valeur (plus forte d'abord)</option>
                   <option value="calcule_le:desc">Calcul le plus récent</option>
-                </select>
+                </SelectNatif>
               </label>
               <ul className="divide-y rounded-lg border">
                 {visibles.map((z) => (

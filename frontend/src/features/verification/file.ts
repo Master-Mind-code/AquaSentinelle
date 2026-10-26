@@ -1,5 +1,6 @@
 import type { FileVerification } from './api'
-import { CLASSES, estAlerteIA, formaterJour, INSECABLE } from './libelles'
+import { INSECABLE, formaterJourIso } from '@/lib/format'
+import { CLASSES, estAlerteIA } from './libelles'
 
 export type Onglet = 'observations' | 'signalements' | 'releves'
 export const ONGLETS: readonly Onglet[] = ['observations', 'signalements', 'releves']
@@ -53,7 +54,7 @@ export function lignes(f: FileVerification, onglet: Onglet): LigneFile[] {
       return f.releves.map((v) => ({
         id: v.id,
         titre: `${v.zone} · ${Math.round(v.pluie_mm)}${INSECABLE}mm`,
-        detail: `${formaterJour(v.jour)} · relais ${v.pseudo ?? 'anonyme'}`,
+        detail: `${formaterJourIso(v.jour)} · relais ${v.pseudo ?? 'anonyme'}`,
         recu_le: v.recu_le,
         photo: null,
         releve: true,

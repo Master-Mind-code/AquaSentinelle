@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** Largeur observée d'un élément (ResizeObserver) : les graphiques SVG se redessinent sans déformer le texte. */
-export function useLargeur<T extends HTMLElement>(largeurInitiale = 480) {
+export function useLargeurElement<T extends HTMLElement>(largeurInitiale = 480) {
   const ref = useRef<T>(null)
   const [largeur, setLargeur] = useState(largeurInitiale)
 

@@ -11,7 +11,7 @@ Voir docs/06-CONCEPTION/API_CONSOLE.md.
 from __future__ import annotations
 
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -21,13 +21,17 @@ from sqlalchemy.exc import NoResultFound
 
 from app.db import journaliser, transaction
 from app.securite import verifier_mot_de_passe
-from app.services import aide, alertes, console, ia, ia_vision, pluviometre, points, signalements
+from app.services import (aide, alertes, annulation, console, historique, ia, ia_vision, pluviometre, points,
+                          signalements)
+from app.settings import reglages
 from app.web import compteurs_navigation, jeton_csrf, noter_echec, noter_reussite, trop_d_echecs, unite
 
 router = APIRouter(prefix="/api/v1/op", tags=["console opérateur"])
 
 Niveau = Literal["vert", "orange", "rouge"]
 Classe = Literal["propre", "partiel", "bouche"]
+NiveauRiviere = Literal["vert", "orange", "rouge", "inconnu"]
+TypeVerification = Literal["observation", "signalement", "releve"]
 
 
 # --- Session et CSRF -----------------------------------------------------------------------------
@@ -125,7 +129,10 @@ class Riviere(BaseModel):
     seuil_orange: float | None
     seuil_rouge: float | None
     pic_prevu: float | None = Field(description="Débit maximal prévu sur 7 jours (m³/s).")
+    jour_pic: date | None = Field(description="Jour du débit maximal prévu (le plus proche en cas d'égalité).")
     en_crue: bool
+    niveau: NiveauRiviere = Field(description="Pic prévu comparé aux seuils ; « inconnu » sans prévision ou sans "
+                                              "seuil orange calibré.")
 
 
 class Capteur(BaseModel):
@@ -154,6 +161,60 @@ class ResumeCapteurs(BaseModel):
     en_alerte: int
 
 
+class SeuilsNiveau(BaseModel):
+    orange: float | None = None
+    rouge: float | None = None
+
+
+class EntreeCrue(BaseModel):
+    riviere: str | None = None
+    debit_max_m3s: float | None = None
+    jour_pic: date | None = None
+    seuil_orange: float | None = None
+    seuil_rouge: float | None = None
+
+
+class EntreeCapteur(BaseModel):
+    """Capteur dont la mesure a été retenue (score_risque.source = identifiant du capteur)."""
+    id: str
+    nom: str | None = Field(None, description="None si le capteur a été supprimé depuis.")
+    niveau_cm: float | None = Field(description="Hauteur d'eau retenue par le score (score_risque.pluie_24h_mm).")
+    seuil_orange_cm: float | None = Field(description="Seuils ACTUELS du capteur : ceux du moment du calcul ne sont "
+                                                      "stockés que dans le texte de « facteurs ».")
+    seuil_rouge_cm: float | None
+
+
+class EntreePrevision(BaseModel):
+    """Lecture « prévision » : ce que le score stocke. Le modèle météo qui a donné le maximum et le jour prévu
+    (aujourd'hui ou demain) ne sont PAS stockés."""
+    pluie_prevue_mm: float
+    source: Literal["prevision_max"] = Field("prevision_max", description="Maximum des modèles de prévision.")
+    seuils: SeuilsNiveau | None
+
+
+class Entrees(BaseModel):
+    """Explicabilité d'un score (colonne score_risque.entrees), typée. Mêmes clés que le JSON stocké, plus
+    source/valeur_retenue/unite (colonnes du score) et les détails capteur/prevision. Tout est optionnel :
+    les scores anciens n'ont pas toutes les clés."""
+    lecture_retenue: str | None = Field(None, description="observee | prevision | debit | capteur")
+    source: str | None = Field(None, description="Source retenue : chirps_max, pluviometre, simulation, "
+                                                 "prevision_max, glofas ou identifiant de capteur.")
+    valeur_retenue: float | None = Field(None, description="Valeur comparée aux seuils (score_risque.pluie_24h_mm).")
+    unite: str | None = None
+    pluie_observee_mm: float | None = None
+    source_observee: str | None = None
+    pluie_prevue_mm: float | None = None
+    part_caniveaux_bouches: float | None = None
+    points_a_statut_frais: int | None = None
+    seuils_observes: SeuilsNiveau | None = None
+    seuils_prevision: SeuilsNiveau | None = None
+    seuils_transposes: bool | None = None
+    facteurs: list[str] = []
+    crue: EntreeCrue | None = None
+    capteur: EntreeCapteur | None = Field(None, description="Seulement si lecture_retenue = capteur.")
+    prevision: EntreePrevision | None = Field(None, description="Dès qu'une pluie prévue est connue.")
+
+
 class AlerteEnAttente(BaseModel):
     id: int
     zone_id: str
@@ -163,8 +224,10 @@ class AlerteEnAttente(BaseModel):
     texte: str
     cree_le: datetime
     escaladee_le: datetime | None
+    escalade_prevue_le: datetime | None = Field(description="cree_le + escalade_minutes tant que l'alerte est "
+                                                            "« en_attente » ; None une fois escaladée.")
     pluie_24h_mm: float | None
-    entrees: dict | None = Field(description="Explicabilité du score (seuils, lectures, facteurs).")
+    entrees: Entrees | None = Field(description="Explicabilité du score (seuils, lectures, facteurs).")
 
 
 class Alerte(BaseModel):
@@ -202,12 +265,16 @@ class TableauDeBord(BaseModel):
     points_suivis: PointsSuivis
     capteurs: ResumeCapteurs
     rivieres: list[Riviere]
+    planificateur_minutes: int = Field(description="Période du cycle collecte -> score -> alertes (minutes).")
+    planificateur_actif: bool
 
 
 class CentreAlertes(BaseModel):
     en_attente: list[AlerteEnAttente]
     historique: list[Alerte]
     latence: Latence
+    escalade_minutes: int = Field(description="Délai après lequel une rouge non validée est escaladée aux "
+                                              "administrateurs.")
 
 
 class Envoi(BaseModel):
@@ -216,12 +283,15 @@ class Envoi(BaseModel):
     canal: str
     statut: Literal["ok", "echec", "bloque_doublon", "bloque_plafond"]
     detail: str | None
-    le: datetime
+    le: datetime = Field(description="Heure d'enregistrement : début de la transaction de diffusion, identique "
+                                     "pour tous les envois d'une même alerte (pas de durée par envoi).")
 
 
 class DetailAlerte(BaseModel):
     alerte: Alerte
     envois: list[Envoi]
+    entrees: Entrees | None = Field(description="Explication du score à l'origine de l'alerte (aussi après "
+                                                "traitement) ; None si l'alerte n'a pas de score.")
 
 
 class DecisionAlerte(BaseModel):
@@ -299,6 +369,17 @@ class DemandeAide(BaseModel):
     note: str | None
 
 
+class EvenementInondation(BaseModel):
+    date: str
+    note: str
+
+
+class HistoriqueInondations(BaseModel):
+    nombre: int
+    derniere: str
+    liste: list[EvenementInondation] = Field(description="5 dernières inondations documentées.")
+
+
 class ContourZone(BaseModel):
     zone_id: str
     geojson: dict
@@ -313,6 +394,8 @@ class Carte(BaseModel):
     lieux: list[LieuSur]
     signalements: list[SignalementCarte]
     demandes_aide: list[DemandeAide] = Field(description="Demandes ouvertes (reçues ou transmises) géolocalisées.")
+    historique: dict[str, HistoriqueInondations] = Field(
+        description="Inondations documentées par identifiant de zone (même source que /api/carte public).")
 
 
 class AvisIA(BaseModel):
@@ -330,6 +413,9 @@ class ObservationAVerifier(BaseModel):
     id: int
     point_id: str
     zone_id: str
+    lat: float = Field(description="Position du point de contrôle.")
+    lon: float
+    description: str | None = Field(description="Description du point de contrôle.")
     demo: bool
     recu_le: datetime
     photo: str | None
@@ -373,13 +459,20 @@ class ReleveAVerifier(BaseModel):
 
 
 class DecisionRecente(BaseModel):
+    type: TypeVerification
     id: int
-    point_id: str
-    classe: Classe | None
+    point_id: str | None = Field(description="Observations seulement.")
+    zone_id: str | None
+    libelle: str = Field(description="Ce qui a été décidé, en clair (point, type de signalement ou relevé).")
+    classe: Classe | None = Field(description="Observations seulement.")
     statut: str
     motif: str | None
-    valide_par: str | None
+    valide_par: str | None = Field(description="Identifiant de l'opérateur, ou « automatique ».")
     recu_le: datetime
+    decide_le: datetime | None = Field(description="Moment de la décision (None : automatique ou inconnu).")
+    annulable_jusqu_au: datetime | None = Field(
+        description="decide_le + 120 s pour une décision de l'opérateur connecté, sinon None. Indicatif : "
+                    "POST …/annulation tranche (conséquences déjà produites -> 409).")
     pseudo: str | None
 
 
@@ -471,10 +564,20 @@ class Journal(BaseModel):
 
 
 class StatAbonnes(BaseModel):
+    zone_id: str
     zone: str
     canal: str
     actifs: int
     desabonnes: int
+    canal_telegram_zone: bool = Field(description="Un canal Telegram public est configuré pour la zone "
+                                                  "(zone.telegram_chat) : chaque alerte y est aussi publiée.")
+
+
+class ResultatAnnulation(BaseModel):
+    type: TypeVerification
+    id: int
+    statut: Literal["a_valider"]
+    decision_annulee: str
 
 
 class ChangementAide(BaseModel):
@@ -496,9 +599,34 @@ def _zones(cx) -> list[Zone]:
     return [Zone(**z, unite=unite(z["source"])) for z in console.etat_carte(cx)["zones"]]
 
 
+def niveau_riviere(pic: float | None, orange: float | None, rouge: float | None) -> str:
+    if pic is None or orange is None:
+        return "inconnu"
+    if rouge is not None and pic >= rouge:
+        return "rouge"
+    return "orange" if pic >= orange else "vert"
+
+
 def _riviere(r) -> Riviere:
     d = dict(r._mapping)
-    return Riviere(**d, en_crue=bool(d["seuil_orange"] and d["pic_prevu"] and d["pic_prevu"] >= d["seuil_orange"]))
+    return Riviere(**d, en_crue=bool(d["seuil_orange"] and d["pic_prevu"] and d["pic_prevu"] >= d["seuil_orange"]),
+                   niveau=niveau_riviere(d["pic_prevu"], d["seuil_orange"], d["seuil_rouge"]))
+
+
+def entrees(brut: dict | None, source: str | None, valeur: float | None, caps: dict) -> Entrees | None:
+    """JSON score_risque.entrees -> modèle typé, complété par les colonnes du score et le capteur retenu."""
+    if brut is None:
+        return None
+    e = Entrees(**{k: v for k, v in brut.items() if k in Entrees.model_fields and k not in ("capteur", "prevision")},
+                source=source, valeur_retenue=valeur, unite=unite(source) if source else None)
+    if e.lecture_retenue == "capteur" and source:
+        c = caps.get(source)
+        e.capteur = EntreeCapteur(id=source, nom=c.nom if c else None, niveau_cm=valeur,
+                                  seuil_orange_cm=c.seuil_orange_cm if c else None,
+                                  seuil_rouge_cm=c.seuil_rouge_cm if c else None)
+    if e.pluie_prevue_mm is not None:
+        e.prevision = EntreePrevision(pluie_prevue_mm=e.pluie_prevue_mm, seuils=e.seuils_prevision)
+    return e
 
 
 def _niveau_capteur(c) -> str | None:
@@ -515,10 +643,12 @@ def _capteur(c) -> Capteur:
                    batterie_v=c.batterie_v, niveau=_niveau_capteur(c))
 
 
-def _alerte_en_attente(a) -> AlerteEnAttente:
+def _alerte_en_attente(a, caps: dict) -> AlerteEnAttente:
+    prevue = a.cree_le + timedelta(minutes=reglages().escalade_minutes) if a.statut == "en_attente" else None
     return AlerteEnAttente(id=a.id, zone_id=a.zone_id, zone=a.nom, niveau=a.niveau, statut=a.statut, texte=a.texte,
-                           cree_le=a.cree_le, escaladee_le=a.escaladee_le, pluie_24h_mm=a.pluie_24h_mm,
-                           entrees=a.entrees)
+                           cree_le=a.cree_le, escaladee_le=a.escaladee_le, escalade_prevue_le=prevue,
+                           pluie_24h_mm=a.pluie_24h_mm,
+                           entrees=entrees(a.entrees, a.score_source, a.pluie_24h_mm, caps))
 
 
 def _alerte(a) -> Alerte:
@@ -588,17 +718,19 @@ def tableau_de_bord(op=Depends(operateur_api)):
         attente = console.alertes(cx)["attente"]
         caps = [_capteur(c) for c in console.capteurs(cx)]
         rivs = [_riviere(r) for r in console.rivieres(cx)]
+        par_id = console.capteurs_par_id(cx)
     a_jour, total = etat["points_suivis"]
     actifs = [c for c in caps if c.actif]
     return TableauDeBord(
         zones=[Zone(**z, unite=unite(z["source"])) for z in etat["zones"]],
         repartition=etat["repartition"], compteurs=compteurs_navigation(),
-        alertes_en_attente=[_alerte_en_attente(a) for a in attente], a_curer=etat["a_curer"],
+        alertes_en_attente=[_alerte_en_attente(a, par_id) for a in attente], a_curer=etat["a_curer"],
         derniere_collecte=etat["derniere_collecte"], crues_prevues=etat["crues"],
         points_suivis=PointsSuivis(a_jour=a_jour, total=total),
         capteurs=ResumeCapteurs(total=len(caps), actifs=len(actifs), muets=sum(c.muet for c in actifs),
                                 en_alerte=sum(c.niveau in ("orange", "rouge") for c in actifs)),
-        rivieres=rivs)
+        rivieres=rivs, planificateur_minutes=reglages().planificateur_minutes,
+        planificateur_actif=reglages().planificateur_actif)
 
 
 @router.get("/compteurs", response_model=Compteurs)
@@ -649,21 +781,24 @@ def centre_alertes(op=Depends(operateur_api)):
     """Rouges en attente de validation humaine (DEC-10), historique des 100 dernières, latence."""
     with transaction() as cx:
         a = console.alertes(cx)
+        caps = console.capteurs_par_id(cx)
     lat = a["latence"]
-    return CentreAlertes(en_attente=[_alerte_en_attente(x) for x in a["attente"]],
+    return CentreAlertes(en_attente=[_alerte_en_attente(x, caps) for x in a["attente"]],
                          historique=[_alerte(x) for x in a["historique"]],
                          latence=Latence(moyenne_ms=float(lat.moy) if lat.moy is not None else None,
-                                         max_ms=lat.maxi, n=lat.n))
+                                         max_ms=lat.maxi, n=lat.n),
+                         escalade_minutes=reglages().escalade_minutes)
 
 
 @router.get("/alertes/{alerte_id}", response_model=DetailAlerte)
 def detail_alerte(alerte_id: int, op=Depends(operateur_api)):
-    """Une alerte et le journal de ses envois (un par abonné et par canal)."""
+    """Une alerte, le journal de ses envois (un par abonné et par canal) et l'explication de son score."""
     with transaction() as cx:
         a = console.alerte(cx, alerte_id)
         if a is None:
             raise HTTPException(404, "Alerte inconnue.")
-        return DetailAlerte(alerte=_alerte(a), envois=_lignes(console.envois(cx, alerte_id), Envoi))
+        return DetailAlerte(alerte=_alerte(a), envois=_lignes(console.envois(cx, alerte_id), Envoi),
+                            entrees=entrees(a.entrees, a.score_source, a.pluie_24h_mm, console.capteurs_par_id(cx)))
 
 
 @router.post("/alertes/{alerte_id}/decision", response_model=ResultatAlerte,
@@ -710,7 +845,8 @@ def carte(op=Depends(operateur_api)):
                      rivieres=[_riviere(r) for r in console.rivieres(cx)],
                      lieux=_lignes([l for l in console.lieux(cx) if l.actif], LieuSur), signalements=sigs,
                      demandes_aide=[_demande(d) for d in console.demandes_aide(cx)
-                                    if d.statut in ("recue", "transmise") and d.lat is not None])
+                                    if d.statut in ("recue", "transmise") and d.lat is not None],
+                     historique=historique.par_zone())
 
 
 @router.get("/points", response_model=list[PointControle])
@@ -734,8 +870,10 @@ def verifications(op=Depends(operateur_api)):
     """File de vérification humaine : photos des points (avec l'avis de l'IA), signalements libres, relevés."""
     with transaction() as cx:
         f = console.file_verification(cx)
+        recents = console.decisions_recentes(cx)
     obs = [ObservationAVerifier(
-        id=o.id, point_id=o.point_id, zone_id=o.zone_id, demo=o.demo, recu_le=o.recu_le, photo=_photo_point(o.photo_chemin),
+        id=o.id, point_id=o.point_id, zone_id=o.zone_id, lat=o.lat, lon=o.lon, description=o.point_description,
+        demo=o.demo, recu_le=o.recu_le, photo=_photo_point(o.photo_chemin),
         avis_relais=o.avis_relais, eau_stagnante=o.eau_stagnante, dechets_visibles=o.dechets_visibles, classe=o.classe,
         motif=o.motif, pseudo=o.pseudo, fiabilite=o.fiabilite,
         ia=AvisIA(classe=o.classe_ia, confiance=o.confiance_ia, modele=o.modele_ia, obstruction_pct=o.obstruction_pct_ia,
@@ -751,7 +889,21 @@ def verifications(op=Depends(operateur_api)):
                                recu_le=v.recu_le, motif=v.motif, pseudo=v.pseudo, fiabilite=v.fiabilite)
                for v in f["releves"]]
     return FileVerification(observations=obs, signalements=libres, releves=releves,
-                            decisions_recentes=_lignes(f["recents"], DecisionRecente), relais=_lignes(f["relais"], Relais))
+                            decisions_recentes=[_decision_recente(d, op["identifiant"]) for d in recents],
+                            relais=_lignes(f["relais"], Relais))
+
+
+def _decision_recente(d: dict, operateur: str) -> DecisionRecente:
+    if d["type"] == "observation":
+        libelle = f"Point {d['point_id']}"
+    elif d["type"] == "signalement":
+        libelle = signalements.TYPES.get(d["sous_type"], d["sous_type"])
+    else:
+        libelle = f"Relevé {d['pluie_mm']:.0f} mm du {d['jour']:%d/%m/%Y}"
+    jusqu = (d["decide_le"] + timedelta(seconds=annulation.ANNULATION_SECONDES)
+             if d["decide_le"] and d["valide_par"] == operateur else None)
+    return DecisionRecente(**{k: v for k, v in d.items() if k in DecisionRecente.model_fields}, libelle=libelle,
+                           annulable_jusqu_au=jusqu)
 
 
 @router.get("/ia/etat", response_model=EtatIA)
@@ -789,6 +941,45 @@ def decider_releve(releve_id: int, corps: DecisionReleve, op=Depends(operateur_e
     return Resultat(id=releve_id, statut=corps.decision)
 
 
+_ANNULATION_REPONSES = {403: {"description": "Décision prise par un autre opérateur"},
+                        404: {"description": "Élément inconnu"},
+                        409: {"description": "Rien à annuler, décision automatique, délai dépassé ou "
+                                             "décision déjà prise en compte par un score"}}
+
+
+def _annuler(type_: str, id_: int, op: dict) -> ResultatAnnulation:
+    fonction = {"observation": annulation.annuler_observation, "signalement": annulation.annuler_signalement,
+                "releve": annulation.annuler_releve}[type_]
+    with transaction() as cx:
+        try:
+            avant = fonction(cx, id_, op["identifiant"])
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        except annulation.AnnulationRefusee as e:
+            raise HTTPException(e.code, str(e))
+    return ResultatAnnulation(type=type_, id=id_, statut="a_valider", decision_annulee=avant)
+
+
+@router.post("/observations/{obs_id}/annulation", response_model=ResultatAnnulation, responses=_ANNULATION_REPONSES)
+def annuler_observation(obs_id: int, op=Depends(operateur_ecriture)):
+    """Remet une observation « à vérifier » (DEC-26) : même opérateur, 120 s au plus après sa décision,
+    refusé (409) si une validation a déjà été prise en compte par un score de la zone."""
+    return _annuler("observation", obs_id, op)
+
+
+@router.post("/signalements/{sid}/annulation", response_model=ResultatAnnulation, responses=_ANNULATION_REPONSES)
+def annuler_signalement(sid: int, op=Depends(operateur_ecriture)):
+    """Remet un signalement « à vérifier » (DEC-26). Un signalement ne nourrit ni score ni alerte."""
+    return _annuler("signalement", sid, op)
+
+
+@router.post("/releves/{releve_id}/annulation", response_model=ResultatAnnulation, responses=_ANNULATION_REPONSES)
+def annuler_releve(releve_id: int, op=Depends(operateur_ecriture)):
+    """Remet un relevé « à vérifier » (DEC-26) et recalcule la pluie « pluviometre » du jour ; refusé (409) si
+    une validation a déjà été prise en compte par un score de la zone."""
+    return _annuler("releve", releve_id, op)
+
+
 # --- Terrain, journal, abonnés -------------------------------------------------------------------
 
 @router.get("/aide", response_model=list[DemandeAide])
@@ -818,6 +1009,7 @@ def journal(type: str = "", op=Depends(operateur_api)):
 def abonnes(op=Depends(operateur_api)):
     """Abonnés par zone et par canal (aucun contact : ils sont chiffrés et ne sortent jamais)."""
     with transaction() as cx:
-        return [StatAbonnes(zone=s.nom, canal=s.canal, actifs=s.actifs, desabonnes=s.desabonnes)
+        return [StatAbonnes(zone_id=s.zone_id, zone=s.nom, canal=s.canal, actifs=s.actifs, desabonnes=s.desabonnes,
+                            canal_telegram_zone=s.canal_telegram_zone)
                 for s in console.stats_abonnes(cx)]
 

@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/partages/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useEcranLarge, useMouvementReduit } from '@/hooks/useMediaQuery'
 import { messageErreur } from '@/lib/api'
 import { formaterHeure } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -24,7 +25,7 @@ import {
   CoucheZones,
   Surlignage,
 } from './CouchesCarte'
-import { useCarte, useEcranLarge, useMouvementReduit } from './hooks'
+import { useCarte } from './hooks'
 import {
   ETATS_POINT,
   TOUS_ETATS_POINT,

@@ -2,6 +2,7 @@ import { Separator } from '@/components/ui/separator'
 import { useEtatSysteme } from '@/features/systeme/hooks'
 import { useMaintenant } from '@/hooks/useMaintenant'
 import { formaterDepuis, formaterNombre } from '@/lib/format'
+import { fraicheurCollecte, type EtatFraicheur } from '@/lib/fraicheur'
 import { cn } from '@/lib/utils'
 import { HorlogeAbidjan } from './HorlogeAbidjan'
 
@@ -13,6 +14,8 @@ const PASTILLE: Record<Etat, string> = {
   panne: 'bg-niveau-rouge',
   inconnu: 'bg-niveau-gris',
 }
+
+const ETAT_FRAICHEUR: Record<EtatFraicheur, Etat> = { ok: 'ok', retard: 'degrade', panne: 'panne' }
 
 function Indicateur({ libelle, valeur, etat }: { libelle: string; valeur: string; etat: Etat }) {
   return (
@@ -43,12 +46,11 @@ export function EtatCapteurs() {
       valeur: total > 0 ? `${formaterNombre(taux)} %` : 'aucun',
       etat: total === 0 ? 'inconnu' : taux >= 90 ? 'ok' : taux >= 70 ? 'degrade' : 'panne',
     }
-    // Collecte SODEXAM / prévisions : en retard au-delà de 2 h, en panne au-delà de 6 h.
+    // Collecte SODEXAM / prévisions : seuils partagés avec le Centre de commandement (lib/fraicheur).
     if (data.derniere_collecte) {
-      const age = (maintenant.getTime() - new Date(data.derniere_collecte).getTime()) / 3_600_000
       collecte = {
         valeur: formaterDepuis(data.derniere_collecte, maintenant),
-        etat: age <= 2 ? 'ok' : age <= 6 ? 'degrade' : 'panne',
+        etat: ETAT_FRAICHEUR[fraicheurCollecte(data.derniere_collecte, maintenant)],
       }
     } else {
       collecte = { valeur: 'jamais', etat: 'panne' }

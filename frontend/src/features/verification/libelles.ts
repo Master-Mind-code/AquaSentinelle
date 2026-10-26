@@ -6,8 +6,6 @@ export const CLASSES: Record<Classe, string> = {
   partiel: 'Partiellement bouché',
   bouche: 'Bouché',
 }
-/** Espace insécable (unités : « 12 mm », « ± 8 m »). */
-export const INSECABLE = String.fromCharCode(160)
 
 export const ORDRE_CLASSES: readonly Classe[] = ['propre', 'partiel', 'bouche']
 
@@ -73,8 +71,3 @@ export const estAlerteIA = (o: Pick<ObservationAVerifier, 'avis_relais' | 'ia'>)
 export const lienCarte = (lat: number, lon: number) =>
   `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`
 
-/** Jour AAAA-MM-JJ → « 25/10/2026 » sans décalage de fuseau. */
-export function formaterJour(jour: string): string {
-  const [a, m, j] = jour.split('-')
-  return a && m && j ? `${j}/${m}/${a}` : jour
-}

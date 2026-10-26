@@ -1,36 +1,19 @@
 import { Circle, HelpCircle, Octagon, Triangle, type LucideIcon } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { formaterDateHeure, formaterDateLongue, formaterDepuis, formaterHeure, formaterNombre } from '@/lib/format'
+import { formaterDateHeure, formaterDateLongue, formaterDepuis, formaterHeure, formaterMesure, formaterNombre } from '@/lib/format'
 import { LIBELLE_NIVEAU, type NiveauOuInconnu } from '@/lib/niveaux'
 import type { TableauDeBord } from '../api'
-import { TRI_DEFAUT, formaterValeur, libelleSource, niveauGlobal, niveauOuInconnu, niveauRiviere, trierZones } from '../outils'
+import { TRI_DEFAUT, libelleSource, niveauGlobal, niveauOuInconnu, niveauRiviere, trierZones } from '../outils'
 
 /**
  * Rapport de situation (SitRep) imprimable, construit côté client à partir des seules données de l'API.
- * Monté dans <body> par un portail ; la feuille @media print ci-dessous masque la console et n'imprime que lui
+ * Monté dans <body> par un portail ; la feuille @media print de src/index.css masque la console et n'imprime que lui
  * (« Enregistrer en PDF » du navigateur pour un fichier). Couleurs système (CanvasText / Canvas) : noir sur blanc
  * quel que soit le thème, le niveau étant porté par la forme et le texte, pas par la couleur.
  */
+/** Identifiant ciblé par la feuille d'impression de src/index.css : à garder aligné. */
 const ID = 'sitrep-commandement'
 
-const STYLE_IMPRESSION = `
-#${ID} { display: none; }
-@media print {
-  @page { size: A4; margin: 14mm 12mm; }
-  body > *:not(#${ID}) { display: none !important; }
-  #${ID} { display: block; color-scheme: light; color: CanvasText; background: Canvas; font-size: 10.5pt; line-height: 1.4; }
-  #${ID} h1 { font-size: 16pt; margin: 0 0 2mm; }
-  #${ID} h2 { font-size: 11.5pt; margin: 6mm 0 2mm; break-after: avoid; }
-  #${ID} table { width: 100%; border-collapse: collapse; }
-  #${ID} th, #${ID} td { text-align: left; padding: 1.2mm 2mm 1.2mm 0; border-bottom: 0.5pt solid GrayText; vertical-align: top; }
-  #${ID} th { font-weight: 600; }
-  #${ID} .num { text-align: right; font-variant-numeric: tabular-nums; }
-  #${ID} tr { break-inside: avoid; }
-  #${ID} .niv { display: inline-flex; align-items: center; gap: 1.5mm; font-weight: 600; }
-  #${ID} .niv svg { width: 3mm; height: 3mm; }
-  #${ID} .note { color: GrayText; font-size: 9pt; }
-}
-`
 
 const FORME: Record<NiveauOuInconnu, LucideIcon> = { rouge: Octagon, orange: Triangle, vert: Circle, inconnu: HelpCircle }
 
@@ -52,8 +35,6 @@ export function SitRep({ donnees, genereLe }: { donnees: TableauDeBord; genereLe
 
   return createPortal(
     <div id={ID} aria-hidden>
-      <style>{STYLE_IMPRESSION}</style>
-
       <h1>AquaSentinelle CI · Rapport de situation</h1>
       <p>
         Généré le {formaterDateLongue(genereLe)} à {formaterHeure(genereLe)} (heure d'Abidjan, UTC+0). Dernière collecte :{' '}
@@ -122,7 +103,7 @@ export function SitRep({ donnees, genereLe }: { donnees: TableauDeBord; genereLe
               <td>
                 <Niveau niveau={niveauOuInconnu(z.niveau)} />
               </td>
-              <td className="num">{formaterValeur(z.pluie_24h_mm, z.unite)}</td>
+              <td className="num">{formaterMesure(z.pluie_24h_mm, z.unite)}</td>
               <td>{libelleSource(z.source)}</td>
               <td>{z.calcule_le ? formaterDateHeure(z.calcule_le) : '—'}</td>
             </tr>

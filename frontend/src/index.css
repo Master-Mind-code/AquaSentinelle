@@ -357,3 +357,75 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Impression du rapport de situation (SitRep, Centre de commandement) */
+/* ------------------------------------------------------------------ */
+/* Le SitRep est monté dans <body> par un portail (features/commandement/composants/SitRep.tsx) :
+   invisible à l'écran ; à l'impression, il remplace la console. `:has()` limite le masquage de la
+   console aux pages où le SitRep est monté (les autres écrans s'impriment normalement).
+   Couleurs système (CanvasText / Canvas) : noir sur blanc quel que soit le thème. */
+#sitrep-commandement {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  body:has(> #sitrep-commandement) > *:not(#sitrep-commandement) {
+    display: none !important;
+  }
+  #sitrep-commandement {
+    display: block;
+    color-scheme: light;
+    color: CanvasText;
+    background: Canvas;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+  #sitrep-commandement h1 {
+    font-size: 16pt;
+    margin: 0 0 2mm;
+  }
+  #sitrep-commandement h2 {
+    font-size: 11.5pt;
+    margin: 6mm 0 2mm;
+    break-after: avoid;
+  }
+  #sitrep-commandement table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #sitrep-commandement th,
+  #sitrep-commandement td {
+    text-align: left;
+    padding: 1.2mm 2mm 1.2mm 0;
+    border-bottom: 0.5pt solid GrayText;
+    vertical-align: top;
+  }
+  #sitrep-commandement th {
+    font-weight: 600;
+  }
+  #sitrep-commandement .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  #sitrep-commandement tr {
+    break-inside: avoid;
+  }
+  #sitrep-commandement .niv {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5mm;
+    font-weight: 600;
+  }
+  #sitrep-commandement .niv svg {
+    width: 3mm;
+    height: 3mm;
+  }
+  #sitrep-commandement .note {
+    color: GrayText;
+    font-size: 9pt;
+  }
+}
