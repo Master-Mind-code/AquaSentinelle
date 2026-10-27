@@ -75,7 +75,7 @@ export function PanneauDetail({ id, ligne, onDecider, idTitre }: Props) {
           <BadgeStatut statut={statut} />
           <span className="chiffres text-xs text-muted-foreground">Alerte n° {courante.id}</span>
         </div>
-        <h2 id={idTitre} className="text-xl font-bold text-foreground">
+        <h2 id={idTitre} tabIndex={-1} className="text-xl font-bold text-foreground">
           {courante.zone}
         </h2>
         <p className="text-sm text-muted-foreground">

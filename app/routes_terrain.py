@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.db import journaliser, transaction
 from app.services import aide, capteurs, console, pluie, signalements
+from app.services.decision import DecisionDejaPrise
 from app.services.signalements import zone_proche
 from app.settings import reglages
 from app.web import admin, operateur, rendu, verifier_csrf
@@ -51,7 +52,12 @@ def decider_signalement(request: Request, sid: int, csrf: str = Form(""), decisi
                         op=Depends(operateur)):
     verifier_csrf(request, csrf)
     with transaction() as cx:
-        signalements.decider(cx, sid, decision, op["identifiant"])
+        try:
+            signalements.decider(cx, sid, decision, op["identifiant"])
+        except DecisionDejaPrise as e:  # déjà traité par un autre opérateur ou automatiquement
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         journaliser(cx, "signalement", f"signalement {sid} : {decision} par {op['identifiant']}")
     return RedirectResponse("/operateur/signalements", status_code=303)
 

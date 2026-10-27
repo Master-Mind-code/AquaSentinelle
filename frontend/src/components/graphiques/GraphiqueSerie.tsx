@@ -214,12 +214,12 @@ export function GraphiqueSerie({ titre, series, seuils = [], unite, formaterX, h
                 className="stroke-border"
                 strokeWidth={1}
               />
-              <text x={MARGE.gauche - 6} y={py(g)} dy="0.32em" textAnchor="end" className="chiffres fill-muted-foreground text-[11px]">
+              <text x={MARGE.gauche - 6} y={py(g)} dy="0.32em" textAnchor="end" className="chiffres fill-muted-foreground text-xs">
                 {formaterNombre(g)}
               </text>
             </g>
           ))}
-          <text x={4} y={MARGE.haut - 2} className="fill-muted-foreground text-[11px]">
+          <text x={4} y={MARGE.haut - 2} className="fill-muted-foreground text-xs">
             {unite}
           </text>
 
@@ -230,7 +230,7 @@ export function GraphiqueSerie({ titre, series, seuils = [], unite, formaterX, h
               x={px(g)}
               y={hauteur - 6}
               textAnchor={i === 0 ? 'start' : i === tout.length - 1 ? 'end' : 'middle'}
-              className="chiffres fill-muted-foreground text-[11px]"
+              className="chiffres fill-muted-foreground text-xs"
             >
               {formaterX(g)}
             </text>
@@ -252,7 +252,7 @@ export function GraphiqueSerie({ titre, series, seuils = [], unite, formaterX, h
                 x={geometrie.largeur - MARGE.droite}
                 y={py(s.valeur) - 4}
                 textAnchor="end"
-                className={cn('text-[11px] font-semibold', TEXTE_SEUIL[s.niveau])}
+                className={cn('text-xs font-semibold', TEXTE_SEUIL[s.niveau])}
               >
                 {s.libelle}
               </text>

@@ -67,7 +67,7 @@ export default function PageConnexion() {
         <span aria-hidden />
 
         <div className="relative max-w-lg space-y-6">
-          <p className="text-sm font-semibold tracking-wide text-[#9dcaff] uppercase">Console opérateur</p>
+          <p className="text-sm font-semibold text-[#9dcaff]">Console opérateur</p>
           <p className="text-4xl leading-tight font-extrabold tracking-tight">
             Anticiper. Alerter. Protéger.
           </p>

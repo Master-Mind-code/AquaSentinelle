@@ -29,7 +29,9 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // Aucune carte de source en production (M6) : servies sous /console, elles exposeraient le code source.
+    // Pour déboguer un build : `vite build --sourcemap hidden` (fichiers .map locaux, jamais référencés ni déployés).
+    sourcemap: false,
     rolldownOptions: {
       output: {
         // Bibliothèques stables dans des fichiers séparés : mieux mis en cache entre deux déploiements.

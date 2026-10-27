@@ -1,5 +1,5 @@
 import { BellOff, ListFilter, MousePointerClick, RefreshCw } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { BandeKpiSquelette } from '@/components/partages/KpiCard'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMaintenant } from '@/hooks/useMaintenant'
 import { useEcranLarge } from '@/hooks/useMediaQuery'
+import { useRetourFocus } from '@/hooks/useRetourFocus'
 import { formaterHeure, formaterNombre } from '@/lib/format'
 import type { CentreAlertes, Decision } from './api'
 import { DialogueDecision, type DemandeDecision } from './composants/DialogueDecision'
@@ -31,8 +32,28 @@ import { filtrer, lignesDuCentre, nbFiltresActifs, STATUTS_OUVERTS, type LigneAl
 export default function PageAlertes() {
   const requete = useCentreAlertes()
   const [demande, setDemande] = useState<DemandeDecision | null>(null)
-  const decider = useCallback((ligne: LigneAlerte, decision: Decision) => setDemande({ ligne, decision }), [])
+  const { memoriser, restituer } = useRetourFocus()
+  // Origine de la décision : le panneau de détail (repli sur son titre) ou une liste (repli sur la file urgente).
+  const depuisDetail = useRef(false)
+  const decider = useCallback(
+    (ligne: LigneAlerte, decision: Decision) => {
+      memoriser()
+      depuisDetail.current = Boolean(document.activeElement?.closest('[data-detail-alerte]'))
+      setDemande({ ligne, decision })
+    },
+    [memoriser],
+  )
   const fermerDialogue = useCallback(() => setDemande(null), [])
+  const restituerFocus = useCallback(
+    (decidee: boolean) =>
+      restituer({
+        retire: decidee,
+        repli: () =>
+          document.getElementById(depuisDetail.current ? 'titre-detail-alerte' : 'titre-file-urgente') ??
+          document.getElementById('titre-liste-alertes'),
+      }),
+    [restituer],
+  )
 
   const nbAttente = requete.data?.en_attente.length ?? 0
 
@@ -74,7 +95,7 @@ export default function PageAlertes() {
         {(c) => <Contenu centre={c} onDecider={decider} />}
       </EtatsRequete>
 
-      <DialogueDecision demande={demande} onFermer={fermerDialogue} />
+      <DialogueDecision demande={demande} onFermer={fermerDialogue} onRestituerFocus={restituerFocus} />
     </>
   )
 }
@@ -98,7 +119,16 @@ function Contenu({ centre, onDecider }: { centre: CentreAlertes; onDecider: (l: 
   const idActif = idChoisi ?? (large ? (ouvertes[0]?.id ?? filtrees[0]?.id ?? null) : null)
   const ligneActive = idActif === null ? null : (parId.get(idActif) ?? null)
 
-  const choisirAlerte = useCallback((id: number) => choisir(id), [choisir])
+  // Téléphone : le détail s'ouvre dans une feuille ; à sa fermeture, le focus revient à la ligne choisie.
+  const retourFeuille = useRetourFocus()
+  const memoriserFeuille = retourFeuille.memoriser
+  const choisirAlerte = useCallback(
+    (id: number) => {
+      memoriserFeuille()
+      choisir(id)
+    },
+    [choisir, memoriserFeuille],
+  )
 
   const detail =
     idActif === null ? null : (
@@ -114,7 +144,7 @@ function Contenu({ centre, onDecider }: { centre: CentreAlertes; onDecider: (l: 
         <section aria-labelledby="titre-liste-alertes" className="rounded-xl border bg-card">
           <header className="space-y-3 border-b px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="titre-liste-alertes" className="text-base font-semibold text-foreground">
+              <h2 id="titre-liste-alertes" tabIndex={-1} className="text-base font-semibold text-foreground">
                 Toutes les alertes{' '}
                 <span className="chiffres text-muted-foreground">({formaterNombre(filtrees.length)})</span>
               </h2>
@@ -142,13 +172,19 @@ function Contenu({ centre, onDecider }: { centre: CentreAlertes; onDecider: (l: 
               }
             />
           ) : (
-            <ListeAlertes lignes={filtrees} idActif={idActif} onChoisir={choisirAlerte} />
+            <ListeAlertes
+              key={`${filtres.niveau}|${filtres.statut}|${filtres.zone}|${filtres.periode}`}
+              lignes={filtrees}
+              idActif={idActif}
+              onChoisir={choisirAlerte}
+            />
           )}
         </section>
 
         {large ? (
           <aside
             aria-label="Détail de l’alerte"
+            data-detail-alerte
             className="rounded-xl border bg-card p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
           >
             {detail ?? (
@@ -162,7 +198,16 @@ function Contenu({ centre, onDecider }: { centre: CentreAlertes; onDecider: (l: 
           </aside>
         ) : (
           <Sheet open={idChoisi !== null} onOpenChange={(ouvert) => !ouvert && choisir(null)}>
-            <SheetContent side="right" className="w-full overflow-y-auto p-4 pt-12 sm:max-w-lg" aria-describedby={undefined}>
+            <SheetContent
+              side="right"
+              className="w-full overflow-y-auto p-4 pt-12 sm:max-w-lg"
+              aria-describedby={undefined}
+              data-detail-alerte
+              onCloseAutoFocus={(e) => {
+                e.preventDefault()
+                retourFeuille.restituer({ repli: () => document.getElementById('titre-liste-alertes') })
+              }}
+            >
               <SheetTitle className="sr-only">Détail de l’alerte</SheetTitle>
               {detail}
             </SheetContent>

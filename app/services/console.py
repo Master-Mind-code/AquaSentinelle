@@ -139,8 +139,8 @@ def file_verification(cx: Connection) -> dict:
 def decisions_recentes(cx: Connection, n: int = 30) -> list[dict]:
     """Dernières décisions (humaines ou automatiques) sur les observations, signalements et relevés, mêlées.
 
-    decide_le : observation.valide_le ; pour un signalement ou un relevé, heure de la ligne de journal écrite
-    par la décision d'un opérateur (pas de colonne dédiée) : None pour une décision automatique.
+    decide_le : observation.valide_le, signalement.decide_le, releve_pluviometre.decide_le (None : décision
+    automatique prise à la réception, ou antérieure à ces colonnes).
     """
     lignes = [dict(r._mapping) for r in cx.execute(text("""
         SELECT 'observation' AS type, o.id, o.point_id, p.zone_id, NULL AS sous_type, o.classe, NULL::real AS pluie_mm,
@@ -151,16 +151,14 @@ def decisions_recentes(cx: Connection, n: int = 30) -> list[dict]:
     lignes += [dict(r._mapping) for r in cx.execute(text("""
         SELECT 'signalement' AS type, s.id, NULL AS point_id, s.zone_id, s.type AS sous_type, NULL AS classe,
                NULL::real AS pluie_mm, NULL::date AS jour, s.statut, s.motif, s.valide_par, s.recu_le,
-               (SELECT max(j.le) FROM journal j WHERE j.type = 'signalement'
-                  AND j.message LIKE 'signalement ' || s.id || ' : %') AS decide_le, r.pseudo
+               s.decide_le, r.pseudo
         FROM signalement s LEFT JOIN relais r ON r.id = s.relais_id
         WHERE s.statut <> 'a_valider' ORDER BY s.recu_le DESC LIMIT :n
     """), {"n": n})]
     lignes += [dict(r._mapping) for r in cx.execute(text("""
         SELECT 'releve' AS type, v.id, NULL AS point_id, v.zone_id, NULL AS sous_type, NULL AS classe, v.pluie_mm,
                v.jour, v.statut, v.motif, v.valide_par, v.recu_le,
-               (SELECT max(j.le) FROM journal j WHERE j.type = 'pluviometre'
-                  AND j.message LIKE 'relevé ' || v.id || ' : %') AS decide_le, r.pseudo
+               v.decide_le, r.pseudo
         FROM releve_pluviometre v LEFT JOIN relais r ON r.id = v.relais_id
         WHERE v.statut <> 'a_valider' ORDER BY v.recu_le DESC LIMIT :n
     """), {"n": n})]

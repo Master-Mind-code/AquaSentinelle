@@ -23,7 +23,7 @@ interface Props {
 export function FiltresAlertes({ filtres, zones, onChange, resultat }: Props) {
   const actifs = nbFiltresActifs(filtres)
   return (
-    <div className="flex flex-wrap items-end gap-x-3 gap-y-2" role="group" aria-label="Filtrer les alertes">
+    <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:grid-cols-4" role="group" aria-label="Filtrer les alertes">
       <Choix libelle="Niveau" valeur={filtres.niveau} onChange={(v) => onChange({ ...filtres, niveau: v as Filtres['niveau'] })}>
         <option value="tous">Tous</option>
         {NIVEAUX.toReversed().map((n) => (
@@ -58,7 +58,7 @@ export function FiltresAlertes({ filtres, zones, onChange, resultat }: Props) {
       {actifs > 0 && (
         <Button
           variant="ghost"
-          className="h-9"
+          className="col-span-full h-9 justify-self-start"
           onClick={() => onChange({ niveau: 'tous', statut: 'tous', zone: 'toutes', periode: 'tout' })}
         >
           <X aria-hidden />
@@ -85,11 +85,11 @@ function Choix({
 }) {
   const id = useId()
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 gap-1">
       <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {libelle}
       </label>
-      <SelectNatif id={id} value={valeur} onChange={(e) => onChange(e.target.value)} className="w-auto min-w-36">
+      <SelectNatif id={id} value={valeur} onChange={(e) => onChange(e.target.value)} className="w-full min-w-0">
         {children}
       </SelectNatif>
     </div>

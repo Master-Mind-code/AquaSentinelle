@@ -1,5 +1,5 @@
 import { ImageOff, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -29,6 +29,9 @@ function Photo({ src, alt, titre, ouvert, onOuvertChange, className }: PhotoAgra
   const [enErreur, setEnErreur] = useState(false)
   const [rang, setRang] = useState(0)
   const zoom = NIVEAUX_ZOOM[rang]
+  const refBouton = useRef<HTMLButtonElement>(null)
+  // Élément actif à l'ouverture (le bouton photo, ou celui qui avait le focus quand Z a été pressé).
+  const refOrigine = useRef<HTMLElement | null>(null)
 
   if (!src || enErreur) {
     return (
@@ -66,6 +69,7 @@ function Photo({ src, alt, titre, ouvert, onOuvertChange, className }: PhotoAgra
   return (
     <>
       <button
+        ref={refBouton}
         type="button"
         onClick={() => onOuvertChange(true)}
         aria-label={`Agrandir la photo : ${alt}`}
@@ -97,7 +101,21 @@ function Photo({ src, alt, titre, ouvert, onOuvertChange, className }: PhotoAgra
           if (!o) setRang(0)
         }}
       >
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 sm:max-w-5xl" onKeyDown={surTouche}>
+        <DialogContent
+          className="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 sm:max-w-5xl"
+          onKeyDown={surTouche}
+          onOpenAutoFocus={() => {
+            const actif = document.activeElement
+            refOrigine.current = actif instanceof HTMLElement && actif !== document.body ? actif : null
+          }}
+          onCloseAutoFocus={(e) => {
+            // Dialogue piloté sans déclencheur Radix : le focus reviendrait sur <body>.
+            e.preventDefault()
+            const origine = refOrigine.current
+            refOrigine.current = null
+            ;(origine?.isConnected ? origine : refBouton.current)?.focus()
+          }}
+        >
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base font-semibold">{titre}</DialogTitle>
             <DialogDescription>

@@ -55,17 +55,15 @@ export function DecisionsRecentes({ decisions, onAnnuler, annulationEnCours }: P
         </p>
       ) : (
         <>
-          <Table>
+          {/* Quatre colonnes seulement : le type, le relais et le motif passent en lignes secondaires de « Élément »,
+              la classe rejoint la décision, l'heure rejoint l'auteur. Rien n'est tronqué, même sur téléphone. */}
+          <Table libelleDefilement="Décisions récentes (défilement horizontal)" className="table-fixed min-w-[34rem]">
             <TableHeader className="[&_tr]:border-b">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4 text-xs font-normal text-muted-foreground">Décidée</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Type</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Élément</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Classe</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Statut</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Par</TableHead>
-                <TableHead className="text-xs font-normal text-muted-foreground">Motif</TableHead>
-                <TableHead className="pr-4 text-right text-xs font-normal text-muted-foreground">
+                <TableHead className="w-[46%] pl-4 text-xs font-normal text-muted-foreground">Élément</TableHead>
+                <TableHead className="w-[22%] text-xs font-normal text-muted-foreground">Décision</TableHead>
+                <TableHead className="w-[18%] text-xs font-normal text-muted-foreground">Par</TableHead>
+                <TableHead className="w-[14%] pr-4 text-right text-xs font-normal text-muted-foreground">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -77,36 +75,45 @@ export function DecisionsRecentes({ decisions, onAnnuler, annulationEnCours }: P
                 const enCours = annulationEnCours === cle
                 return (
                   <TableRow key={cle}>
-                    <TableCell className="chiffres pl-4 text-muted-foreground">
-                      {d.decide_le ? (
-                        <time dateTime={d.decide_le}>{formaterDateHeure(d.decide_le)}</time>
-                      ) : (
-                        <span title={`Décision automatique ou non horodatée ; reçue le ${formaterDateHeure(d.recu_le)}`}>—</span>
+                    <TableCell className="pl-4 align-top whitespace-normal">
+                      <span className="block font-semibold break-words">{d.libelle}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {LIBELLE_TYPE[d.type] ?? d.type}
+                        {d.pseudo && ` · relais ${d.pseudo}`}
+                      </span>
+                      {d.motif && (
+                        <span className="mt-0.5 block text-xs break-words text-muted-foreground">
+                          <span className="font-medium text-foreground">Motif : </span>
+                          {d.motif}
+                        </span>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{LIBELLE_TYPE[d.type] ?? d.type}</TableCell>
-                    <TableCell>
-                      <span className="block font-semibold">{d.libelle}</span>
-                      {d.pseudo && <span className="block text-xs text-muted-foreground">relais {d.pseudo}</span>}
-                    </TableCell>
-                    <TableCell>
-                      {d.classe ? <ClasseBadge classe={d.classe} /> : <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          'inline-flex h-6 items-center rounded-sm border px-2 text-xs font-semibold whitespace-nowrap',
-                          TON_STATUT[d.statut] ?? 'border-border bg-surface-2 text-foreground',
-                        )}
-                      >
-                        {libelleStatut(d.statut)}
+                    <TableCell className="align-top whitespace-normal">
+                      <span className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={cn(
+                            'inline-flex h-6 items-center rounded-sm border px-2 text-xs font-semibold whitespace-nowrap',
+                            TON_STATUT[d.statut] ?? 'border-border bg-surface-2 text-foreground',
+                          )}
+                        >
+                          {libelleStatut(d.statut)}
+                        </span>
+                        {d.classe && <ClasseBadge classe={d.classe} />}
                       </span>
                     </TableCell>
-                    <TableCell>{d.valide_par ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-muted-foreground" title={d.motif ?? undefined}>
-                      <span className="block max-w-48 truncate">{d.motif ?? '—'}</span>
+                    <TableCell className="align-top whitespace-normal">
+                      <span className="block break-words">{d.valide_par ?? 'automatique'}</span>
+                      <span className="chiffres block text-xs text-muted-foreground">
+                        {d.decide_le ? (
+                          <time dateTime={d.decide_le}>{formaterDateHeure(d.decide_le)}</time>
+                        ) : (
+                          <span title={`Décision automatique ou non horodatée ; reçue le ${formaterDateHeure(d.recu_le)}`}>
+                            non horodatée
+                          </span>
+                        )}
+                      </span>
                     </TableCell>
-                    <TableCell className="pr-4 text-right">
+                    <TableCell className="pr-4 text-right align-top">
                       {annulable && d.annulable_jusqu_au && (
                         <Button
                           variant="outline"
@@ -160,24 +167,28 @@ export function TableauRelais({ relais }: { relais: Relais[] }) {
           Aucun relais inscrit.
         </p>
       ) : (
-        <Table>
+        // Fiabilité sous le pseudo : quatre colonnes étroites tiennent dans la colonne latérale sans rien couper.
+        <Table libelleDefilement="Relais (défilement horizontal)">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="pl-4 text-xs font-normal text-muted-foreground">Pseudo</TableHead>
-              <TableHead className="text-right text-xs font-normal text-muted-foreground">Fiabilité</TableHead>
-              <TableHead className="text-right text-xs font-normal text-muted-foreground">Envois</TableHead>
-              <TableHead className="text-right text-xs font-normal text-muted-foreground">Confirmés</TableHead>
-              <TableHead className="pr-4 text-right text-xs font-normal text-muted-foreground">Rejetés</TableHead>
+              <TableHead className="pl-4 text-xs font-normal text-muted-foreground">Relais</TableHead>
+              <TableHead className="px-1.5 text-right text-xs font-normal text-muted-foreground">Envois</TableHead>
+              <TableHead className="px-1.5 text-right text-xs font-normal text-muted-foreground">Confirmés</TableHead>
+              <TableHead className="pr-4 pl-1.5 text-right text-xs font-normal text-muted-foreground">Rejetés</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {relais.map((r) => (
               <TableRow key={r.pseudo}>
-                <TableCell className="pl-4 font-semibold">{r.pseudo}</TableCell>
-                <TableCell className="chiffres text-right">{formaterFiabilite(r.fiabilite)}</TableCell>
-                <TableCell className="chiffres text-right">{r.nb_observations}</TableCell>
-                <TableCell className="chiffres text-right">{r.nb_confirmees}</TableCell>
-                <TableCell className="chiffres pr-4 text-right">{r.nb_rejetees}</TableCell>
+                <TableCell className="pl-4 whitespace-normal">
+                  <span className="block font-semibold break-words">{r.pseudo}</span>
+                  <span className="chiffres block text-xs text-muted-foreground">
+                    fiabilité {formaterFiabilite(r.fiabilite) ?? '—'}
+                  </span>
+                </TableCell>
+                <TableCell className="chiffres px-1.5 text-right">{r.nb_observations}</TableCell>
+                <TableCell className="chiffres px-1.5 text-right">{r.nb_confirmees}</TableCell>
+                <TableCell className="chiffres pr-4 pl-1.5 text-right">{r.nb_rejetees}</TableCell>
               </TableRow>
             ))}
           </TableBody>

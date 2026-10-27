@@ -43,7 +43,7 @@
   --accent-foreground: #0b1120;
   --hydro: #0e7490;               /* cyan hydrométrie lisible (texte) — 5,4:1 sur blanc */
   --hydro-vif: #27b7c5;           /* cyan décoratif : jauges, liserés */
-  --marque: #ea580c;              /* « CI » du logo uniquement */
+  --marque: #c2410c;              /* « CI » du logo uniquement — 5,0:1 sur l’en-tête (#fbfcfd), AA texte courant */
 
   /* Bordures : discrètes pour la structure, contrastées pour les champs (WCAG 1.4.11 ≥ 3:1) */
   --border: #dfe7ef;
@@ -137,6 +137,7 @@
   --accent-foreground: #eef2f7;
   --hydro: #5fd4e0;
   --hydro-vif: #27b7c5;
+  --marque: #fb923c;              /* « CI » en sombre — 8,2:1 sur l’en-tête sombre */
 
   --border: #23304c;
   --input: #5b6b86;
@@ -334,6 +335,28 @@
 }
 .leaflet-bar a:hover {
   background: var(--surface-2);
+}
+/* Zoom : police du projet (Leaflet impose « Lucida Console », absente de la plupart des postes). */
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+/* Échelle et attribution : 12 px minimum, sans ombre portée sur le texte. */
+.leaflet-container .leaflet-control-attribution,
+.leaflet-container .leaflet-control-scale-line {
+  font-size: 0.75rem;
+}
+.leaflet-control-scale-line {
+  text-shadow: none;
+  background: var(--card);
+  color: var(--foreground);
+}
+/* Champs de recherche : une seule croix d'effacement (celle de la console, accessible), pas celle du navigateur. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 [data-theme="dark"] .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);

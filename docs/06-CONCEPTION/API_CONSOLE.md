@@ -24,6 +24,11 @@ elles lisent désormais les mêmes requêtes (`app/services/console.py`) que l'A
   **limitation à 5 échecs par IP sur 10 minutes** (429 ensuite), journal `connexion` (suffixe « (console) »),
   effacement des échecs après une réussite. La session est vidée puis recréée à la connexion
   (pas de fixation de session) : **le jeton CSRF change**, il faut prendre celui de la réponse.
+- Identifiant inconnu : un scrypt est calculé sur un hachage factice, pour que le temps de réponse ne révèle
+  pas si le compte existe (même réponse 401, même durée).
+- **Le compte est relu en base à chaque requête** (API et pages Jinja) : un compte désactivé (`actif = false`)
+  perd l'accès à la requête suivante (401, session vidée ; redirection vers `/connexion` côté Jinja) ; un
+  changement de rôle s'applique sans reconnexion (`GET /session` renvoie le rôle courant).
 
 ### CSRF : jeton synchronisé dans l'en-tête `X-CSRF-Token`
 
@@ -49,7 +54,7 @@ Toutes les erreurs sont en JSON : `{"detail": "message lisible en français"}` (
 | 401 | Pas de session opérateur (ou identifiants incorrects sur `POST /session`). La SPA renvoie vers l'écran de connexion. |
 | 403 | Jeton CSRF absent ou invalide. La session est vérifiée **avant** le CSRF : sans session, c'est 401. Aussi : annulation d'une décision prise par un **autre** opérateur. |
 | 404 | Objet inconnu (alerte, observation, zone…). |
-| 409 | Alerte déjà traitée (validée, rejetée ou annulée entre-temps). Recharger la liste. Annulation impossible : rien à annuler, décision automatique, délai de 120 s dépassé, ou décision déjà prise en compte par un score (§ 3 bis). |
+| 409 | Élément **déjà traité** : alerte déjà validée, rejetée ou annulée ; observation, signalement ou relevé qui n'est plus « à vérifier » (autre opérateur, recoupement automatique, IA). La décision n'est **pas** réécrite : recharger la liste. Annulation impossible : rien à annuler, décision automatique, délai de 120 s dépassé, état antérieur inconnu, ou décision déjà prise en compte par un score (§ 3 bis). |
 | 422 | Corps invalide (décision inconnue, champ manquant). |
 | 429 | Trop d'échecs de connexion depuis cette IP (10 min). |
 
@@ -79,10 +84,10 @@ Préfixe commun : `/api/v1/op`. Rôle : **op** = tout opérateur connecté (`ope
 | GET | `/lieux` | op | Cartographie, lieux sûrs | `LieuSur[]` (actifs et inactifs) |
 | GET | `/verifications` | op | Vérification photos & IA | `FileVerification` : `observations[]` (avec `ia`, `lat`, `lon`, `description` du point), `signalements[]`, `releves[]`, `decisions_recentes[]` (observations + signalements + relevés, champ `type`), `relais[]` |
 | GET | `/ia/etat` | op | Vérification photos & IA | `{mobilenet, vision, modele_vision}` — **jusqu'à ~4 s** si Ollama ne répond pas : appel séparé, non bloquant |
-| POST | `/observations/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete", classe?: "propre" \| "partiel" \| "bouche"}` → `{id, statut}` |
-| POST | `/signalements/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete" \| "resolu"}` → `{id, statut}` |
-| POST | `/releves/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete"}` → `{id, statut}` |
-| POST | `/observations/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | sans corps → `ResultatAnnulation` `{type, id, statut: "a_valider", decision_annulee}` ; 403, 404, 409 |
+| POST | `/observations/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete", classe?: "propre" \| "partiel" \| "bouche"}` → `{id, statut}` ; 404, **409 si déjà traitée** |
+| POST | `/signalements/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete" \| "resolu"}` → `{id, statut}` ; 404, **409** (`valide`/`rejete` : depuis « à vérifier » seulement ; `resolu` : depuis « à vérifier » ou « validé ») |
+| POST | `/releves/{id}/decision` | op + CSRF | Vérification photos & IA | corps `{decision: "valide" \| "rejete"}` → `{id, statut}` ; 404, **409 si déjà traité** |
+| POST | `/observations/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | sans corps → `ResultatAnnulation` `{type, id, statut, decision_annulee}` (`statut` : état restauré, `a_valider`, ou `valide` pour un signalement « résolu » après validation) ; 403, 404, 409 |
 | POST | `/signalements/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | idem |
 | POST | `/releves/{id}/annulation` | op + CSRF | Vérification (« Annuler », DEC-26) | idem |
 | GET | `/aide` | op | Rapports & terrain | `DemandeAide[]` (ouvertes d'abord, 100 au plus) |
@@ -247,6 +252,17 @@ Content-Type: application/json
 Second appel : `409 {"detail": "alerte 69 déjà traitée (envoyee)"}`. Un rejet renvoie `statut: "rejetee"` et
 `diffusion: null`. La validation diffuse **dans la requête** (SMS, Telegram) : prévoir un indicateur de chargement.
 
+Deux transactions (`alertes.valider_et_diffuser`) : (1) l'alerte passe à `envoyee` sous verrou de ligne et c'est
+**validé en base avant tout envoi** ; (2) diffusion et journal des envois. Deux validations simultanées : une seule
+diffuse, l'autre reçoit 409. Si la diffusion échoue en cours de route (base coupée, erreur imprévue), l'alerte reste
+`envoyee` avec `envoyee_le` vide, une ligne `erreur` « diffusion interrompue » est journalisée et la requête
+répond 500 : une nouvelle validation est refusée (409), donc **aucun renvoi automatique** ni double SMS ; un
+renvoi éventuel est une décision manuelle (hors API v1). DEC-10 (seul un humain valide une rouge) et
+l'anti-doublon (table `envoi`) sont inchangés. Les erreurs des canaux sont stockées dans `envoi.detail` sous la
+forme « TypeException: message » **nettoyé** : jeton Telegram (`bot<jeton>` → `bot***`), clés et identifiants
+des passerelles SMS, secrets configurés ; même nettoyage pour le journal (`journal.message`) et la journalisation
+Python (filtre posé sur les gestionnaires racine et uvicorn).
+
 ### Cartographie du risque — `GET /carte` (extraits)
 
 ```json
@@ -405,9 +421,9 @@ triées par `decide_le` (à défaut `recu_le`) :
 
 - `type` : `observation` | `signalement` | `releve` ; `point_id` et `classe` : observations seulement ;
   `libelle` : « Point ATT-002 », libellé du type de signalement, ou « Relevé 90 mm du 26/10/2026 ».
-- `decide_le` : `observation.valide_le` ; pour un signalement ou un relevé (pas de colonne d'horodatage de
-  décision dans le schéma), heure de la ligne de journal écrite par la décision de l'opérateur. `null` pour une
-  décision automatique (`valide_par = "automatique"`).
+- `decide_le` : colonne de la décision (`observation.valide_le`, `signalement.decide_le`,
+  `releve_pluviometre.decide_le`). `null` pour une décision automatique prise à la réception, ou pour une
+  décision antérieure à l'ajout de ces colonnes.
 - `annulable_jusqu_au` : `decide_le + 120 s` si la décision est celle de l'opérateur connecté, sinon `null`.
   Indicatif : le serveur tranche (horloge de la base, conséquences).
 
@@ -418,6 +434,7 @@ X-CSRF-Token: …
 ```json
 { "type": "signalement", "id": 64, "statut": "a_valider", "decision_annulee": "valide" }
 ```
+Signalement « résolu » après validation : `{"type": "signalement", "id": 64, "statut": "valide", "decision_annulee": "resolu"}`.
 
 Règles (constante `ANNULATION_SECONDES = 120`, `app/services/annulation.py`) :
 
@@ -427,24 +444,49 @@ Règles (constante `ANNULATION_SECONDES = 120`, `app/services/annulation.py`) :
 | Déjà « à vérifier » (rien à annuler, ou déjà annulé) | 409 |
 | Décision automatique (recoupement, relais fiable) | 409 |
 | Décision d'un autre opérateur | 403 |
-| Plus de 120 s après la décision, ou moment de décision introuvable | 409 |
+| Plus de 120 s après la décision, ou moment de décision / état antérieur inconnu (décision antérieure aux colonnes de traçabilité ; annulation déjà annulée) | 409 |
 | Observation ou relevé **validé** dont la zone a été recalculée depuis (le score, donc peut-être une alerte, en a tenu compte) | 409 |
-| Sinon | 200 : élément remis `a_valider`, `valide_par` (et `valide_le`) effacés, `motif` = « décision « … » de X annulée » |
+| Sinon | 200 : **état d'avant la décision restauré exactement** (voir ci-dessous) |
+
+État restauré (colonnes de traçabilité remplies par chaque décision, `db/schema.sql`) :
+- observation : `a_valider`, `valide_par` et `valide_le` effacés, **classe déclarée** (`classe_avant_decision` :
+  une requalification est annulée) et **motif d'origine** (`motif_avant_decision`, qui expliquait la mise en
+  vérification) ;
+- relevé : `a_valider`, `valide_par` et `decide_le` effacés, motif d'origine ;
+- signalement : statut, auteur, motif et moment d'avant la décision (`statut_avant_decision`,
+  `valide_par_avant_decision`, `motif_avant_decision`, `decide_le_avant_decision`). Une décision « résolu » prise
+  sur un signalement **validé** revient donc à « validé » (la validation et son +1 de fiabilité restent) ; prise
+  sur un signalement « à vérifier », elle y revient. Un seul niveau d'annulation : l'état d'avant la validation
+  n'est plus connu ensuite (409).
+- Décision prise avant l'ajout de ces colonnes (base existante migrée) : observation dans les 120 s, classe
+  laissée telle quelle et motif « décision … annulée » ; signalement et relevé : non annulables (409).
 
 Analyse de réversibilité (ce que défait l'annulation) :
 - **Compteurs du relais** (`nb_confirmees` / `nb_rejetees`) décrémentés et `fiabilite` recalculée : réversible.
 - **Observation validée** : entre dans `statut_point`, donc dans `part_caniveaux_bouches` du score et la liste
   de curage. Tant qu'aucun score n'a été calculé pour la zone, rien n'en a découlé : réversible. Après, refus.
   Une observation **rejetée** n'a aucun effet sur les scores : toujours réversible dans le délai.
-  La classe requalifiée par l'opérateur est **conservée** (la classe antérieure n'est pas stockée).
+  La classe déclarée et le motif d'origine sont restaurés (requalification annulée).
 - **Relevé validé** : alimente `mesure_pluie` (source `pluviometre`), donc le score. L'annulation recalcule la
   pluie « pluviometre » du jour ; refus si un score de la zone a été calculé depuis.
 - **Signalement** : ne nourrit ni score ni alerte, seulement la carte publique (affichage) : réversible
   (`valide`, `rejete` ou `resolu`).
 - Journal : une ligne `annulation : <type> <id> (décision « … ») par <opérateur>` (types `observation`,
   `signalement`, `pluviometre`).
-- Limite connue : si un opérateur redécide un élément déjà décidé, les compteurs du relais ne sont incrémentés
-  qu'à la première décision ; l'annulation décrémente la colonne de la dernière (plancher à 0).
+- Compteurs : une décision ne part que d'un état accepté (UPDATE conditionnel `WHERE statut = 'a_valider'`,
+  ou `'valide'` pour « résolu ») ; une redécision est refusée (409), donc les compteurs du relais ne sont modifiés
+  qu'une fois par décision, et l'annulation retire exactement ce que la décision avait ajouté.
+
+**Concurrence.**
+- Deux opérateurs décident le même élément en même temps : le second attend le verrou de ligne puis ne trouve
+  plus l'élément « à vérifier » → 409 ; compteurs de fiabilité incrémentés une seule fois.
+- Calcul de score et annulation : `cycle.traiter_zone` et l'annulation d'une observation ou d'un relevé prennent le
+  même verrou transactionnel de zone (`pg_advisory_xact_lock(hashtext('zone:' || zone_id))`, `services/decision.py`)
+  avant de lire. Un score ne peut donc pas être calculé entre le contrôle « aucun score depuis la décision » et la
+  remise à l'état antérieur : soit l'annulation passe d'abord et le score ne voit pas la validation, soit le score
+  passe d'abord et l'annulation est refusée (409). Le score est horodaté par `clock_timestamp()` après ses lectures
+  et la décision par `now()` (début de sa transaction) : un score qui a pu voir la décision est toujours postérieur.
+- Pages Jinja : mêmes services ; un élément déjà traité répond 409 avec le message, jamais 500.
 
 ## 4. Intégration côté front
 
@@ -477,4 +519,16 @@ Analyse de réversibilité (ce que défait l'annulation) :
   (`/operateur/simulation`), création de points et planche QR, étiquetage à deux et accord inter-annotateurs,
   création de capteurs et de lieux, bascule actif/inactif, gestion des comptes (admin).
 - La limitation des connexions est en mémoire, par processus (comme pour les pages Jinja) : elle se remet à zéro
-  au redémarrage et n'est pas partagée entre plusieurs processus uvicorn.
+  au redémarrage et n'est pas partagée entre plusieurs processus uvicorn (un seul processus en démonstration ;
+  pour plusieurs processus, il faudrait un stockage partagé, table PostgreSQL ou Redis : non fait).
+- **Derrière un proxy inverse (nginx, Caddy, Traefik)**, la limitation compte par adresse IP du **client** à
+  condition qu'uvicorn fasse confiance à l'en-tête `X-Forwarded-For` **du proxy seulement** :
+  ```
+  uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+  ```
+  (`--forwarded-allow-ips` = adresse du proxy, jamais `*` si le port d'uvicorn est joignable directement : un
+  client pourrait sinon forger `X-Forwarded-For` et contourner la limitation.) Le proxy doit **remplacer**
+  l'en-tête, pas le compléter (nginx : `proxy_set_header X-Forwarded-For $remote_addr;` et
+  `proxy_set_header X-Forwarded-Proto $scheme;`). Sans `--proxy-headers`, toutes les connexions semblent venir
+  du proxy : 5 échecs de n'importe qui bloquent tout le monde pendant 10 minutes. Le journal `connexion`
+  enregistre la même adresse.

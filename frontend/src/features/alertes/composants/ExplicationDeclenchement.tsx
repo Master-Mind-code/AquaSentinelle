@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react'
 import type { SeuilsNiveau } from '@/features/commandement/api'
-import { formaterJourIso, formaterMesure } from '@/lib/format'
+import { accorder, formaterJourIso, formaterMesure } from '@/lib/format'
 import { libelleSource } from '@/lib/sources'
 import { cn } from '@/lib/utils'
 import type { Entrees } from '../api'
@@ -13,6 +13,13 @@ interface Props {
 }
 
 const nb = formaterMesure
+
+/** « des 4 points », « du seul point », « des points » (effectif inconnu). */
+function partDesPoints(n: number | null | undefined): string {
+  if (n === null || n === undefined) return 'des points'
+  if (n === 1) return 'du seul point'
+  return `des ${n} ${accorder(n, 'point', 'points')}`
+}
 
 /**
  * Pourquoi le calcul de risque a proposé cette alerte : lecture retenue, valeur et source, seuils, facteurs.
@@ -109,7 +116,7 @@ export function ExplicationDeclenchement({ entrees, valeurRepli = null }: Props)
           Caniveaux bouchés :{' '}
           {entrees.part_caniveaux_bouches === null || entrees.part_caniveaux_bouches === undefined
             ? 'aucun point à statut récent'
-            : `${Math.round(entrees.part_caniveaux_bouches * 100)} % des ${entrees.points_a_statut_frais ?? '?'} point(s) à statut récent (abaisse les seuils de pluie de 15 % au plus)`}
+            : `${Math.round(entrees.part_caniveaux_bouches * 100)} % ${partDesPoints(entrees.points_a_statut_frais)} à statut récent (abaisse les seuils de pluie de 15 % au plus)`}
         </li>
         {entrees.seuils_transposes && <li>Seuils transposés depuis une zone de référence (pas encore calibrés localement).</li>}
         {capteur && (

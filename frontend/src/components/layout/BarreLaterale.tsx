@@ -37,7 +37,7 @@ function Section({ titre, entrees, onNavigate }: { titre: string; entrees: Entre
   const id = `nav-${titre.toLowerCase().replace(/\W+/g, '-')}`
   return (
     <div className="space-y-1">
-      <h2 id={id} className="px-3 pb-1 text-label font-bold tracking-wide text-muted-foreground uppercase">
+      <h2 id={id} className="px-3 pb-1 text-label font-bold text-muted-foreground">
         {titre}
       </h2>
       <ul aria-labelledby={id} className="space-y-0.5">
@@ -57,7 +57,7 @@ export function BarreLaterale({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="rounded-lg border bg-primary-soft px-3 py-2.5">
-        <p className="text-label font-bold tracking-wide text-primary-soft-foreground uppercase">Tutelle institutionnelle</p>
+        <p className="text-label font-bold text-primary-soft-foreground">Tutelle institutionnelle</p>
         <p className="mt-0.5 text-xs text-primary-soft-foreground/90">ONPC · SODEXAM · District d'Abidjan</p>
       </div>
 
@@ -67,7 +67,7 @@ export function BarreLaterale({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="rounded-lg border border-niveau-rouge/30 bg-niveau-rouge-fond px-3 py-2.5 text-niveau-rouge-encre">
-        <p className="flex items-center gap-1.5 text-label font-bold tracking-wide uppercase">
+        <p className="flex items-center gap-1.5 text-label font-bold">
           <Phone aria-hidden className="size-3.5" />
           Lignes d'urgence
         </p>

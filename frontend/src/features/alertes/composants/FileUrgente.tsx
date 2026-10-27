@@ -22,7 +22,7 @@ export const FileUrgente = memo(function FileUrgente({ lignes, idActif, onExamin
   return (
     <section aria-labelledby="titre-file-urgente" className="rounded-xl border bg-card">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
-        <h2 id="titre-file-urgente" className="text-base font-semibold text-foreground">
+        <h2 id="titre-file-urgente" tabIndex={-1} className="text-base font-semibold text-foreground">
           À valider{' '}
           <span className="chiffres text-muted-foreground">({lignes.length})</span>
         </h2>
@@ -34,7 +34,7 @@ export const FileUrgente = memo(function FileUrgente({ lignes, idActif, onExamin
           Aucune alerte rouge n’attend de décision. Les nouvelles propositions du calcul de risque apparaîtront ici.
         </p>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y" data-retour-focus>
           {lignes.map((l) => (
             <li
               key={l.id}

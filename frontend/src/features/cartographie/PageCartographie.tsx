@@ -262,12 +262,20 @@ function EcranCarte({ carte, erreurRafraichissement }: { carte: Carte; erreurRaf
   const fermer = useCallback(() => {
     ecrireParams((n) => n.delete('objet'))
     const retour = declencheur.current
-    if (retour?.isConnected) retour.focus({ preventScroll: true })
+    declencheur.current = null
+    // Repli quand l'élément d'origine a disparu (tiroir refermé, lien direct) : la carte elle-même.
+    const cible =
+      retour?.isConnected && retour.offsetParent !== null
+        ? retour
+        : document.querySelector<HTMLElement>('.leaflet-container') ?? document.getElementById('apres-carte')
+    cible?.focus({ preventScroll: true })
   }, [ecrireParams])
   const basculerCouche = useCallback((cle: CleCouche) => setCouches((c) => ({ ...c, [cle]: !c[cle] })), [])
   const basculerEtat = useCallback((e: EtatPoint) => setEtatsPoint((c) => ({ ...c, [e]: !c[e] })), [])
   const choisirCommune = useCallback(
     (id: string | null) => {
+      // La commune ouvre aussi son détail : « Fermer le détail » rendra le focus au bouton de la commune.
+      if (id && document.activeElement instanceof HTMLElement) declencheur.current = document.activeElement
       ecrireParams((n) => {
         if (id) {
           n.set('zone', id)

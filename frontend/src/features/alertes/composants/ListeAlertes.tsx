@@ -1,6 +1,7 @@
-import { memo } from 'react'
+import { memo, useRef, useState } from 'react'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
-import { formaterDateHeure } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import { formaterDateHeure, formaterNombre } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { STATUTS_OUVERTS, type LigneAlerte } from '../modele'
 import { BadgeStatut } from './BadgeStatut'
@@ -12,16 +13,54 @@ interface Props {
   onChoisir: (id: number) => void
 }
 
-/** Liste maître : une ligne par alerte, la sélection pilote le panneau de détail. */
+/** Lignes affichées par tranche : la liste reste courte (jusqu'à 100 alertes traitées + les ouvertes). */
+const PAS = 20
+
+/**
+ * Liste maître : une ligne par alerte, la sélection pilote le panneau de détail.
+ * Affichage par tranches de 20 (« Afficher plus ») ; l'alerte choisie reste toujours affichée.
+ * Le parent remonte la liste (clé) quand les filtres changent : on repart de la première tranche.
+ */
 export const ListeAlertes = memo(function ListeAlertes({ lignes, idActif, onChoisir }: Props) {
+  const [limite, setLimite] = useState(PAS)
+  const refListe = useRef<HTMLUListElement>(null)
+  const rangActif = idActif === null ? -1 : lignes.findIndex((l) => l.id === idActif)
+  const n = Math.min(lignes.length, Math.max(limite, rangActif + 1))
+  const reste = lignes.length - n
+
+  const afficherPlus = () => {
+    const premiere = n
+    setLimite(n + PAS)
+    // Le focus va à la première ligne ajoutée : la lecture continue là où elle s'arrêtait.
+    requestAnimationFrame(() => refListe.current?.children[premiere]?.querySelector<HTMLElement>('button')?.focus())
+  }
+
   return (
-    <ul className="divide-y" aria-label="Alertes">
-      {lignes.map((l) => (
-        <li key={l.id}>
-          <Ligne ligne={l} active={l.id === idActif} onChoisir={onChoisir} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul ref={refListe} className="divide-y" aria-label="Alertes" data-retour-focus>
+        {lignes.slice(0, n).map((l) => (
+          <li key={l.id}>
+            <Ligne ligne={l} active={l.id === idActif} onChoisir={onChoisir} />
+          </li>
+        ))}
+      </ul>
+      {lignes.length > PAS && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
+          <p className="chiffres text-xs text-muted-foreground">
+            {formaterNombre(n)} sur {formaterNombre(lignes.length)} affichées
+          </p>
+          {reste > 0 ? (
+            <Button variant="outline" size="sm" onClick={afficherPlus}>
+              Afficher {formaterNombre(Math.min(PAS, reste))} de plus
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setLimite(PAS)}>
+              Réduire la liste
+            </Button>
+          )}
+        </div>
+      )}
+    </>
   )
 })
 

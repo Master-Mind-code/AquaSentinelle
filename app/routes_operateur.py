@@ -8,12 +8,14 @@ from datetime import date
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import text
+from sqlalchemy.exc import NoResultFound
 from starlette.concurrency import run_in_threadpool
 
 from app.cycle import cycle_complet, traiter_zone
 from app.db import journaliser, transaction
-from app.securite import hacher_mot_de_passe, verifier_mot_de_passe
+from app.securite import hacher_mot_de_passe, verifier_ou_simuler
 from app.services import alertes, console, ia, pluie, pluviometre, points
+from app.services.decision import DecisionDejaPrise
 from app.settings import reglages
 from app.web import admin, noter_echec, noter_reussite, operateur, rendu, trop_d_echecs, verifier_csrf
 from src.accord import interpretation, kappa_cohen, matrice_confusion
@@ -38,7 +40,8 @@ def connexion(request: Request, csrf: str = Form(""), identifiant: str = Form(..
         raise HTTPException(429, "Trop de tentatives. Réessayez dans 10 minutes.")
     with transaction() as cx:
         o = cx.execute(text("SELECT * FROM operateur WHERE identifiant = :i AND actif"), {"i": identifiant}).first()
-        if o is None or not verifier_mot_de_passe(mot_de_passe, o.mot_de_passe_hash):
+        # hachage factice si l'identifiant n'existe pas : même temps de réponse (pas d'énumération)
+        if not verifier_ou_simuler(mot_de_passe, o.mot_de_passe_hash if o else None):
             noter_echec(ip)
             journaliser(cx, "connexion", f"échec pour « {identifiant[:40]} » depuis {ip}")
             return rendu(request, "connexion.html", suite=suite, erreur="Identifiant ou mot de passe incorrect.")
@@ -101,8 +104,13 @@ def decider_signalement(request: Request, obs_id: int, csrf: str = Form(""), dec
                         classe: str = Form(""), op=Depends(operateur)):
     verifier_csrf(request, csrf)
     with transaction() as cx:
-        points.decider_observation(cx, obs_id, decision, op["identifiant"],
-                                   classe if classe in ("propre", "partiel", "bouche") else None)
+        try:
+            points.decider_observation(cx, obs_id, decision, op["identifiant"],
+                                       classe if classe in ("propre", "partiel", "bouche") else None)
+        except DecisionDejaPrise as e:  # déjà traitée par un autre opérateur ou automatiquement
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     return RedirectResponse("/operateur/signalements", status_code=303)
 
 
@@ -111,7 +119,12 @@ def decider_releve(request: Request, releve_id: int, csrf: str = Form(""), decis
                    op=Depends(operateur)):
     verifier_csrf(request, csrf)
     with transaction() as cx:
-        pluviometre.decider_releve_operateur(cx, releve_id, decision, op["identifiant"])
+        try:
+            pluviometre.decider_releve_operateur(cx, releve_id, decision, op["identifiant"])
+        except DecisionDejaPrise as e:
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     return RedirectResponse("/operateur/signalements", status_code=303)
 
 
@@ -128,16 +141,18 @@ def page_alertes(request: Request, op=Depends(operateur)):
 def decider_alerte(request: Request, alerte_id: int, csrf: str = Form(""), decision: str = Form(...),
                    op=Depends(operateur)):
     verifier_csrf(request, csrf)
-    with transaction() as cx:
-        try:
-            if decision == "valider":
-                alertes.valider(cx, alerte_id, op["identifiant"])
-            elif decision == "rejeter":
+    if decision not in ("valider", "rejeter"):
+        raise HTTPException(400, "décision inconnue")
+    try:
+        if decision == "valider":  # statut durable avant la diffusion (M4)
+            alertes.valider_et_diffuser(alerte_id, op["identifiant"])
+        else:
+            with transaction() as cx:
                 alertes.rejeter(cx, alerte_id, op["identifiant"])
-            else:
-                raise HTTPException(400, "décision inconnue")
-        except ValueError as e:
-            raise HTTPException(409, str(e))
+    except NoResultFound:
+        raise HTTPException(404, "Alerte inconnue.")
+    except ValueError as e:
+        raise HTTPException(409, str(e))
     return RedirectResponse("/operateur/alertes", status_code=303)
 
 

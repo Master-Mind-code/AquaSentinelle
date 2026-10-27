@@ -8,7 +8,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.db import journaliser
-from app.securite import dechiffrer
+from app.db import transaction
+from app.securite import dechiffrer, resume_erreur
 from app.settings import reglages
 from src import anti_abus
 from src.alertes import decider
@@ -72,15 +73,36 @@ def traiter_score(cx: Connection, sc: dict) -> dict:
     return {"action": "rien", "raison": d.raison}
 
 
-def valider(cx: Connection, alerte_id: int, operateur: str) -> dict:
+def marquer_validee(cx: Connection, alerte_id: int, operateur: str) -> None:
+    """Validation humaine d'une rouge (DEC-10) : passe l'alerte à « envoyee » sous verrou de ligne.
+    NoResultFound si inconnue, ValueError si déjà traitée (un seul des opérateurs concurrents réussit)."""
     a = cx.execute(text("SELECT id, zone_id, niveau, statut FROM alerte WHERE id = :i FOR UPDATE"), {"i": alerte_id}).one()
     if a.statut not in ("en_attente", "escaladee"):
         raise ValueError(f"alerte {alerte_id} déjà traitée ({a.statut})")
     cx.execute(text("UPDATE alerte SET validee_par = :o, validee_le = now(), statut = 'envoyee' WHERE id = :i"),
                {"o": operateur, "i": alerte_id})
     _fixer_etat(cx, a.zone_id, a.niveau)
-    bilan = diffuser(cx, alerte_id)
-    journaliser(cx, "alerte", f"alerte {alerte_id} validée par {operateur} ({bilan})")
+    journaliser(cx, "alerte", f"alerte {alerte_id} validée par {operateur}, diffusion en cours")
+
+
+def valider_et_diffuser(alerte_id: int, operateur: str) -> dict:
+    """Valide puis diffuse, en DEUX transactions (M4) :
+    1. statut « envoyee » validé (commit) AVANT tout SMS : quoi qu'il arrive ensuite, une nouvelle validation
+       est refusée (409), donc aucun renvoi ;
+    2. diffusion (envois + journal des envois) dans sa propre transaction. Si elle échoue en cours de route,
+       l'alerte reste « envoyee » avec envoyee_le vide : l'incident est journalisé (type « erreur ») et
+       l'exception remonte ; un renvoi éventuel est une décision manuelle, jamais automatique."""
+    with transaction() as cx:
+        marquer_validee(cx, alerte_id, operateur)
+    try:
+        with transaction() as cx:
+            bilan = diffuser(cx, alerte_id)
+            journaliser(cx, "alerte", f"alerte {alerte_id} diffusée après validation par {operateur} ({bilan})")
+    except Exception as e:
+        with transaction() as cx:
+            journaliser(cx, "erreur", f"alerte {alerte_id} validée par {operateur} mais diffusion interrompue : "
+                                      f"{resume_erreur(e)}")
+        raise
     return bilan
 
 
@@ -118,7 +140,7 @@ def notifier_operateurs(cx: Connection, texte: str, admins_seulement: bool = Fal
             try:
                 canal("telegram").envoyer(o.telegram_chat, texte)
             except Exception as e:
-                journaliser(cx, "erreur", f"notification {o.identifiant} : {e}")
+                journaliser(cx, "erreur", f"notification {o.identifiant} : {resume_erreur(e)}")
 
 
 def _verdict_anti_abus(cx: Connection, abonne_id: int, texte: str, niveau: str) -> str:
@@ -148,7 +170,7 @@ def diffuser(cx: Connection, alerte_id: int) -> dict:
                 canaux[nom_canal] = canal(nom_canal)
             return ("ok", "") if canaux[nom_canal].envoyer(dest, a.texte) else ("echec", "refus du fournisseur")
         except Exception as e:
-            return "echec", str(e)[:300]
+            return "echec", resume_erreur(e)   # jamais le jeton Telegram ni une clé SMS en base
 
     for ab in abonnes:
         statut = _verdict_anti_abus(cx, ab.id, a.texte, a.niveau)

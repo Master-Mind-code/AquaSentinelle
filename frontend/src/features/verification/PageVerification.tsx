@@ -1,10 +1,11 @@
-import { CircleCheck } from 'lucide-react'
+import { CircleCheck, SearchX } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSearchParams } from 'react-router'
 import { EtatVide } from '@/components/partages/EtatVide'
 import { EtatsRequete } from '@/components/partages/EtatsRequete'
 import { PageHeader } from '@/components/partages/PageHeader'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AideRaccourcis } from './AideRaccourcis'
@@ -42,6 +43,11 @@ const SELECTION_INITIALE: Record<Onglet, Selection> = {
 }
 
 const compte = (f: FileVerification, o: Onglet) => f[o].length
+
+/** Délai minimal entre deux décisions : une double frappe ne traite pas deux éléments d'un coup. */
+const DELAI_ENTRE_DECISIONS_MS = 300
+/** Touches de navigation : la répétition du clavier (touche maintenue) y reste permise. */
+const TOUCHES_REPETABLES = ['j', 'k', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'] as const
 
 function constat(f: FileVerification): string {
   const total = f.observations.length + f.signalements.length + f.releves.length
@@ -98,13 +104,29 @@ export default function PageVerification() {
   // Tant que l'opérateur n'a pas choisi, on ouvre le premier onglet qui a du travail.
   const onglet: Onglet = ongletChoisi ?? (f ? (ONGLETS.find((o) => compte(f, o) > 0) ?? 'observations') : 'observations')
   const liste = useMemo(() => (f ? lignes(f, onglet) : []), [f, onglet])
-  const idLien =
-    onglet !== ongletLien || selections[onglet] !== SELECTION_INITIALE[onglet]
-      ? null
-      : onglet === 'signalements'
-        ? lienSignalement
-        : (f?.observations.find((o) => o.point_id === lienPoint)?.id ?? null)
-  const index = resoudreSelection(liste, idLien === null ? selections[onglet] : { id: idLien, index: 0 })
+  const lienActif = onglet === ongletLien && selections[onglet] === SELECTION_INITIALE[onglet]
+  const idLien = !lienActif
+    ? null
+    : onglet === 'signalements'
+      ? lienSignalement
+      : (f?.observations.find((o) => o.point_id === lienPoint)?.id ?? null)
+  // Lien vers un élément déjà traité ou inconnu : on le dit, au lieu d'ouvrir silencieusement un autre élément.
+  const lienIntrouvable = lienActif && f !== undefined && (idLien === null || !liste.some((e) => e.id === idLien))
+  const libelleLien = onglet === 'signalements' ? `Signalement n° ${lienSignalement}` : `Photo du point ${lienPoint ?? ''}`
+  const oublierLien = () =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.delete('point')
+        n.delete('signalement')
+        n.set('onglet', onglet)
+        return n
+      },
+      { replace: true },
+    )
+  const index = lienIntrouvable
+    ? -1
+    : resoudreSelection(liste, idLien === null ? selections[onglet] : { id: idLien, index: 0 })
   const courant = index >= 0 ? liste[index] : null
   const cleCourante = courant ? `${onglet}-${courant.id}` : null
 
@@ -121,8 +143,20 @@ export default function PageVerification() {
   const suivant = () => choisir(Math.min(index + 1, liste.length - 1))
   const precedent = () => choisir(Math.max(index - 1, 0))
 
+  // Verrou de décision : pas de nouvelle décision tant que la précédente n'a pas reçu la réponse du serveur,
+  // ni moins de 300 ms après elle (double frappe). Le rythme normal (une décision, un regard, la suivante) est intact.
+  const verrou = useRef({ enVol: false, depuis: 0 })
   const decider = (choix: 'valide' | 'rejete' | 'resolu') => {
     if (!courant) return
+    const maintenant = Date.now()
+    if (verrou.current.enVol) {
+      toast.info('Décision précédente en cours d’enregistrement…', {
+        id: 'decision-en-vol',
+        description: 'Réessayez dans un instant.',
+      })
+      return
+    }
+    if (maintenant - verrou.current.depuis < DELAI_ENTRE_DECISIONS_MS) return
     let d: Decision
     if (onglet === 'observations') {
       if (choix === 'resolu') return
@@ -136,7 +170,15 @@ export default function PageVerification() {
     // L'élément quitte la file (mise à jour optimiste) : on reste au même rang, donc sur le suivant.
     setSelections((s) => ({ ...s, [onglet]: { id: liste[index + 1]?.id ?? null, index } }))
     setPhotoOuverte(null)
-    decision.mutate({ ...d, libelle: courant.titre })
+    verrou.current = { enVol: true, depuis: maintenant }
+    decision.mutate(
+      { ...d, libelle: courant.titre },
+      {
+        onSettled: () => {
+          verrou.current.enVol = false
+        },
+      },
+    )
   }
 
   /** U : annule la dernière décision encore annulable (celle de la session, sinon la plus récente de la liste). */
@@ -182,6 +224,7 @@ export default function PageVerification() {
       '?': () => setAide(true),
     },
     Boolean(f),
+    TOUCHES_REPETABLES,
   )
 
   const navigation = {
@@ -226,11 +269,30 @@ export default function PageVerification() {
               </div>
 
               {ONGLETS.map((o) => (
-                <TabsContent key={o} value={o}>
+                <TabsContent key={o} value={o} className="space-y-4">
+                  {o === onglet && lienIntrouvable && (
+                    <div
+                      role="status"
+                      className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-surface-2 px-4 py-3 text-sm"
+                    >
+                      <p className="flex min-w-0 items-start gap-2">
+                        <SearchX aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                        <span>
+                          <span className="font-semibold">{libelleLien} : élément déjà traité ou introuvable.</span>{' '}
+                          <span className="text-muted-foreground">
+                            Il n’est plus dans la file de vérification. Choisissez un autre élément dans la liste.
+                          </span>
+                        </span>
+                      </p>
+                      <Button variant="ghost" size="sm" onClick={oublierLien}>
+                        Fermer le message
+                      </Button>
+                    </div>
+                  )}
                   {o !== onglet ? null : liste.length === 0 ? (
                     <EtatVide icone={CircleCheck} titre={VIDE[o].titre} description={VIDE[o].description} />
                   ) : (
-                    <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
                       <FileTravail
                         libelle={`File : ${LIBELLE_ONGLET[o]}`}
                         lignes={liste}
@@ -256,7 +318,11 @@ export default function PageVerification() {
                           <RevueSignalement {...navigation} signalement={signalement} onDecider={decider} />
                         ) : releve ? (
                           <RevueReleve {...navigation} releve={releve} onDecider={decider} />
-                        ) : null}
+                        ) : (
+                          <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                            Aucun élément ouvert. Choisissez-en un dans la file (ou touche J).
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -264,7 +330,7 @@ export default function PageVerification() {
               ))}
             </Tabs>
 
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <DecisionsRecentes
                 decisions={donnees.decisions_recentes}
                 onAnnuler={(d) => annuler({ type: d.type, id: d.id, libelle: d.libelle })}

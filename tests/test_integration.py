@@ -8,17 +8,12 @@ import pytest
 from sqlalchemy import text
 
 
-def _base_disponible() -> bool:
-    try:
-        from app.db import transaction
-        with transaction() as cx:
-            cx.execute(text("SELECT 1"))
-        return True
-    except Exception:
-        return False
+from tests.conftest import base_injoignable
+
+RAISON = base_injoignable()
 
 
-pytestmark = pytest.mark.skipif(not _base_disponible(), reason="base PostGIS injoignable")
+pytestmark = pytest.mark.skipif(RAISON is not None, reason=f"base PostGIS injoignable : {RAISON}")
 
 
 @pytest.fixture(scope="module", autouse=True)

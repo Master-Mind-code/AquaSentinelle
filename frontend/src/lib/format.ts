@@ -33,6 +33,9 @@ export const formaterDateHeure = (d: Date | string | number) => dateHeure.format
 export const formaterJourCourt = (ms: number) => jourCourt.format(ms)
 export const formaterNombre = (n: number) => nombre.format(n)
 
+/** Accord en nombre, règle française : 0 et 1 au singulier, à partir de 2 au pluriel. */
+export const accorder = (n: number, un: string, plusieurs: string) => (Math.abs(n) >= 2 ? plusieurs : un)
+
 /** « il y a 8 minutes », « dans 2 heures ». */
 export function formaterDepuis(d: Date | string, maintenant = new Date()): string {
   const date = typeof d === 'string' ? new Date(d) : d

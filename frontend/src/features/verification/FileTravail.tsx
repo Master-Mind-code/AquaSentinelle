@@ -17,18 +17,29 @@ export interface FileTravailProps {
  */
 export function FileTravail({ libelle, lignes, indexCourant, onChoisir }: FileTravailProps) {
   const refCourante = useRef<HTMLButtonElement>(null)
+  const refListe = useRef<HTMLUListElement>(null)
 
-  // Garder la ligne ouverte visible dans la liste défilante (navigation J / K).
+  // Garder la ligne ouverte visible dans la liste défilante (navigation J / K). On ne fait défiler que la liste :
+  // ni la page, ni le focus ne bougent (le lien d'évitement et l'ordre de tabulation restent intacts).
   useEffect(() => {
-    refCourante.current?.scrollIntoView({ block: 'nearest' })
+    const liste = refListe.current
+    const ligne = refCourante.current
+    if (!liste || !ligne) return
+    const l = ligne.getBoundingClientRect()
+    const c = liste.getBoundingClientRect()
+    if (l.top < c.top) liste.scrollTop -= c.top - l.top
+    else if (l.bottom > c.bottom) liste.scrollTop += l.bottom - c.bottom
   }, [indexCourant])
 
   return (
-    <nav aria-label={libelle} className="rounded-xl border bg-card">
+    <nav aria-label={libelle} className="min-w-0 rounded-xl border bg-card">
       <p className="border-b px-3 py-2 text-xs text-muted-foreground">
         <span className="chiffres font-semibold text-foreground">{lignes.length}</span> à traiter · plus ancien en premier
       </p>
-      <ul className="max-h-80 overflow-y-auto p-1 lg:max-h-[calc(100dvh-16rem)]">
+      <ul
+        ref={refListe}
+        className="max-h-80 overflow-y-auto overscroll-contain rounded-b-xl p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:max-h-[calc(100dvh-16rem)]"
+      >
         {lignes.map((l, i) => {
           const courant = i === indexCourant
           return (
@@ -47,11 +58,11 @@ export function FileTravail({ libelle, lignes, indexCourant, onChoisir }: FileTr
                 {courant && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />}
                 <Vignette ligne={l} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
+                  <span className="flex min-w-0 items-baseline justify-between gap-2">
                     <span className="truncate text-sm font-semibold">{l.titre}</span>
                     <span className="chiffres shrink-0 text-xs text-muted-foreground">{formaterDepuis(l.recu_le)}</span>
                   </span>
-                  <span className="mt-0.5 flex items-center justify-between gap-2">
+                  <span className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
                     <span className="truncate text-xs text-muted-foreground">{l.detail}</span>
                     {l.marque && (
                       <span

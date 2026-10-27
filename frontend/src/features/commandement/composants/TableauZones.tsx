@@ -60,7 +60,9 @@ export function TableauZones({ zones, zonesEnAttente, onOuvrir }: TableauZonesPr
     <Card className="gap-3">
       <CardHeader>
         <CardTitle className="text-base font-semibold">
-          <h2>Zones suivies</h2>
+          <h2 id="titre-zones-suivies" tabIndex={-1}>
+            Zones suivies
+          </h2>
         </CardTitle>
         <CardDescription>
           Niveau annoncé, à défaut calculé. Cliquez sur une zone pour son historique.
@@ -151,6 +153,7 @@ export function TableauZones({ zones, zonesEnAttente, onOuvrir }: TableauZonesPr
                         <td className="py-2 pr-2 pl-4">
                           <button
                             type="button"
+                            data-zone-id={z.id}
                             onClick={() => onOuvrir(z)}
                             className="rounded-sm text-left font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
                           >
@@ -201,6 +204,7 @@ export function TableauZones({ zones, zonesEnAttente, onOuvrir }: TableauZonesPr
                   <li key={z.id}>
                     <button
                       type="button"
+                      data-zone-id={z.id}
                       onClick={() => onOuvrir(z)}
                       className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-surface-2/60"
                     >

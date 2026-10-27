@@ -29,7 +29,7 @@ export function BandeauVigilance() {
   if (isError) message = 'Niveau de vigilance indisponible : la liaison avec le serveur est interrompue.'
   else if (data && data.zones_concernees.length > 0) {
     const zones = data.zones_concernees
-    const liste = zones.length > 4 ? `${zones.slice(0, 4).join(', ')} et ${zones.length - 4} autre(s)` : zones.join(', ')
+    const liste = zones.length > 4 ? `${zones.slice(0, 4).join(', ')} et ${zones.length - 4} ${zones.length - 4 > 1 ? 'autres' : 'autre'}` : zones.join(', ')
     message = `${SENS_NIVEAU[niveau]}. Zone${zones.length > 1 ? 's' : ''} : ${liste}.`
   } else if (data && niveau === 'vert') message = 'Aucune zone en vigilance orange ou rouge.'
   else if (data) message = 'Aucun niveau calculé pour le moment.'

@@ -7,6 +7,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useRef } from 'react'
 import { toast } from 'sonner'
 import { NiveauBadge } from '@/components/partages/NiveauBadge'
 import { Button } from '@/components/ui/button'
@@ -26,6 +27,8 @@ export interface DemandeDecision {
 interface Props {
   demande: DemandeDecision | null
   onFermer: () => void
+  /** Fermeture terminée : rendre le focus (`decidee` : l'alerte a quitté la file, viser sa voisine). */
+  onRestituerFocus?: (decidee: boolean) => void
 }
 
 /**
@@ -35,12 +38,20 @@ interface Props {
  * - 409 : un autre opérateur a déjà décidé ; 404 : alerte inconnue ; délai dépassé : état incertain.
  * Le focus initial est sur « Annuler » (comportement par défaut d'AlertDialog) : pas de diffusion par réflexe.
  */
-export function DialogueDecision({ demande, onFermer }: Props) {
+export function DialogueDecision({ demande, onFermer, onRestituerFocus }: Props) {
   const mutation = useDecisionAlerte()
   const enCours = mutation.isPending
+  // Issue de la dernière ouverture : sert à choisir où rendre le focus à la fermeture.
+  const decidee = useRef(false)
 
   const fermer = () => {
     if (enCours) return
+    decidee.current = false
+    mutation.reset()
+    onFermer()
+  }
+  const fermerApresDecision = () => {
+    decidee.current = true
     mutation.reset()
     onFermer()
   }
@@ -53,20 +64,17 @@ export function DialogueDecision({ demande, onFermer }: Props) {
       {
         onSuccess: (r) => {
           annoncerResultat(r, ligne)
-          mutation.reset()
-          onFermer()
+          fermerApresDecision()
         },
         onError: (e) => {
           if (e instanceof ApiError && e.status === 409) {
             toast.info('Alerte déjà traitée par un autre opérateur', {
               description: `${ligne.zone} : ${e.message}. La liste a été rechargée.`,
             })
-            mutation.reset()
-            onFermer()
+            fermerApresDecision()
           } else if (e instanceof ApiError && e.status === 404) {
             toast.error('Alerte introuvable', { description: 'Elle a peut-être été supprimée. La liste a été rechargée.' })
-            mutation.reset()
-            onFermer()
+            fermerApresDecision()
           }
           // autres erreurs : affichées dans le dialogue, l'opérateur peut réessayer
         },
@@ -83,6 +91,12 @@ export function DialogueDecision({ demande, onFermer }: Props) {
     <AlertDialog open={demande !== null} onOpenChange={(ouvert) => !ouvert && fermer()}>
         <AlertDialogContent
           onEscapeKeyDown={(e) => enCours && e.preventDefault()}
+          onCloseAutoFocus={(e) => {
+            // Pas de déclencheur Radix (dialogue piloté) : sans cela, le focus retomberait sur <body>.
+            if (!onRestituerFocus) return
+            e.preventDefault()
+            onRestituerFocus(decidee.current)
+          }}
           aria-busy={enCours}
           overlayClassName="bg-black/40"
           className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 text-sm shadow-niveau-3 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg motion-reduce:animate-none"
@@ -266,8 +280,8 @@ function annoncerResultat(r: ResultatAlerte, ligne: LigneAlerte) {
   const bloques = bloque_doublon + bloque_plafond
   const parties = [`${formaterNombre(ok)} livré${ok > 1 ? 's' : ''}`]
   if (echec) parties.push(`${formaterNombre(echec)} échec${echec > 1 ? 's' : ''}`)
-  if (bloque_doublon) parties.push(`${formaterNombre(bloque_doublon)} bloqué(s) (doublon)`)
-  if (bloque_plafond) parties.push(`${formaterNombre(bloque_plafond)} bloqué(s) (plafond du jour)`)
+  if (bloque_doublon) parties.push(`${formaterNombre(bloque_doublon)} ${bloque_doublon > 1 ? 'bloqués' : 'bloqué'} (doublon)`)
+  if (bloque_plafond) parties.push(`${formaterNombre(bloque_plafond)} ${bloque_plafond > 1 ? 'bloqués' : 'bloqué'} (plafond du jour)`)
   const description = parties.join(' · ')
   if (ok + echec + bloques === 0) {
     toast.warning(`Alerte de ${ligne.zone} validée, aucun destinataire`, {

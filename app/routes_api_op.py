@@ -20,11 +20,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import NoResultFound
 
 from app.db import journaliser, transaction
-from app.securite import verifier_mot_de_passe
+from app.securite import verifier_ou_simuler
 from app.services import (aide, alertes, annulation, console, historique, ia, ia_vision, pluviometre, points,
                           signalements)
+from app.services.decision import DecisionDejaPrise
 from app.settings import reglages
-from app.web import compteurs_navigation, jeton_csrf, noter_echec, noter_reussite, trop_d_echecs, unite
+from app.web import compte_en_session, compteurs_navigation, jeton_csrf, noter_echec, noter_reussite, trop_d_echecs, unite
 
 router = APIRouter(prefix="/api/v1/op", tags=["console opérateur"])
 
@@ -37,8 +38,9 @@ TypeVerification = Literal["observation", "signalement", "releve"]
 # --- Session et CSRF -----------------------------------------------------------------------------
 
 def operateur_api(request: Request) -> dict:
-    """Comme web.operateur, mais 401 en JSON au lieu d'une redirection vers /connexion."""
-    op = request.session.get("op")
+    """Comme web.operateur (compte relu en base : désactivé -> 401 immédiat), mais 401 en JSON au lieu d'une
+    redirection vers /connexion."""
+    op = compte_en_session(request)
     if not op:
         raise HTTPException(401, "Session opérateur requise.")
     return op
@@ -576,7 +578,8 @@ class StatAbonnes(BaseModel):
 class ResultatAnnulation(BaseModel):
     type: TypeVerification
     id: int
-    statut: Literal["a_valider"]
+    statut: Literal["a_valider", "valide"] = Field(
+        description="Statut restauré : « a_valider », ou « valide » pour un signalement « résolu » après validation.")
     decision_annulee: str
 
 
@@ -673,7 +676,7 @@ def _demande(d) -> DemandeAide:
 @router.get("/session", response_model=EtatSession)
 def moi(request: Request):
     """État de la session et jeton CSRF. À appeler au chargement de la SPA (même sans être connecté)."""
-    op = request.session.get("op")
+    op = compte_en_session(request)
     return EtatSession(connecte=bool(op), operateur=op, csrf=jeton_csrf(request))
 
 
@@ -687,7 +690,8 @@ def connexion(request: Request, corps: Connexion):
     with transaction() as cx:
         o = cx.execute(text("SELECT * FROM operateur WHERE identifiant = :i AND actif"),
                        {"i": corps.identifiant}).first()
-        if o is None or not verifier_mot_de_passe(corps.mot_de_passe, o.mot_de_passe_hash):
+        # hachage factice si l'identifiant n'existe pas : même temps de réponse (pas d'énumération)
+        if not verifier_ou_simuler(corps.mot_de_passe, o.mot_de_passe_hash if o else None):
             noter_echec(ip)
             journaliser(cx, "connexion", f"échec pour « {corps.identifiant[:40]} » depuis {ip} (console)")
             ok = False
@@ -805,19 +809,22 @@ def detail_alerte(alerte_id: int, op=Depends(operateur_api)):
              responses={404: {"description": "Alerte inconnue"}, 409: {"description": "Alerte déjà traitée"}})
 def decider_alerte(alerte_id: int, corps: DecisionAlerte, op=Depends(operateur_ecriture)):
     """Valider (diffusion immédiate) ou rejeter une alerte rouge en attente. Seul un humain le peut (DEC-10)."""
-    with transaction() as cx:
-        diffusion = None
-        try:
-            if corps.decision == "valider":
-                diffusion = alertes.valider(cx, alerte_id, op["identifiant"])
-            else:
+    diffusion = None
+    try:
+        if corps.decision == "valider":
+            # statut « envoyee » validé AVANT la diffusion (M4) : un échec après envoi ne permet pas un renvoi
+            diffusion = alertes.valider_et_diffuser(alerte_id, op["identifiant"])
+        else:
+            with transaction() as cx:
                 alertes.rejeter(cx, alerte_id, op["identifiant"])
-        except NoResultFound:
-            raise HTTPException(404, "Alerte inconnue.")
-        except ValueError as e:
+    except NoResultFound:
+        raise HTTPException(404, "Alerte inconnue.")
+    except ValueError as e:
+        with transaction() as cx:
             if console.alerte(cx, alerte_id) is None:
                 raise HTTPException(404, "Alerte inconnue.")
-            raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e))
+    with transaction() as cx:
         return ResultatAlerte(alerte=_alerte(console.alerte(cx, alerte_id)), diffusion=diffusion)
 
 
@@ -918,7 +925,10 @@ def decider_observation(obs_id: int, corps: DecisionObservation, op=Depends(oper
     with transaction() as cx:
         if not cx.execute(text("SELECT 1 FROM observation WHERE id = :i"), {"i": obs_id}).first():
             raise HTTPException(404, "Observation inconnue.")
-        points.decider_observation(cx, obs_id, corps.decision, op["identifiant"], corps.classe)
+        try:
+            points.decider_observation(cx, obs_id, corps.decision, op["identifiant"], corps.classe)
+        except DecisionDejaPrise as e:
+            raise HTTPException(409, str(e))
     return Resultat(id=obs_id, statut=corps.decision)
 
 
@@ -927,7 +937,10 @@ def decider_signalement(sid: int, corps: DecisionSignalement, op=Depends(operate
     with transaction() as cx:
         if not cx.execute(text("SELECT 1 FROM signalement WHERE id = :i"), {"i": sid}).first():
             raise HTTPException(404, "Signalement inconnu.")
-        signalements.decider(cx, sid, corps.decision, op["identifiant"])
+        try:
+            signalements.decider(cx, sid, corps.decision, op["identifiant"])
+        except DecisionDejaPrise as e:
+            raise HTTPException(409, str(e))
         journaliser(cx, "signalement", f"signalement {sid} : {corps.decision} par {op['identifiant']}")
     return Resultat(id=sid, statut=corps.decision)
 
@@ -937,7 +950,10 @@ def decider_releve(releve_id: int, corps: DecisionReleve, op=Depends(operateur_e
     with transaction() as cx:
         if not cx.execute(text("SELECT 1 FROM releve_pluviometre WHERE id = :i"), {"i": releve_id}).first():
             raise HTTPException(404, "Relevé inconnu.")
-        pluviometre.decider_releve_operateur(cx, releve_id, corps.decision, op["identifiant"])
+        try:
+            pluviometre.decider_releve_operateur(cx, releve_id, corps.decision, op["identifiant"])
+        except DecisionDejaPrise as e:
+            raise HTTPException(409, str(e))
     return Resultat(id=releve_id, statut=corps.decision)
 
 
@@ -957,7 +973,8 @@ def _annuler(type_: str, id_: int, op: dict) -> ResultatAnnulation:
             raise HTTPException(404, str(e))
         except annulation.AnnulationRefusee as e:
             raise HTTPException(e.code, str(e))
-    return ResultatAnnulation(type=type_, id=id_, statut="a_valider", decision_annulee=avant)
+    avant, restaure = avant if isinstance(avant, tuple) else (avant, "a_valider")
+    return ResultatAnnulation(type=type_, id=id_, statut=restaure, decision_annulee=avant)
 
 
 @router.post("/observations/{obs_id}/annulation", response_model=ResultatAnnulation, responses=_ANNULATION_REPONSES)

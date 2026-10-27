@@ -17,10 +17,12 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import routes_api_op, routes_citoyen, routes_operateur, routes_public, routes_terrain
 from app.cycle import cycle_complet
 from app.initialisation import initialiser
+from app.securite import installer_filtre_secrets
 from app.settings import ROOT, reglages
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
 log = logging.getLogger("aquasentinelle")
+installer_filtre_secrets()  # jeton Telegram, clés SMS : jamais en clair dans les journaux (I4)
 
 
 async def _planificateur() -> None:
@@ -51,6 +53,7 @@ async def _analyse_photos() -> None:
 @asynccontextmanager
 async def cycle_de_vie(app: FastAPI):
     await run_in_threadpool(initialiser)
+    installer_filtre_secrets()  # gestionnaires d'uvicorn, créés après l'import du module
     taches = []
     if reglages().planificateur_actif:
         taches.append(asyncio.create_task(_planificateur()))

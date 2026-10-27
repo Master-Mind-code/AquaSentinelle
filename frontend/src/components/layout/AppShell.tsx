@@ -38,7 +38,7 @@ export function AppShell() {
       </a>
 
       <header className="verre sticky top-0 z-40 h-(--hauteur-entete) border-b shadow-niveau-1">
-        <div className="flex h-full items-center gap-3 px-3 sm:px-4 lg:px-6">
+        <div className="flex h-full items-center gap-2 px-4 lg:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -88,7 +88,7 @@ export function AppShell() {
       </Sheet>
 
       <div className="lg:pl-(--largeur-laterale)">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3 py-4 sm:px-4 lg:px-6 lg:py-6">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-4 lg:px-6 lg:py-6">
           <BandeauVigilance />
           <main id="contenu" tabIndex={-1} className="flex flex-col gap-6 outline-none">
             <Suspense fallback={<ChargementPlein />}>

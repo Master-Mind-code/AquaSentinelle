@@ -20,11 +20,15 @@ function doitIgnorer(e: KeyboardEvent): boolean {
 /**
  * Raccourcis clavier de l'écran. Un seul écouteur, enregistré une fois ; les actions sont lues dans une ref
  * (toujours les plus récentes, sans réabonnement à chaque rendu).
+ * Une touche maintenue (répétition automatique du clavier) est ignorée, sauf pour les touches listées dans
+ * `repetables` (navigation) : maintenir V ou R ne doit jamais décider en rafale.
  */
-export function useRaccourcis(raccourcis: Raccourcis, actif = true) {
+export function useRaccourcis(raccourcis: Raccourcis, actif = true, repetables: readonly string[] = []) {
   const ref = useRef(raccourcis)
+  const refRepetables = useRef(repetables)
   useEffect(() => {
     ref.current = raccourcis
+    refRepetables.current = repetables
   })
 
   useEffect(() => {
@@ -35,6 +39,7 @@ export function useRaccourcis(raccourcis: Raccourcis, actif = true) {
       const action = ref.current[cle]
       if (!action) return
       e.preventDefault()
+      if (e.repeat && !refRepetables.current.includes(cle)) return
       action()
     }
     window.addEventListener('keydown', surTouche)

@@ -53,7 +53,7 @@ export function SitRep({ donnees, genereLe }: { donnees: TableauDeBord; genereLe
         Alertes en attente de validation : {t.compteurs.alertes}. Signalements à vérifier : {t.compteurs.signalements}. Demandes
         d'aide ouvertes : {t.compteurs.aide}. Crues prévues sous 7 jours : {t.crues_prevues}. Points de contrôle à jour :{' '}
         {t.points_suivis.a_jour} / {t.points_suivis.total}. Capteurs : {Math.max(t.capteurs.actifs - t.capteurs.muets, 0)} en service sur{' '}
-        {t.capteurs.total} ({t.capteurs.muets} muet(s), {t.capteurs.en_alerte} en alerte).
+        {t.capteurs.total} ({t.capteurs.muets} {t.capteurs.muets > 1 ? 'muets' : 'muet'}, {t.capteurs.en_alerte} en alerte).
       </p>
 
       {t.alertes_en_attente.length > 0 && (

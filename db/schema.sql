@@ -67,6 +67,9 @@ ALTER TABLE observation ADD COLUMN IF NOT EXISTS est_caniveau_ia boolean;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS personne_visible_ia boolean;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS ia_analyse_le timestamptz;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS ia_tentatives integer NOT NULL DEFAULT 0;
+-- Traçabilité d'une décision humaine, pour l'annuler exactement (DEC-26) : état d'avant la décision
+ALTER TABLE observation ADD COLUMN IF NOT EXISTS classe_avant_decision text;
+ALTER TABLE observation ADD COLUMN IF NOT EXISTS motif_avant_decision text;
 
 -- Étiquetage à deux personnes pour constituer le jeu de photos (S24)
 CREATE TABLE IF NOT EXISTS etiquette (
@@ -100,6 +103,9 @@ CREATE TABLE IF NOT EXISTS releve_pluviometre (
   valide_par  text
 );
 CREATE INDEX IF NOT EXISTS releve_zone_jour_idx ON releve_pluviometre (zone_id, jour);
+-- Moment de la décision et motif d'avant (annulation exacte, DEC-26)
+ALTER TABLE releve_pluviometre ADD COLUMN IF NOT EXISTS decide_le timestamptz;
+ALTER TABLE releve_pluviometre ADD COLUMN IF NOT EXISTS motif_avant_decision text;
 
 -- Crues de fleuves : une station virtuelle par zone fluviale (cellule GloFAS), seuils issus de 40 ans de débits
 CREATE TABLE IF NOT EXISTS riviere (
@@ -141,6 +147,12 @@ CREATE TABLE IF NOT EXISTS signalement (
   valide_par    text
 );
 CREATE INDEX IF NOT EXISTS signalement_position_idx ON signalement USING gist (position);
+-- Moment de la décision et état d'avant (« résolu » peut suivre « validé ») : annulation exacte (DEC-26)
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS decide_le timestamptz;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS statut_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS valide_par_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS motif_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS decide_le_avant_decision timestamptz;
 
 -- Lieux sûrs : sites de regroupement, écoles, mairies… saisis par les opérateurs
 CREATE TABLE IF NOT EXISTS lieu_sur (

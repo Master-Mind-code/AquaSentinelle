@@ -1,5 +1,5 @@
 import { BellRing, ChartLine, CloudRain, Waves } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EtatErreur } from '@/components/partages/EtatErreur'
 import { EtatVide } from '@/components/partages/EtatVide'
@@ -25,9 +25,35 @@ export interface PanneauZoneProps {
 
 /** Détail d'une zone dans un panneau latéral : situation, facteurs, historique des scores, débits et pluie. */
 export function PanneauZone({ zone, alerte, onFermer }: PanneauZoneProps) {
+  // Élément qui a ouvert le panneau (ligne du tableau, cercle de la carte…) et zone ouverte, pour le retour du focus.
+  const origine = useRef<HTMLElement | null>(null)
+  const zoneId = useRef<string | null>(null)
+
   return (
     <Sheet open={zone !== null} onOpenChange={(ouvert) => !ouvert && onFermer()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-xl">
+      <SheetContent
+        side="right"
+        className="w-full gap-0 overflow-y-auto sm:max-w-xl"
+        onOpenAutoFocus={() => {
+          const actif = document.activeElement
+          origine.current = actif instanceof HTMLElement && actif !== document.body ? actif : null
+          zoneId.current = zone?.id ?? null
+        }}
+        onCloseAutoFocus={(e) => {
+          // Panneau piloté par l'URL (?zone=) sans déclencheur Radix : on rend le focus nous-mêmes.
+          e.preventDefault()
+          const avant = origine.current
+          origine.current = null
+          const cible =
+            (avant?.isConnected ? avant : null) ??
+            // Ouvert par un lien direct ou depuis un élément disparu : la zone dans le tableau, sinon son titre.
+            [...document.querySelectorAll<HTMLElement>(`[data-zone-id="${CSS.escape(zoneId.current ?? '')}"]`)].find(
+              (el) => el.offsetParent !== null,
+            ) ??
+            document.getElementById('titre-zones-suivies')
+          cible?.focus()
+        }}
+      >
         {zone && <ContenuPanneau zone={zone} alerte={alerte} />}
       </SheetContent>
     </Sheet>
@@ -44,7 +70,7 @@ function ContenuPanneau({ zone, alerte }: { zone: Zone; alerte?: AlerteEnAttente
       <SheetHeader className="gap-2 border-b pr-12">
         <div className="flex flex-wrap items-center gap-2">
           <NiveauBadge niveau={niveau} variante="plein" />
-          {zone.type && <span className="text-xs font-semibold text-muted-foreground uppercase">Zone {zone.type}</span>}
+          {zone.type && <span className="text-xs font-semibold text-muted-foreground">Zone {zone.type}</span>}
         </div>
         <SheetTitle className="text-xl font-bold">{zone.nom}</SheetTitle>
         <SheetDescription>{zone.region ?? 'Région non renseignée'}</SheetDescription>
@@ -114,7 +140,7 @@ function ContenuPanneau({ zone, alerte }: { zone: Zone; alerte?: AlerteEnAttente
 function Info({ libelle, children, className }: { libelle: string; children: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <dt className="text-label font-semibold text-muted-foreground uppercase">{libelle}</dt>
+      <dt className="text-label font-semibold text-muted-foreground">{libelle}</dt>
       <dd className="mt-0.5 text-foreground">{children}</dd>
     </div>
   )
@@ -210,7 +236,9 @@ function Historique({ donnees }: { donnees: ScoresZone }) {
             />
             {scores.ecartes > 0 && (
               <p className="text-xs text-muted-foreground">
-                {scores.ecartes} score(s) calculé(s) dans une autre unité (autre source) ne sont pas tracés.
+                {scores.ecartes > 1
+                  ? `${scores.ecartes} scores calculés dans une autre unité (autre source) ne sont pas tracés.`
+                  : 'Un score calculé dans une autre unité (autre source) n’est pas tracé.'}
               </p>
             )}
           </>

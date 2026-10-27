@@ -1,16 +1,22 @@
-"""Annulation d'une décision de vérification (DEC-26) : remettre une observation, un signalement ou un relevé
-« à vérifier » juste après une décision prise par erreur.
+"""Annulation d'une décision de vérification (DEC-26) : revenir sur une décision prise par erreur
+sur une observation, un signalement ou un relevé.
 
 Règles (voir docs/06-CONCEPTION/API_CONSOLE.md) :
 - seul l'opérateur qui a décidé peut annuler, et seulement pendant ANNULATION_SECONDES ;
 - une décision automatique (recoupement, relais fiable, IA) ne s'annule pas ici ;
 - refus si la décision a déjà eu une conséquence irréversible : une observation ou un relevé VALIDÉ
   dont la zone a été recalculée depuis (le score, donc peut-être une alerte, en a tenu compte) ;
-- les compteurs de fiabilité du relais sont remis comme avant la décision.
+- l'état d'avant la décision est restauré EXACTEMENT : statut, classe (requalification annulée), motif d'origine,
+  et pour un signalement « résolu » après « validé », la validation antérieure (auteur, motif, moment) ;
+- les compteurs de fiabilité du relais sont remis comme avant la décision (seule une décision prise sur un
+  élément « à vérifier » les avait modifiés).
 
-Moment de la décision : observation.valide_le ; signalement et relevé n'ont pas de colonne d'horodatage de
-décision, on lit la ligne de journal écrite par la décision (« signalement 12 : valide par … »,
-« relevé 7 : valide par … »). Sans cette ligne, la décision n'est pas annulable.
+Moment de la décision : observation.valide_le, signalement.decide_le, releve_pluviometre.decide_le (colonnes
+renseignées par la décision ; une décision antérieure à leur création n'est pas annulable).
+
+Concurrence : la ligne est verrouillée (FOR UPDATE) ; pour une observation ou un relevé, le verrou de zone
+(decision.verrouiller_zone) est pris AVANT, comme le fait le calcul de score (cycle.traiter_zone) : aucun score
+ne peut être calculé entre le contrôle « aucun score depuis la décision » et la remise à l'état antérieur.
 """
 from __future__ import annotations
 
@@ -20,16 +26,9 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.db import journaliser
-from src.recoupement import fiabilite
+from app.services.decision import compter_pour_fiabilite, verrouiller_zone
 
 ANNULATION_SECONDES = 120  # délai pendant lequel une décision de vérification peut être annulée (DEC-26)
-
-# type -> (type de journal, préfixe du message de décision)
-JOURNAL_DECISION = {
-    "observation": ("observation", "observation {id} : "),
-    "signalement": ("signalement", "signalement {id} : "),
-    "releve": ("pluviometre", "relevé {id} : "),
-}
 
 
 class AnnulationRefusee(Exception):
@@ -38,12 +37,6 @@ class AnnulationRefusee(Exception):
     def __init__(self, message: str, code: int = 409):
         super().__init__(message)
         self.code = code
-
-
-def moment_journal(cx: Connection, type_: str, id_: int) -> datetime | None:
-    jtype, prefixe = JOURNAL_DECISION[type_]
-    return cx.execute(text("SELECT max(le) FROM journal WHERE type = :t AND message LIKE :m"),
-                      {"t": jtype, "m": prefixe.format(id=id_) + "%"}).scalar()
 
 
 def _controles(cx: Connection, statut: str, valide_par: str | None, decide_le: datetime | None,
@@ -70,62 +63,79 @@ def _score_depuis(cx: Connection, zone_id: str, depuis: datetime) -> None:
                                 f"(calculé le {s.calcule_le:%d/%m %H:%M:%S})")
 
 
-def _defaire_fiabilite(cx: Connection, relais_id: int | None, decision: str) -> None:
-    if relais_id is None or decision not in ("valide", "rejete"):
-        return
-    col = "nb_confirmees" if decision == "valide" else "nb_rejetees"
-    c = cx.execute(text(f"UPDATE relais SET {col} = greatest({col} - 1, 0) WHERE id = :r "
-                        "RETURNING nb_confirmees, nb_rejetees"), {"r": relais_id}).one()
-    cx.execute(text("UPDATE relais SET fiabilite = :f WHERE id = :r"),
-               {"f": fiabilite(c.nb_confirmees, c.nb_rejetees), "r": relais_id})
+def _zone(cx: Connection, sql: str, id_: int, inconnu: str) -> str:
+    z = cx.execute(text(sql), {"i": id_}).first()
+    if z is None:
+        raise LookupError(inconnu)
+    return z[0]
 
 
 def annuler_observation(cx: Connection, obs_id: int, operateur: str) -> str:
+    zone_id = _zone(cx, "SELECT p.zone_id FROM observation o JOIN point_controle p ON p.id = o.point_id "
+                        "WHERE o.id = :i", obs_id, "Observation inconnue.")
+    verrouiller_zone(cx, zone_id)
     o = cx.execute(text("""
-        SELECT o.id, o.relais_id, o.statut, o.valide_par, o.valide_le, p.zone_id
-        FROM observation o JOIN point_controle p ON p.id = o.point_id WHERE o.id = :i FOR UPDATE OF o
-    """), {"i": obs_id}).first()
-    if o is None:
-        raise LookupError("Observation inconnue.")
+        SELECT id, relais_id, statut, valide_par, valide_le FROM observation WHERE id = :i FOR UPDATE
+    """), {"i": obs_id}).one()
     _controles(cx, o.statut, o.valide_par, o.valide_le, operateur)
     if o.statut == "valide":  # une photo validée entre dans le statut du point, donc dans le score de la zone
-        _score_depuis(cx, o.zone_id, o.valide_le)
-    # la classe éventuellement requalifiée par l'opérateur est conservée : la classe antérieure n'est pas stockée
+        _score_depuis(cx, zone_id, o.valide_le)
+    # une décision d'opérateur ne part que d'une observation « à vérifier » : on y revient, avec la classe
+    # (requalification éventuelle annulée) et le motif d'origine (pourquoi elle avait été mise en vérification)
     cx.execute(text("""
-        UPDATE observation SET statut = 'a_valider', valide_par = NULL, valide_le = NULL, motif = :m WHERE id = :i
-    """), {"m": f"décision « {o.statut} » de {operateur} annulée", "i": obs_id})
-    _defaire_fiabilite(cx, o.relais_id, o.statut)
+        UPDATE observation SET statut = 'a_valider', valide_par = NULL, valide_le = NULL,
+               -- motif_avant_decision NULL : décision antérieure à ces colonnes, la classe n'est pas connue
+               classe = CASE WHEN motif_avant_decision IS NULL THEN classe ELSE classe_avant_decision END,
+               motif = COALESCE(motif_avant_decision, :m),
+               classe_avant_decision = NULL, motif_avant_decision = NULL
+        WHERE id = :i
+    """), {"i": obs_id, "m": f"décision « {o.statut} » de {operateur} annulée"})
+    compter_pour_fiabilite(cx, o.relais_id, o.statut, sens=-1)
     journaliser(cx, "observation", f"annulation : observation {obs_id} (décision « {o.statut} ») par {operateur}")
     return o.statut
 
 
-def annuler_signalement(cx: Connection, sid: int, operateur: str) -> str:
-    s = cx.execute(text("SELECT id, relais_id, statut, valide_par FROM signalement WHERE id = :i FOR UPDATE"),
-                   {"i": sid}).first()
+def annuler_signalement(cx: Connection, sid: int, operateur: str) -> tuple[str, str]:
+    """Renvoie (décision annulée, statut restauré). « résolu » décidé sur un signalement « validé » revient à
+    « validé » (la validation antérieure et son +1 de fiabilité restent) ; sinon retour à « à vérifier »."""
+    s = cx.execute(text("""
+        SELECT id, relais_id, statut, valide_par, decide_le, statut_avant_decision
+        FROM signalement WHERE id = :i FOR UPDATE
+    """), {"i": sid}).first()
     if s is None:
         raise LookupError("Signalement inconnu.")
-    _controles(cx, s.statut, s.valide_par, moment_journal(cx, "signalement", sid), operateur)
+    _controles(cx, s.statut, s.valide_par, s.decide_le, operateur)
+    if s.statut_avant_decision is None:
+        raise AnnulationRefusee("état d'avant la décision inconnu : non annulable")
     # un signalement ne nourrit ni score ni alerte : seul son affichage sur la carte publique change
-    cx.execute(text("UPDATE signalement SET statut = 'a_valider', valide_par = NULL, motif = :m WHERE id = :i"),
-               {"m": f"décision « {s.statut} » de {operateur} annulée", "i": sid})
-    _defaire_fiabilite(cx, s.relais_id, s.statut)
+    cx.execute(text("""
+        UPDATE signalement SET statut = statut_avant_decision, valide_par = valide_par_avant_decision,
+               motif = motif_avant_decision, decide_le = decide_le_avant_decision,
+               statut_avant_decision = NULL, valide_par_avant_decision = NULL, motif_avant_decision = NULL,
+               decide_le_avant_decision = NULL
+        WHERE id = :i
+    """), {"i": sid})
+    if s.statut_avant_decision == "a_valider":  # seule une décision sur un élément à vérifier a compté
+        compter_pour_fiabilite(cx, s.relais_id, s.statut, sens=-1)
     journaliser(cx, "signalement", f"annulation : signalement {sid} (décision « {s.statut} ») par {operateur}")
-    return s.statut
+    return s.statut, s.statut_avant_decision
 
 
 def annuler_releve(cx: Connection, releve_id: int, operateur: str) -> str:
     from app.services.pluviometre import _consolider
-    r = cx.execute(text("SELECT id, zone_id, jour, relais_id, statut, valide_par FROM releve_pluviometre "
-                        "WHERE id = :i FOR UPDATE"), {"i": releve_id}).first()
-    if r is None:
-        raise LookupError("Relevé inconnu.")
-    decide_le = moment_journal(cx, "releve", releve_id)
-    _controles(cx, r.statut, r.valide_par, decide_le, operateur)
+    zone_id = _zone(cx, "SELECT zone_id FROM releve_pluviometre WHERE id = :i", releve_id, "Relevé inconnu.")
+    verrouiller_zone(cx, zone_id)
+    r = cx.execute(text("SELECT id, zone_id, jour, relais_id, statut, valide_par, decide_le FROM releve_pluviometre "
+                        "WHERE id = :i FOR UPDATE"), {"i": releve_id}).one()
+    _controles(cx, r.statut, r.valide_par, r.decide_le, operateur)
     if r.statut == "valide":  # un relevé validé alimente mesure_pluie (« pluviometre »), donc le score
-        _score_depuis(cx, r.zone_id, decide_le)
-    cx.execute(text("UPDATE releve_pluviometre SET statut = 'a_valider', valide_par = NULL, motif = :m WHERE id = :i"),
-               {"m": f"décision « {r.statut} » de {operateur} annulée", "i": releve_id})
-    _defaire_fiabilite(cx, r.relais_id, r.statut)
+        _score_depuis(cx, r.zone_id, r.decide_le)
+    cx.execute(text("""
+        UPDATE releve_pluviometre SET statut = 'a_valider', valide_par = NULL, decide_le = NULL,
+               motif = COALESCE(motif_avant_decision, :m), motif_avant_decision = NULL
+        WHERE id = :i
+    """), {"i": releve_id, "m": f"décision « {r.statut} » de {operateur} annulée"})
+    compter_pour_fiabilite(cx, r.relais_id, r.statut, sens=-1)
     _consolider(cx, r.zone_id, r.jour)
     journaliser(cx, "pluviometre", f"annulation : relevé {releve_id} (décision « {r.statut} ») par {operateur}")
     return r.statut

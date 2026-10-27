@@ -30,7 +30,7 @@ export function Notifications() {
           {nombre > 0 && (
             <span
               aria-hidden
-              className="chiffres absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-niveau-rouge px-1 text-[0.625rem] leading-none font-bold text-white"
+              className="chiffres absolute top-1 right-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-niveau-rouge px-1 text-xs leading-none font-bold text-white"
             >
               {nombre > 99 ? '99+' : nombre}
             </span>

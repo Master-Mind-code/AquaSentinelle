@@ -3,11 +3,38 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * Tableau dans un conteneur défilant horizontalement. Quand le tableau déborde, le conteneur devient une région
+ * nommée et focalisable (`libelleDefilement`) : on peut le faire défiler au clavier (axe scrollable-region-focusable).
+ */
+function Table({
+  className,
+  libelleDefilement,
+  ...props
+}: React.ComponentProps<"table"> & { libelleDefilement?: string }) {
+  const refConteneur = React.useRef<HTMLDivElement>(null)
+  const [deborde, setDeborde] = React.useState(false)
+
+  React.useEffect(() => {
+    const conteneur = refConteneur.current
+    if (!conteneur) return
+    const mesurer = () => setDeborde(conteneur.scrollWidth > conteneur.clientWidth + 1)
+    mesurer()
+    const observateur = new ResizeObserver(mesurer)
+    observateur.observe(conteneur)
+    if (conteneur.firstElementChild) observateur.observe(conteneur.firstElementChild)
+    return () => observateur.disconnect()
+  }, [])
+
+  const focalisable = deborde && Boolean(libelleDefilement)
   return (
     <div
+      ref={refConteneur}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      role={focalisable ? "region" : undefined}
+      aria-label={focalisable ? libelleDefilement : undefined}
+      tabIndex={focalisable ? 0 : undefined}
     >
       <table
         data-slot="table"

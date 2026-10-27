@@ -69,7 +69,7 @@ export function KpiCard({
       )}
     >
       <div className="flex items-start justify-between gap-2 px-3">
-        <p className="text-label font-semibold text-muted-foreground uppercase">{libelle}</p>
+        <p className="text-label font-semibold text-muted-foreground">{libelle}</p>
         {Icone && <Icone aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
       </div>
       <p className={cn('chiffres px-3 font-bold', TAILLE_VALEUR[taille], VALEUR[accent])}>

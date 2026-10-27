@@ -108,8 +108,27 @@ def rendu(request: Request, gabarit: str, **ctx):
     return gabarits.TemplateResponse(request, "index.html", ctx)
 
 
-def operateur(request: Request) -> dict:
+def compte_en_session(request: Request) -> dict | None:
+    """Opérateur de la session, RELU en base à chaque requête (M1) : un compte désactivé perd l'accès
+    immédiatement (session vidée) et un changement de rôle s'applique sans reconnexion."""
     op = request.session.get("op")
+    if not op:
+        return None
+    from app.db import transaction
+    with transaction() as cx:
+        r = cx.execute(text("SELECT identifiant, nom, role FROM operateur WHERE identifiant = :i AND actif"),
+                       {"i": op.get("identifiant")}).first()
+    if r is None:
+        request.session.clear()
+        return None
+    frais = {"identifiant": r.identifiant, "nom": r.nom, "role": r.role}
+    if frais != op:
+        request.session["op"] = frais
+    return frais
+
+
+def operateur(request: Request) -> dict:
+    op = compte_en_session(request)
     if not op:
         raise HTTPException(303, headers={"Location": f"/connexion?suite={request.url.path}"})
     return op

@@ -111,7 +111,8 @@ export interface DecisionRecente {
 export interface ResultatAnnulation {
   type: TypeVerification
   id: number
-  statut: 'a_valider'
+  /** « valide » : annulation d'un « résolu » posé sur un signalement déjà validé. */
+  statut: 'a_valider' | 'valide'
   decision_annulee: string
 }
 
