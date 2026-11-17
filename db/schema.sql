@@ -405,3 +405,5 @@ CREATE TABLE IF NOT EXISTS quartier (
   position    geometry(Point, 4326) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS quartier_nom_idx ON quartier (lower(nom));
+-- Recherche de quartier sans tenir compte des accents (« attecoube » trouve « Attécoubé ») : T26
+CREATE EXTENSION IF NOT EXISTS unaccent;

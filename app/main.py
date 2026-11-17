@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import routes_api_op, routes_citoyen, routes_operateur, routes_public, routes_terrain
+from app import routes_api_op, routes_citoyen, routes_operateur, routes_public, routes_risque, routes_terrain
 from app.cycle import cycle_complet
 from app.initialisation import initialiser
 from app.securite import installer_filtre_secrets
@@ -73,6 +73,7 @@ app.include_router(routes_operateur.router)
 app.include_router(routes_citoyen.router)
 app.include_router(routes_terrain.router)
 app.include_router(routes_api_op.router)
+app.include_router(routes_risque.router)
 
 # Console opérateur React (DEC-18) : build Vite de frontend/ (base « /console/ »). Le dossier est lu à chaque
 # requête : un « npm run build » suffit, sans redémarrer ; s'il n'existe pas, le reste de l'application tourne.
