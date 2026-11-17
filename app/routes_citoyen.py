@@ -55,6 +55,21 @@ def page_zones_risque(request: Request):
     return rendu(request, "zones_risque.html", meta=meta)
 
 
+@router.get("/risque/tableau-de-bord")
+def page_tableau_prevention(request: Request):
+    """Tableau de bord prévention (T30, N6) : où agir avant la saison, quoi surveiller dans les 48 h."""
+    from app.services import tableau_prevention, zones_risque
+    with transaction() as cx:
+        meta = zones_risque.meta(cx)
+        tdb = tableau_prevention.tableau_de_bord(cx) if meta["chargee"] else None
+        commune = request.query_params.get("commune", "")
+        if tdb and commune not in {c["id"] for c in tdb["communes"]}:
+            commune = ""  # valeur inconnue : on garde la vue du District
+        if tdb and commune:
+            tdb["carreaux"] = tableau_prevention.carreaux_prioritaires(cx, commune)
+    return rendu(request, "tableau_prevention.html", meta=meta, tdb=tdb, commune_choisie=commune)
+
+
 @router.get("/api/carte")
 def api_carte():
     with transaction() as cx:

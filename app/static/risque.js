@@ -199,4 +199,11 @@
         <p class="petit">${echap(d.note)} Touchez la carte à l'endroit de votre maison pour sa fiche.</p>${pied(d)}`);
     }).catch(() => {});
   });
+
+  // ---------- Lien direct /risque?lat=…&lon=… (depuis le tableau de bord) ----------
+  const prm = new URLSearchParams(location.search), la = Number(prm.get("lat")), lo = Number(prm.get("lon"));
+  if (prm.has("lat") && prm.has("lon") && DISTRICT.pad(0.1).contains([la, lo])) {
+    carte.setView([la, lo], 17);
+    fichePosition(la, lo);
+  }
 })();

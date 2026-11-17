@@ -60,6 +60,17 @@ def duree(ms: int | None) -> str:
 gabarits.env.filters["duree"] = duree
 
 
+def nombre(v, decimales: int = 0) -> str:
+    """2063018 -> « 2 063 018 » ; 30.25 avec decimales=1 -> « 30,3 » (espace fine insécable, virgule)."""
+    if v is None:
+        return "–"
+    texte = f"{float(v):,.{decimales}f}"
+    return texte.replace(",", " ").replace(".", ",")
+
+
+gabarits.env.filters["nombre"] = nombre
+
+
 def unite(source: str | None) -> str:
     """Unité de la valeur retenue par le score : débit (GloFAS), hauteur d'eau (capteur) ou pluie."""
     if source == "glofas":

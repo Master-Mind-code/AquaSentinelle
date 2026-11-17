@@ -6,8 +6,10 @@ Toutes les réponses portent « valide » (false tant que la carte n'est pas val
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 
 from app.db import transaction
+from app.services import tableau_prevention
 from app.services import zones_risque as zr
 
 router = APIRouter(prefix="/api/risque", tags=["zones à risque"])
@@ -115,6 +117,37 @@ def batiment(batiment_id: int):
     if r is None:
         raise HTTPException(404, "Bâtiment inconnu")
     return r
+
+
+@router.get("/tableau-de-bord")
+def tableau_de_bord():
+    """Tableau de bord prévention : chiffres clés, pluie prévue sur 48 h et habitants exposés concernés,
+    communes et carreaux prioritaires, événements passés."""
+    with transaction() as cx:
+        _carte(cx)
+        return tableau_prevention.tableau_de_bord(cx)
+
+
+def _fichier_csv(contenu: str, nom: str) -> Response:
+    return Response(contenu, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+
+
+@router.get("/export/communes.csv")
+def export_communes():
+    """Classement des 13 communes, pour un tableur."""
+    with transaction() as cx:
+        _carte(cx)
+        return _fichier_csv(tableau_prevention.csv_communes(cx), "aquasentinelle_communes_prioritaires.csv")
+
+
+@router.get("/export/carreaux.csv")
+def export_carreaux(commune: str | None = Query(None, pattern=r"^[a-z-]{2,40}$"), limite: int = Query(100, ge=1, le=1000)):
+    """Carreaux de 100 m prioritaires (d'une commune ou du District), pour préparer les actions de terrain."""
+    with transaction() as cx:
+        _carte(cx)
+        return _fichier_csv(tableau_prevention.csv_carreaux(cx, commune, limite),
+                            f"aquasentinelle_carreaux_prioritaires_{commune or 'district'}.csv")
 
 
 @router.get("/position")

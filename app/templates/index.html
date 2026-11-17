@@ -129,7 +129,7 @@
 <script>(function () { var t; try { t = localStorage.getItem("aqua-theme"); } catch (e) {}
   if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t); })();</script>
-<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux d'alerte inondation · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte des risques · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
+<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux d'alerte inondation · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte des risques · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% elif page == "tableau_prevention" %}Tableau de bord prévention · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
 <link rel="icon" href="/static/logo-picto.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
@@ -699,6 +699,7 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
       votre quartier ou utilisez votre position : la fiche explique pourquoi.</p>
     <div class="tete-actions">
       <button type="button" class="bouton" id="risque-position">{{ icone('map-pin') }}Ma position</button>
+      <a class="bouton leger" href="/risque/tableau-de-bord">{{ icone('chart-column') }}Tableau de bord</a>
     </div>
     <form class="risque-recherche" role="search" id="risque-recherche" autocomplete="off">
       <label for="risque-q">Chercher un quartier</label>
@@ -759,6 +760,175 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
 </section>
 {% endif %}
 <script src="{{ statique('risque.js') }}" defer></script>
+{% elif page == "tableau_prevention" %}
+{#- T30 (N6) : tableau de bord des services techniques des communes et de la protection civile -#}
+<section class="tete" aria-labelledby="titre-page">
+  <div class="tete-texte">
+    <h1 id="titre-page">Tableau de bord prévention</h1>
+    <p class="tete-chapeau">Pour les services techniques des communes et la protection civile : où agir avant la saison des pluies,
+      et quelles zones habitées surveiller quand une forte pluie est prévue.</p>
+    <div class="tete-actions">
+      <a class="bouton" href="/risque">{{ icone('map') }}Carte des zones à risque</a>
+      {% if tdb %}<a class="bouton leger" href="/api/risque/export/communes.csv">{{ icone('printer') }}Exporter le classement (CSV)</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="risque-avertissement" role="note">
+  {{ icone('info') }}
+  <p><b>Une susceptibilité n'est pas une prévision.</b> Le classement dit où le relief expose des habitants, pas quand l'eau viendra.
+    {% if not meta.valide %}<br><b>Chiffres provisoires :</b> la carte v0 n'est pas encore validée sur les sites constatés ;
+    les nombres d'habitants sont des estimations (WorldPop 2026) à utiliser comme ordre de grandeur.{% endif %}</p>
+</div>
+
+{% if not tdb %}
+<p class="alerte-boite">La carte des zones à risque n'est pas encore chargée sur ce serveur.</p>
+{% else %}
+{% set s = tdb.synthese %}
+{% set a = tdb.anticipation %}
+<section class="tdb-bloc" aria-labelledby="titre-48h">
+  <h2 id="titre-48h" class="tdb-titre">Les prochaines 48 heures</h2>
+  {% if a.zones_concernees %}
+  <p class="alerte-boite">{{ icone('triangle-alert') }}<span><b>{{ a.population_concernee | nombre }} habitants en zone à risque</b>,
+    dont {{ a.habitants_tres_eleve_concernes | nombre }} en risque très élevé, vivent sous une pluie prévue de niveau orange ou rouge.
+    Prévenir en priorité les quartiers des carreaux listés plus bas pour ces communes.</span></p>
+  {% elif a.mise_a_jour %}
+  <p class="ok-boite">{{ icone('circle-check') }}<span>Aucune pluie dangereuse prévue sur le District aujourd'hui ni demain.</span></p>
+  {% else %}
+  <p class="info-boite">Pas encore de prévision de pluie pour aujourd'hui et demain.</p>
+  {% endif %}
+  <div class="tableau-defile"><table class="tdb-table">
+    <caption class="visuellement-cache">Pluie prévue par zone d'alerte et habitants exposés des communes rattachées</caption>
+    <thead><tr><th scope="col">Zone d'alerte</th><th scope="col">Pluie prévue aujourd'hui</th><th scope="col">Demain</th>
+      <th scope="col">Niveau prévu</th><th scope="col">Communes rattachées</th><th scope="col" class="nb">Habitants exposés de ces communes</th></tr></thead>
+    <tbody>
+    {% for z in a.zones %}
+      <tr><th scope="row">{{ z.zone }}</th>
+        <td>{{ (z.aujourdhui_mm | nombre(0)) ~ ' mm' if z.aujourdhui_mm is not none else '–' }}</td>
+        <td>{{ (z.demain_mm | nombre(0)) ~ ' mm' if z.demain_mm is not none else '–' }}</td>
+        <td>{% if z.niveau %}<span class="niveau {{ z.niveau }}">{{ NIVEAUX[z.niveau] }}</span>{% else %}–{% endif %}</td>
+        <td>{{ z.communes | join(', ') }}</td>
+        <td class="nb">{{ z.population_risque | nombre }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="petit">Pluie prévue : maximum de 5 modèles (Open-Meteo){% if a.mise_a_jour %}, mise à jour le {{ a.mise_a_jour[8:10] }}/{{ a.mise_a_jour[5:7] }}/{{ a.mise_a_jour[:4] }} à {{ a.mise_a_jour[11:16] }} (UTC){% endif %}.
+    Seuils de prévision sur 24 h : orange dès {{ a.zones[0].seuils.orange if a.zones else 30 }} mm, rouge dès {{ a.zones[0].seuils.rouge if a.zones else 80 }} mm
+    (les modèles sous-estiment les orages d'Abidjan). Pour comparaison, la vigilance orange de la SODEXAM commence à 70 mm en 12 h :
+    en cas de vigilance officielle, <b>c'est elle qui prime</b>. Chaque commune est rattachée provisoirement à la zone d'alerte la plus proche.</p>
+</section>
+
+<h2 class="tdb-titre">Le District en chiffres</h2>
+<div class="indicateurs">
+  <div class="indicateur ton-accent"><span class="libelle">{{ icone('users', 'petite') }}Habitants en risque élevé ou très élevé</span>
+    <span class="valeur">{{ s.population_risque | nombre }}</span>
+    <span class="petit">{{ s.part_population_risque_pct | nombre(1) }} % des {{ s.population | nombre }} habitants des {{ s.communes }} communes</span></div>
+  <div class="indicateur ton-accent"><span class="libelle">{{ icone('triangle-alert', 'petite') }}Dont risque très élevé</span>
+    <span class="valeur">{{ s.habitants_tres_eleve | nombre }}</span>
+    <span class="petit">talwegs, bords de lagune, pentes fortes, débordements</span></div>
+  <div class="indicateur ton-accent"><span class="libelle">{{ icone('activity', 'petite') }}Exposés sur une pente (glissement)</span>
+    <span class="valeur">{{ s.habitants_pente | nombre }}</span>
+    <span class="petit">les autres vivent en zone basse (inondation)</span></div>
+  <div class="indicateur ton-accent"><span class="libelle">{{ icone('map-pin', 'petite') }}Sites où un événement a été constaté</span>
+    <span class="valeur">{{ s.sites_constates }}</span>
+    <span class="petit">ONPC, État, District, presse ; base de validation</span></div>
+</div>
+
+
+<section class="tdb-bloc" aria-labelledby="titre-communes">
+  <h2 id="titre-communes" class="tdb-titre">Communes à traiter en priorité</h2>
+  <p class="petit">Classées par nombre d'habitants en risque élevé ou très élevé. « Zone basse » : exposés à l'inondation (talweg, cuvette, bord de lagune,
+    débordement) ; « pente » : exposés au glissement de terrain.</p>
+  {% set max_pop = tdb.communes[0].population_risque if tdb.communes else 1 %}
+  <div class="tableau-defile"><table class="tdb-table">
+    <caption class="visuellement-cache">Classement des communes par habitants exposés</caption>
+    <thead><tr><th scope="col" class="nb">Rang</th><th scope="col">Commune</th><th scope="col">Habitants exposés</th>
+      <th scope="col" class="nb">Dont très élevé</th><th scope="col" class="nb">Part des bâtiments à risque</th><th scope="col">Habitants exposés : zone basse / pente</th>
+      <th scope="col">Cause la plus fréquente (bâtiments)</th><th scope="col" class="nb">Sites constatés</th><th scope="col">Liste</th></tr></thead>
+    <tbody>
+    {% for c in tdb.communes %}
+      <tr><td class="nb">{{ c.rang }}</td><th scope="row">{{ c.nom }}</th>
+        <td class="cellule-barre"><span class="barre-pop" title="{{ c.population_risque | nombre }} habitants exposés"><i style="width:{{ (100 * c.population_risque / max_pop) | round(1) }}%"></i></span>
+          <span class="nb">{{ c.population_risque | nombre }}</span></td>
+        <td class="nb">{{ c.habitants_tres_eleve | nombre }}</td>
+        <td class="nb">{{ c.part_risque_pct | nombre(1) }} %</td>
+        <td>{% if c.part_pente_pct is not none %}Zone basse&nbsp;{{ (100 - c.part_pente_pct) | nombre(0) }}&nbsp;% · pente&nbsp;{{ c.part_pente_pct | nombre(0) }}&nbsp;%{% else %}–{% endif %}</td>
+        <td>{{ c.cause_principale or '–' }}</td>
+        <td class="nb">{{ c.sites_constates }}</td>
+        <td><a href="/api/risque/export/carreaux.csv?commune={{ c.id }}" aria-label="Carreaux prioritaires de {{ c.nom }} (CSV)">CSV</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="tdb-bloc" aria-labelledby="titre-carreaux">
+  {% set com_choisie = tdb.communes | selectattr('id', 'equalto', commune_choisie) | first %}
+  <h2 id="titre-carreaux" class="tdb-titre">Où agir d'abord : les {{ tdb.carreaux | length }} carreaux de 100 m les plus peuplés en zone à risque{% if com_choisie %} à {{ com_choisie.nom }}{% else %} du District{% endif %}</h2>
+  <form method="get" action="/risque/tableau-de-bord#titre-carreaux" class="tdb-filtre">
+    <label for="commune-carreaux">Commune</label>
+    <select id="commune-carreaux" name="commune" onchange="this.form.submit()">
+      <option value="">Tout le District</option>
+      {% for c in tdb.communes | sort(attribute='nom') %}<option value="{{ c.id }}" {% if c.id == commune_choisie %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit">Afficher</button></noscript>
+  </form>
+  {% set communes_carreaux = tdb.carreaux | map(attribute='commune') | unique | list %}
+  {% if not com_choisie and communes_carreaux | length == 1 %}
+  <p class="info-boite">Les {{ tdb.carreaux | length }} premiers carreaux du District sont tous à {{ communes_carreaux[0] }} (quartiers denses entièrement
+    en zone basse). Choisissez une commune pour voir ses propres priorités.</p>
+  {% endif %}
+  <p class="petit">Sensibilisation, curage ciblé, signalétique, repérage des lieux de repli : ces carreaux concentrent le plus d'habitants exposés.
+    <a href="/api/risque/export/carreaux.csv{% if com_choisie %}?commune={{ com_choisie.id }}{% endif %}">Exporter les 100 premiers (CSV)</a>.</p>
+  <div class="tableau-defile"><table class="tdb-table">
+    <caption class="visuellement-cache">Carreaux de 100 m prioritaires</caption>
+    <thead><tr><th scope="col" class="nb">Rang</th><th scope="col">Commune</th><th scope="col">Repère</th><th scope="col" class="nb">Habitants à risque</th>
+      <th scope="col" class="nb">Part des bâtiments à risque</th><th scope="col">Pourquoi</th><th scope="col">Carte</th></tr></thead>
+    <tbody>
+    {% for k in tdb.carreaux %}
+      <tr><td class="nb">{{ k.rang }}</td><td>{{ k.commune or '–' }}</td>
+        <td>{% if k.quartier %}près de {{ k.quartier }}{% if k.distance_quartier_m and k.distance_quartier_m > 300 %} ({{ (k.distance_quartier_m / 1000) | nombre(1) }} km){% endif %}{% else %}–{% endif %}</td>
+        <td class="nb">{{ k.population_risque | nombre }}</td><td class="nb">{{ k.part_risque_pct }} %</td>
+        <td>{{ k.cause or '–' }}</td>
+        <td><a href="/risque?lat={{ k.lat }}&amp;lon={{ k.lon }}">Voir</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% set ev = tdb.evenements %}
+<section class="tdb-bloc tdb-deux" aria-labelledby="titre-passe">
+  <h2 id="titre-passe" class="tdb-titre">Ce qui s'est déjà produit</h2>
+  <div>
+    <h3>Sites constatés ({{ ev.sites | length }})</h3>
+    <div class="tableau-defile"><table class="tdb-table">
+      <thead><tr><th scope="col">Commune</th><th scope="col">Site</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+      <tbody>{% for x in ev.sites %}<tr><td>{{ x.commune or '–' }}</td><td>{{ x.site }}</td><td>{{ x.type }}</td><td>{{ x.source }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% set sans_site = tdb.communes | selectattr('sites_constates', 'equalto', 0) | map(attribute='nom') | list %}
+    {% if sans_site %}<p class="petit">Aucun site encore recensé dans {{ sans_site | length }} communes ({{ sans_site | join(', ') }}) :
+      la validation de la carte y reste à faire.</p>{% endif %}
+  </div>
+  <div>
+    <h3>Événements datés les plus récents</h3>
+    <div class="tableau-defile"><table class="tdb-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Zone</th><th scope="col">Ce qui a été rapporté</th></tr></thead>
+      <tbody>{% for e in ev.dates %}<tr><td>{{ e.date }}</td><td>{{ e.zone }}</td><td>{{ e.note }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="petit">Base des événements de l'équipe (data/events.csv), à revérifier source par source.</p>
+  </div>
+</section>
+
+<section class="risque-sources" aria-labelledby="sources-titre">
+  <h2 id="sources-titre">Méthode et limites</h2>
+  <ul>
+    <li>Habitants exposés : population WorldPop 2026 répartie sur les bâtiments (Google Open Buildings v3), classés par le relief
+      (FABDEM V1-2, CC BY-NC-SA 4.0). Ordre de grandeur, pas un recensement.</li>
+    <li>Ce classement complète, sans le remplacer, le recensement des sites à risque du plan ORSEC tenu par l'ONPC avec les services
+      techniques des communes.</li>
+    <li>Pluie prévue : Open-Meteo. La vigilance de la SODEXAM et les consignes de l'ONPC restent la référence officielle.</li>
+  </ul>
+</section>
+{% endif %}
 {% elif page == "comptes" %}
 <h1>Comptes des opérateurs</h1>
 <div class="tableau-defile"><table style="max-width:820px">
@@ -1681,7 +1851,7 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
   </div>
   <div class="pied-colonnes">
     <div class="demi"><b>Le portail</b><ul>
-      <li><a href="/">Niveaux d'alerte</a></li><li><a href="/carte">Carte des risques</a></li><li><a href="/risque">Zones à risque</a></li>
+      <li><a href="/">Niveaux d'alerte</a></li><li><a href="/carte">Carte des risques</a></li><li><a href="/risque">Zones à risque</a></li><li><a href="/risque/tableau-de-bord">Tableau de bord prévention</a></li>
       <li><a href="/signaler">Signaler un problème</a></li><li><a href="/prevention">Consignes</a></li></ul></div>
     <div class="demi"><b>Participer</b><ul>
       <li><a href="/abonnement">Alertes SMS</a></li><li><a href="/pluviometre">Pluviomètre des relais</a></li>
@@ -1708,6 +1878,7 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
 {% set page_relais = chemin.startswith('/r/') %}
 {% set conseils = {
   '/': "Cherchez votre ville : sa couleur donne le niveau. Vert, rien à faire ; orange, soyez prêts ; rouge, éloignez-vous des caniveaux et des pentes.",
+  '/risque/tableau-de-bord': "En haut, la pluie prévue sur 48 h et les habitants exposés concernés ; plus bas, les communes et les carreaux où agir d'abord, à exporter en CSV.",
   '/risque': "Touchez la carte à l'endroit de votre maison, ou « Ma position » : la fiche dit si le relief l'expose et pourquoi. Ce n'est pas une prévision.",
   '/carte': "Déplacez la carte avec le doigt et touchez un symbole pour voir le détail : signalements vérifiés, lieux sûrs, niveaux des villes.",
   '/signaler': "Quatre étapes : choisissez le problème, indiquez l'endroit (bouton GPS ou toucher la carte), ajoutez une photo si possible, puis envoyez.",
