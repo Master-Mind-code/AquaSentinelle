@@ -52,6 +52,33 @@ def carreaux_prioritaires(commune: str | None = None, limite: int = Query(20, ge
         return zr.carreaux_prioritaires(cx, commune, limite)
 
 
+def _emprise(texte: str, couche: str) -> tuple:
+    try:
+        return zr.lire_emprise(texte, couche)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+
+
+@router.get("/carreaux")
+def carreaux(emprise: str = Query(..., description="ouest,sud,est,nord"), taille: int = Query(100)):
+    """Carreaux de 100 m (ou 250 m) d'une emprise de carte, en GeoJSON."""
+    if taille not in (100, 250):
+        raise HTTPException(422, "taille : 100 ou 250")
+    e = _emprise(emprise, "carreaux")
+    with transaction() as cx:
+        _carte(cx)
+        return zr.carreaux_emprise(cx, e, taille)
+
+
+@router.get("/batiments")
+def batiments(emprise: str = Query(..., description="ouest,sud,est,nord")):
+    """Contours des bâtiments d'une emprise de carte et leur niveau de risque, en GeoJSON."""
+    e = _emprise(emprise, "batiments")
+    with transaction() as cx:
+        _carte(cx)
+        return zr.batiments_emprise(cx, e)
+
+
 @router.get("/sites")
 def sites(commune: str | None = None):
     """Sites où une inondation ou un glissement a été constaté (ONPC, État, District, presse)."""

@@ -46,6 +46,15 @@ def carte_publique(request: Request):
     return rendu(request, "carte_publique.html", types=signalements.TYPES)
 
 
+@router.get("/risque")
+def page_zones_risque(request: Request):
+    """Carte publique des zones à risque et fiche « pourquoi ici » (T28, N5)."""
+    from app.services import zones_risque
+    with transaction() as cx:
+        meta = zones_risque.meta(cx)
+    return rendu(request, "zones_risque.html", meta=meta)
+
+
 @router.get("/api/carte")
 def api_carte():
     with transaction() as cx:

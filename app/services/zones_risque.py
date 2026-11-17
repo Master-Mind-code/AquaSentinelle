@@ -117,6 +117,58 @@ def carreaux_prioritaires(cx: Connection, commune_id: str | None = None, limite:
     return {**_entete(cx), "carreaux": liste}
 
 
+# --- Lecture par emprise de carte (affichage Leaflet, T28) ---------------------------------------------
+
+MAX_CARREAUX = 6000
+MAX_BATIMENTS = 5000
+# Côté maximal de l'emprise demandée (degrés) : au-delà, la carte doit afficher une couche plus agrégée
+COTE_MAX = {"carreaux": 0.25, "batiments": 0.04}
+
+
+def lire_emprise(texte: str, couche: str) -> tuple[float, float, float, float]:
+    """« ouest,sud,est,nord » -> tuple ; ValueError si mal formée, hors du District ou trop grande."""
+    try:
+        o, s, e, n = (float(v) for v in texte.split(","))
+    except ValueError:
+        raise ValueError("emprise attendue : ouest,sud,est,nord") from None
+    if not (o < e and s < n):
+        raise ValueError("emprise vide ou inversée")
+    if e - o > COTE_MAX[couche] or n - s > COTE_MAX[couche]:
+        raise ValueError(f"emprise trop grande pour la couche {couche} : zoomer davantage")
+    if e < EMPRISE[0] or o > EMPRISE[2] or n < EMPRISE[1] or s > EMPRISE[3]:
+        raise ValueError("emprise hors du District d'Abidjan")
+    return o, s, e, n
+
+
+def _collection(rows, maximum: int) -> dict:
+    feats = []
+    for r in rows:
+        d = dict(r._mapping)
+        geom = json.loads(d.pop("geometrie"))
+        feats.append({"type": "Feature", "id": d["id"], "geometry": geom, "properties": d})
+    return {"type": "FeatureCollection", "features": feats[:maximum], "tronque": len(feats) > maximum}
+
+
+def carreaux_emprise(cx: Connection, emprise: tuple, taille: int = 100) -> dict:
+    rows = cx.execute(text("""
+        SELECT id, batiments, part_risque_pct, population, population_risque, cause, ST_AsGeoJSON(contour, 6) AS geometrie
+        FROM carreau_risque
+        WHERE taille_m = :t AND contour && ST_MakeEnvelope(:o, :s, :e, :n, 4326)
+        ORDER BY id LIMIT :lim
+    """), {"t": taille, "o": emprise[0], "s": emprise[1], "e": emprise[2], "n": emprise[3], "lim": MAX_CARREAUX + 1})
+    return {**_entete(cx), **_collection(rows, MAX_CARREAUX)}
+
+
+def batiments_emprise(cx: Connection, emprise: tuple) -> dict:
+    """Contours des bâtiments et leur niveau ; la fiche détaillée se lit ensuite par /batiments/{id}."""
+    rows = cx.execute(text("""
+        SELECT id, niveau, ST_AsGeoJSON(contour, 6) AS geometrie
+        FROM batiment WHERE contour && ST_MakeEnvelope(:o, :s, :e, :n, 4326)
+        ORDER BY id LIMIT :lim
+    """), {"o": emprise[0], "s": emprise[1], "e": emprise[2], "n": emprise[3], "lim": MAX_BATIMENTS + 1})
+    return {**_entete(cx), **_collection(rows, MAX_BATIMENTS)}
+
+
 # --- Sites constatés --------------------------------------------------------------------------------
 
 def sites(cx: Connection, commune_id: str | None = None) -> dict:
@@ -174,6 +226,11 @@ def quartier(cx: Connection, quartier_id: int) -> dict | None:
 
 # --- Bâtiment et position : « ma maison est-elle à risque ? » ----------------------------------------
 
+def _nb(v: float) -> str:
+    """5.5 -> « 5,5 » (virgule décimale, comme sur le reste du portail)."""
+    return f"{v:g}".replace(".", ",")
+
+
 def _raisons(b: dict) -> list[str]:
     """Faits mesurés qui expliquent le classement, avec les classes de la carte v0 (pentes 5 / 8 / 15°,
     hauteur au-dessus du cours d'eau 1 / 2 / 5 m)."""
@@ -184,14 +241,14 @@ def _raisons(b: dict) -> list[str]:
     if p is not None and p >= 5:
         # mêmes mots que les causes du géomaticien (« pente forte », « pente moyenne »)
         classe = "forte (15° ou plus)" if p >= 15 else "moyenne (8 à 15°)" if p >= 8 else "légère (5 à 8°)"
-        r.append(f"Pente du terrain {classe} : {p:g}°.")
+        r.append(f"Pente du terrain {classe} : {_nb(p)}°.")
     h = b["hauteur_cours_eau_m"]
     if h is not None and h <= 5:
-        r.append(f"Seulement {h:g} m au-dessus du cours d'eau le plus proche.")
+        r.append(f"Seulement {_nb(h)} m au-dessus du cours d'eau le plus proche.")
     if b["zone_debordement"]:
         r.append("Situé dans une zone de débordement d'un cours d'eau.")
     if b["bassin_amont_km2"] is not None and b["bassin_amont_km2"] >= 1:
-        r.append(f"L'eau de {b['bassin_amont_km2']:g} km² en amont converge vers ce point.")
+        r.append(f"L'eau de {_nb(b['bassin_amont_km2'])} km² en amont converge vers ce point.")
     if not r:
         r.append("Aucun facteur fort repéré par le relief.")
     return r

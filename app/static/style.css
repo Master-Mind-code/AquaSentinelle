@@ -1152,3 +1152,68 @@ dialog.guide[open] { animation: monte .4s var(--sortie); }
   .carte { background: #FFFFFF; border: 1px solid #CCCCCC; } /* impression, taste-skill-ignore */
   .revele-actif [data-revele] > *, .revele-actif .revele { opacity: 1; transform: none; }
 }
+
+/* ---------- Zones à risque (T28) : palette de la carte du géomaticien, distincte des couleurs d'alerte ---------- */
+:root {
+  --risque-c0: #F1E7D2; --risque-c1: #E9C48E; --risque-c2: #DF9A55; --risque-c3: #C4612F; --risque-c4: #8C2A1C;
+  --risque-tres: #9E1B1B; --risque-eleve: #E39A3B; --risque-faible: #CFCABF;
+  --risque-site-inondation: #2F6F6A; --risque-site-glissement: #8A4B22;
+}
+:root[data-theme="dark"] { --risque-faible: #6F6A61; --risque-site-inondation: #5FB3AA; --risque-site-glissement: #D08A55; }
+.pastille-risque, .degrade-risque, .site-risque { display: inline-block; flex: none; }
+.pastille-risque { width: 22px; height: 16px; border-radius: 3px; }
+.niv-tres_eleve { background: var(--risque-tres); color: #FFFFFF; }
+.niv-eleve { background: var(--risque-eleve); color: #1C1917; }
+.niv-faible { background: var(--risque-faible); color: #1C1917; }
+.degrade-risque { width: 52px; height: 14px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--risque-c0), var(--risque-c1), var(--risque-c2), var(--risque-c3), var(--risque-c4)); }
+.site-risque { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #FFFFFF; }
+.site-risque.inondation { background: var(--risque-site-inondation); }
+.site-risque.glissement { background: var(--risque-site-glissement); }
+
+.risque-recherche { position: relative; max-width: 460px; margin-top: 22px; }
+.risque-recherche label { display: block; font-weight: 700; margin-bottom: 6px; }
+.risque-recherche input { width: 100%; min-height: 48px; background: var(--saisie); color: var(--saisie-texte, var(--texte)); }
+.risque-resultats { position: absolute; z-index: 600; left: 0; right: 0; list-style: none; margin: 4px 0 0; padding: 6px;
+  background: var(--surface); color: var(--texte); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .25); }
+.risque-resultats button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; gap: 12px; text-align: left;
+  background: transparent; color: inherit; border: 0; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+.risque-resultats button:hover, .risque-resultats button:focus-visible { background: var(--survol); }
+.risque-resultats button span { color: var(--doux); font-weight: 400; }
+.risque-etat { min-height: 1.4em; margin: 8px 0 0; font-size: 15px; }
+
+.risque-avertissement { display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; margin: 0 0 18px;
+  border-radius: var(--rayon); background: var(--info-fond); color: var(--info-encre); }
+.risque-avertissement p { margin: 0; }
+.risque-avertissement a { color: inherit; }
+.risque-zoom { margin: 10px 0 0; max-width: 32ch; }
+
+.fiche-risque { position: absolute; z-index: 500; left: 16px; top: 16px; width: min(400px, 40%); max-height: calc(100% - 32px);
+  overflow: auto; padding: 18px 20px; border-radius: 22px; color: var(--texte); }
+.fiche-risque h2 { margin: 0 0 4px; font-size: 22px; }
+.fiche-risque:focus { outline: none; }
+.badge-risque { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; margin: 8px 0 4px; }
+.raisons { margin: 8px 0; padding-left: 20px; }
+.raisons li { margin: 4px 0; }
+.fiche-donnees { display: grid; grid-template-columns: auto auto; gap: 4px 14px; margin: 10px 0; font-size: 15px; }
+.fiche-donnees dt { color: var(--doux); }
+.fiche-donnees dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fiche-pied { font-size: 14px; color: var(--doux); border-top: 1px solid var(--trait); padding-top: 10px; margin: 12px 0 0; }
+.risque-sources { margin-top: 28px; }
+.risque-sources h2 { font-size: 20px; }
+.risque-sources li { margin: 6px 0; font-size: 15px; }
+
+@media (max-width: 900px) {
+  .fiche-risque { position: static; width: auto; max-height: none; margin: 0; border-radius: 0; border-left: 0; border-right: 0; }
+  #carte.carte-pleine:has(~ .couches) { height: 62svh; }
+}
+.tete-risque .risque-recherche label { color: inherit; }
+.legende-compacte { display: none; }
+@media (max-width: 900px) {
+  .tete-risque .legende-grande { display: none; }
+  .legende-compacte { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; font-size: 14px; }
+  .legende-compacte span { display: inline-flex; align-items: center; gap: 6px; }
+  .legende-compacte .pastille-risque { width: 16px; height: 12px; }
+  .legende-compacte .site-risque { width: 12px; height: 12px; }
+  .risque-avertissement { font-size: 15px; padding: 12px 14px; }
+}

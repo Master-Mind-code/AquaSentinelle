@@ -91,7 +91,7 @@ def test_ma_maison_en_zone_basse(client):
     b = r["batiment"]
     assert (b["niveau"], b["type_risque"]) == ("tres_eleve", "inondation")
     assert r["zone_debordement"] == "moins de 1 m au-dessus du cours d'eau"
-    assert any("0.5 m au-dessus" in x for x in b["raisons"])
+    assert any("0,5 m au-dessus" in x for x in b["raisons"])
     assert any("zone de débordement" in x for x in b["raisons"])
 
 
@@ -129,6 +129,41 @@ def test_sites_par_commune(client):
     assert [s["type"] for s in client.get("/api/risque/sites?commune=port-bouet").json()["sites"]] == ["inondation"]
 
 
+def _emprise(coin, d=0.01):
+    return f"{coin[0]},{coin[1]},{coin[0] + d},{coin[1] + d}"
+
+
+def test_carreaux_par_emprise(client):
+    r = client.get(f"/api/risque/carreaux?emprise={_emprise(ATT)}").json()
+    _avertit(r)
+    assert r["type"] == "FeatureCollection" and r["tronque"] is False
+    assert [f["properties"]["part_risque_pct"] for f in r["features"]] == [50]
+    assert r["features"][0]["geometry"]["type"] == "MultiPolygon"
+    assert len(client.get(f"/api/risque/carreaux?emprise={_emprise(ATT)}&taille=250").json()["features"]) == 1
+    assert client.get(f"/api/risque/carreaux?emprise={_emprise(ATT)}&taille=50").status_code == 422
+
+
+def test_batiments_par_emprise(client):
+    r = client.get(f"/api/risque/batiments?emprise={_emprise(PB)}").json()
+    assert sorted(f["properties"]["niveau"] for f in r["features"]) == ["faible", "tres_eleve"]
+    assert r["features"][0]["geometry"]["type"] == "Polygon"
+
+
+@pytest.mark.parametrize("emprise", ["a,b,c,d", "-4.0,5.3,-4.1,5.4", "-4.2,5.3,-4.0,5.5", "-6,7,-5.99,7.01"])
+def test_emprise_refusee(client, emprise):
+    # mal formée, inversée, trop grande pour les bâtiments, hors du District
+    assert client.get(f"/api/risque/batiments?emprise={emprise}").status_code == 400
+
+
+def test_page_publique(client):
+    r = client.get("/risque", headers={"Accept": "text/html"})
+    assert r.status_code == 200
+    h = r.text
+    assert "Zones à risque" in h and "n'est pas une prévision" in h and "Chiffres provisoires" in h
+    assert "CC BY-NC-SA" in h and 'id="carte"' in h and "risque.js" in h
+    assert 'href="/risque"' in client.get("/", headers={"Accept": "text/html"}).text  # lien dans le menu
+
+
 def test_carte_non_chargee_503(client, dossier):
     from app.db import transaction
     with transaction() as cx:
@@ -136,5 +171,7 @@ def test_carte_non_chargee_503(client, dossier):
     try:
         assert client.get("/api/risque/communes").status_code == 503
         assert client.get("/api/risque/meta").json()["chargee"] is False
+        page = client.get("/risque", headers={"Accept": "text/html"})
+        assert page.status_code == 200 and "pas encore chargée" in page.text
     finally:
         _importer(dossier)
