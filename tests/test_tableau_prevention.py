@@ -53,6 +53,97 @@ def test_synthese_et_classement_explicable(carte):
     assert pb["mecanisme"] == "inondation" and pb["cause_principale"] == "zone basse au bord de la lagune"
 
 
+def test_mesure_non_relevee_ne_vaut_pas_zero():
+    """Une commune sans site constaté ne doit pas être pénalisée par ce manque : le coefficient des antécédents
+    est reporté sur les deux autres mesures. Sans cela, la commune la moins documentée reculerait au classement,
+    ce qui est exactement l'inverse du but d'un tableau de bord de prévention."""
+    from app.services.tableau_prevention import PONDERATION, _noter
+
+    releve = {"id": "a", "nom": "Avec relévé", "part_risque_pct": 50.0, "population_risque": 1000,
+              "sites_constates": 4}
+    sans = {"id": "b", "nom": "Sans relévé", "part_risque_pct": 50.0, "population_risque": 1000,
+            "sites_constates": 0}
+    notees = {c["id"]: c for c in _noter([dict(releve), dict(sans)])}
+    avec, sans_releve = notees["a"], notees["b"]
+
+    # mêmes susceptibilité et exposition : la composante manquante ne doit pas creuser d'écart
+    assert avec["notes"]["susceptibilite"] == sans_releve["notes"]["susceptibilite"] == 100
+    assert avec["notes"]["exposition"] == sans_releve["notes"]["exposition"] == 100
+    assert sans_releve["notes"]["antecedents"] is None
+    assert sans_releve["mesures_relevees"] == ["exposition", "susceptibilite"]
+    assert avec["score_priorite"] == sans_releve["score_priorite"] == 100.0
+
+    # le coefficient des antécédents est bien reporté au prorata sur les deux mesures restantes
+    attendu = PONDERATION["susceptibilite"] / (PONDERATION["susceptibilite"] + PONDERATION["exposition"])
+    assert sans_releve["coefficients_retenus"]["susceptibilite"] == round(attendu, 3)
+    assert "antecedents" not in sans_releve["coefficients_retenus"]
+
+
+def test_mesure_absente_partout_ne_departage_personne():
+    """Si aucune commune n'a de relévé, la note se calcule sur les deux autres mesures pour tout le monde."""
+    from app.services.tableau_prevention import _noter
+
+    communes = _noter([
+        {"id": "a", "nom": "A", "part_risque_pct": 40.0, "population_risque": 100, "sites_constates": 0},
+        {"id": "b", "nom": "B", "part_risque_pct": 20.0, "population_risque": 50, "sites_constates": 0}])
+    assert all(c["notes"]["antecedents"] is None for c in communes)
+    assert [c["id"] for c in communes] == ["a", "b"]  # A reste devant : il est plus exposé
+    assert communes[0]["score_priorite"] == 100.0
+
+
+def test_note_de_priorite_explicable(carte):
+    """La note doit être reconstituable à la main : trois composantes ramenées à 100 sur la commune la plus forte,
+    puis la somme pondérée. Sans cela, un rang ne serait pas défendable en revue."""
+    from app.services.tableau_prevention import PONDERATION
+    d = _tdb()
+    communes = d["communes"]
+    assert d["ponderation"] == PONDERATION
+    assert sum(PONDERATION.values()) == 1.0
+
+    # Chaque mesure vaut 100 pour la commune qui la porte le plus haut.
+    for mesure, champ in [("susceptibilite", "part_risque_pct"), ("exposition", "population_risque"),
+                          ("antecedents", "sites_constates")]:
+        tete = max(communes, key=lambda c: c[champ] or 0)
+        assert tete["notes"][mesure] == 100, mesure
+        assert mesure in tete["mesures_relevees"], mesure
+
+    # La note est la moyenne pondérée des composantes RELEVÉES, et la raison affichée est celle qui pèse le plus.
+    for c in communes:
+        connues = {m: n for m, n in c["notes"].items() if n is not None}
+        assert sorted(connues) == c["mesures_relevees"], c["nom"]
+        total = sum(PONDERATION[m] for m in connues)
+        attendu = round(sum(PONDERATION[m] * n for m, n in connues.items()) / total, 1)
+        assert c["score_priorite"] == attendu, c["nom"]
+        assert c["raison_principale"] == max(connues, key=lambda m: PONDERATION[m] * connues[m])
+        # les coefficients retenus se rapportent toujours à 1 : la note reste sur une échelle de 0 à 100
+        assert round(sum(c["coefficients_retenus"].values()), 3) == 1.0, c["nom"]
+
+    # Le classement suit la note, du plus prioritaire au moins prioritaire, et les rangs se suivent.
+    assert [c["rang"] for c in communes] == list(range(1, len(communes) + 1))
+    notes = [c["score_priorite"] for c in communes]
+    assert notes == sorted(notes, reverse=True)
+
+
+def test_note_affichee_et_exportee(carte):
+    """La note ne doit jamais apparaître sans ses coefficients ni sans la réserve sur les antécédents."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+
+    h = c.get("/risque/tableau-de-bord", headers={"Accept": "text/html"}).text
+    assert "Note de priorité" in h and "0,40" in h and "0,35" in h and "0,25" in h
+    assert "elle ne mesure pas un risque absolu" in h
+    assert "pas un historique exhaustif" in h  # réserve sur les sites constatés
+
+    lignes = c.get("/api/risque/export/communes.csv").content.decode("utf-8-sig").splitlines()
+    entete = lignes[0].split(";")
+    assert entete[:3] == ["rang", "commune", "note de priorité (0 à 100)"]
+    assert "dont susceptibilité (coef. 0,40)" in entete
+    # aucune note n'est écrite avec le point décimal anglais : le fichier s'ouvre tel quel dans Excel en français
+    notes = [cel for ligne in lignes[1:] for cel in ligne.split(";")[2:6]]
+    assert notes and all("." not in cel for cel in notes), notes
+
+
 def test_carreaux_avec_repere(carte):
     k = _tdb()["carreaux"]
     assert [x["commune_id"] for x in k] == ["port-bouet", "attecoube"]

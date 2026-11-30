@@ -837,24 +837,40 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
 
 <section class="tdb-bloc" aria-labelledby="titre-communes">
   <h2 id="titre-communes" class="tdb-titre">Communes à traiter en priorité</h2>
-  <p class="petit">Classées par nombre d'habitants en risque élevé ou très élevé. « Zone basse » : exposés à l'inondation (talweg, cuvette, bord de lagune,
-    débordement) ; « pente » : exposés au glissement de terrain.</p>
+  <p class="petit">Classées par une note de priorité qui combine trois mesures de la carte : la part de bâtiments à risque
+    (coefficient&nbsp;{{ tdb.ponderation.susceptibilite | nombre(2) }}), les habitants exposés ({{ tdb.ponderation.exposition | nombre(2) }})
+    et les sites déjà constatés ({{ tdb.ponderation.antecedents | nombre(2) }}). Chaque mesure est ramenée à 100 pour la commune
+    la plus forte : la note compare les communes entre elles, elle ne mesure pas un risque absolu. Quand une mesure
+    n'a pas été relevée, son coefficient est reporté sur les autres plutôt que compté comme zéro.
+    « Zone basse » : exposés à l'inondation (talweg, cuvette, bord de lagune, débordement) ; « pente » : exposés au
+    glissement de terrain.</p>
+  <p class="petit">⚠ Les coefficients sont posés par l'équipe, non calibrés sur des événements : la note sert à ordonner un
+    programme de prévention, pas à annoncer ce qui va se produire. Et {{ tdb.antecedents_partiels }}.</p>
   {% set max_pop = tdb.communes[0].population_risque if tdb.communes else 1 %}
+  {% set lib_note = {'susceptibilite': 'terrain défavorable', 'exposition': 'nombre d’habitants exposés', 'antecedents': 'sites déjà constatés'} %}
   <div class="tableau-defile"><table class="tdb-table">
-    <caption class="visuellement-cache">Classement des communes par habitants exposés</caption>
-    <thead><tr><th scope="col" class="nb">Rang</th><th scope="col">Commune</th><th scope="col">Habitants exposés</th>
+    <caption class="visuellement-cache">Classement des communes par note de priorité</caption>
+    <thead><tr><th scope="col" class="nb">Rang</th><th scope="col">Commune</th>
+      <th scope="col" class="nb">Note de priorité</th><th scope="col">Ce qui pèse le plus</th><th scope="col">Habitants exposés</th>
       <th scope="col" class="nb">Dont très élevé</th><th scope="col" class="nb">Part des bâtiments à risque</th><th scope="col">Habitants exposés : zone basse / pente</th>
       <th scope="col">Cause la plus fréquente (bâtiments)</th><th scope="col" class="nb">Sites constatés</th><th scope="col">Liste</th></tr></thead>
     <tbody>
     {% for c in tdb.communes %}
       <tr><td class="nb">{{ c.rang }}</td><th scope="row">{{ c.nom }}</th>
+        {%- set detail = [] %}
+        {%- for m in ['susceptibilite', 'exposition', 'antecedents'] %}
+          {%- set _ = detail.append(lib_note[m] ~ ' : ' ~ ((c.notes[m] | nombre(0) ~ ' / 100') if c.notes[m] is not none else 'non relevé')) %}
+        {%- endfor %}
+        <td class="nb"><span title="{{ detail | join(' · ') }}">{{ c.score_priorite | nombre(1) }}</span>
+          {%- if c.notes.antecedents is none %}<span class="petit" title="aucun site constaté relevé : la note porte sur les deux autres mesures">&nbsp;*</span>{% endif %}</td>
+        <td>{{ lib_note[c.raison_principale] if c.raison_principale else '–' }}</td>
         <td class="cellule-barre"><span class="barre-pop" title="{{ c.population_risque | nombre }} habitants exposés"><i style="width:{{ (100 * c.population_risque / max_pop) | round(1) }}%"></i></span>
           <span class="nb">{{ c.population_risque | nombre }}</span></td>
         <td class="nb">{{ c.habitants_tres_eleve | nombre }}</td>
         <td class="nb">{{ c.part_risque_pct | nombre(1) }} %</td>
         <td>{% if c.part_pente_pct is not none %}Zone basse&nbsp;{{ (100 - c.part_pente_pct) | nombre(0) }}&nbsp;% · pente&nbsp;{{ c.part_pente_pct | nombre(0) }}&nbsp;%{% else %}–{% endif %}</td>
         <td>{{ c.cause_principale or '–' }}</td>
-        <td class="nb">{{ c.sites_constates }}</td>
+        <td class="nb">{{ c.sites_constates if c.sites_constates else 'non relevé' }}</td>
         <td><a href="/api/risque/export/carreaux.csv?commune={{ c.id }}" aria-label="Carreaux prioritaires de {{ c.nom }} (CSV)">CSV</a></td></tr>
     {% endfor %}
     </tbody>

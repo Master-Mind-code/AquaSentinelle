@@ -5,8 +5,9 @@ Il répond à deux questions, à deux moments :
   combien d'habitants y vivent, pourquoi ils sont exposés, ce qui s'y est déjà produit ;
 - dans les 48 HEURES (anticipation) : une forte pluie est-elle prévue sur des zones habitées exposées ?
 
-Le classement est explicable : on trie par habitants en risque élevé ou très élevé, et chaque ligne dit pourquoi
-(mécanisme dominant, cause principale). Les chiffres restent provisoires tant que la carte n'est pas validée (T55).
+Le classement est explicable : une note de priorité combine trois mesures publiées de la carte v0, et chaque ligne
+donne ses trois composantes et le mécanisme dominant, pour qu'un rang puisse être discuté plutôt que subi.
+Les chiffres restent provisoires tant que la carte n'est pas validée (T55).
 """
 from __future__ import annotations
 
@@ -26,6 +27,24 @@ from src.risk import niveau_pluie
 REGION = "District d'Abidjan"
 NB_CARREAUX = 15
 STATUT_EXPORT = "provisoire : carte v0 non validée (T55)"
+
+# Note de priorité des communes : trois mesures de la carte v0, pondérées. Aucun coefficient n'est appris ni ajusté
+# sur un résultat ; ils sont posés ici et affichés sur la page, donc discutables en revue.
+#   susceptibilité  part des bâtiments classés à risque dans la commune  — le terrain est-il défavorable ?
+#   exposition      habitants en risque élevé ou très élevé             — combien de personnes cela concerne-t-il ?
+#   antécédents     nombre de sites constatés de la carte v0           — cela s'y est-il déjà produit ?
+# Chaque mesure est ramenée à 100 pour la commune la plus forte du périmètre : la note classe les communes ENTRE
+# ELLES. Elle ne mesure pas un risque absolu, et deux imports différents ne se comparent pas.
+PONDERATION = {"susceptibilite": 0.40, "exposition": 0.35, "antecedents": 0.25}
+
+# Les sites constatés de la carte v0 sont des repères, pas un historique exhaustif des événements (limite relevée
+# au contrôle de l'import T17) : 8 communes sur 13 n'en portent aucun. Un zéro ne veut donc pas dire
+# « il ne s'est jamais rien produit », mais « personne n'est encore allé voir ». Compter ce zéro comme une bonne
+# note ferait reculer au classement la commune la MOINS documentée, ce qui est l'inverse du but : la composante
+# est alors déclarée NON RELEVÉE, et son coefficient est redistribué sur les mesures disponibles.
+ANTECEDENTS_PARTIELS = ("les sites constatés de la carte v0 sont des repères, pas un historique exhaustif : "
+                        "une commune sans site constaté n'a pas été relevée, et sa note est alors calculée sur "
+                        "les deux autres mesures")
 
 
 _cache: dict = {}
@@ -64,17 +83,56 @@ def communes_prioritaires(cx: Connection) -> list[dict]:
     rows = cx.execute(text("""
         SELECT c.id, c.nom, c.methode, c.batiments, c.batiments_risque, c.part_risque_pct, c.population, c.population_risque,
                (SELECT count(*) FROM site_constate s WHERE s.commune_id = c.id) AS sites_constates
-        FROM commune c ORDER BY c.population_risque DESC, c.nom
+        FROM commune c
     """)).all()
     detail = _par_commune(cx)
     sortie = []
-    for rang, r in enumerate(rows, 1):
-        d = {"rang": rang, **dict(r._mapping), **{k: v for k, v in detail.get(r.id, {}).items() if k != "commune_id"}}
+    for r in rows:
+        d = {**dict(r._mapping), **{k: v for k, v in detail.get(r.id, {}).items() if k != "commune_id"}}
         pente, basse = d.get("habitants_pente") or 0, d.get("habitants_zone_basse") or 0
         d["part_pente_pct"] = round(100 * pente / (pente + basse), 1) if pente + basse else None
         d["mecanisme"] = None if not pente + basse else "glissement" if pente > basse else "inondation"
         sortie.append(d)
-    return sortie
+    return _noter(sortie)
+
+
+MESURES = {"susceptibilite": "part_risque_pct", "exposition": "population_risque",
+           "antecedents": "sites_constates"}
+
+
+def _noter(communes: list[dict]) -> list[dict]:
+    """Note de priorité (PONDERATION), puis rang. Chaque composante est gardée à côté de la note : la page et
+    l'export CSV en affichent le détail, pour qu'un rang soit justifiable ligne par ligne.
+
+    Une composante NON RELEVÉE vaut None, pas 0 : son coefficient est redistribué sur les mesures disponibles,
+    au prorata. Une commune où personne n'est encore allé voir n'est donc ni récompensée ni pénalisée par ce
+    manque ; elle est simplement notée sur ce que l'on sait d'elle, et la page indique sur quoi.
+
+    Une mesure absente partout ne départage personne, au lieu de départager au hasard.
+    """
+    maxima = {m: max((c.get(champ) or 0) for c in communes) if communes else 0 for m, champ in MESURES.items()}
+    for c in communes:
+        notes = {}
+        for m, champ in MESURES.items():
+            brut = c.get(champ) or 0
+            # « antecedents » : un zéro signifie « non relevé » (voir ANTECEDENTS_PARTIELS), pas « aucun événement ».
+            if maxima[m] == 0 or (m == "antecedents" and not brut):
+                notes[m] = None
+            else:
+                notes[m] = round(100 * brut / maxima[m], 1)
+        connues = {m: n for m, n in notes.items() if n is not None}
+        total = sum(PONDERATION[m] for m in connues)
+        c["notes"] = notes
+        c["mesures_relevees"] = sorted(connues)
+        # Coefficients redistribués au prorata des mesures disponibles : la note reste sur une échelle de 0 à 100.
+        c["coefficients_retenus"] = {m: round(PONDERATION[m] / total, 3) for m in connues} if total else {}
+        c["score_priorite"] = round(sum(PONDERATION[m] * n for m, n in connues.items()) / total, 1) if total else 0.0
+        # Composante qui pèse le plus dans la note : c'est la raison à donner en premier sur la ligne.
+        c["raison_principale"] = max(connues, key=lambda m: PONDERATION[m] * connues[m]) if connues else None
+    communes.sort(key=lambda c: (-c["score_priorite"], -(c["population_risque"] or 0), c["nom"]))
+    for rang, c in enumerate(communes, 1):
+        c["rang"] = rang
+    return communes
 
 
 def carreaux_prioritaires(cx: Connection, commune_id: str | None = None, limite: int = NB_CARREAUX) -> list[dict]:
@@ -163,6 +221,7 @@ def tableau_de_bord(cx: Connection, aujourdhui: date | None = None) -> dict:
     p = synthese["population"]
     synthese["part_population_risque_pct"] = round(100 * synthese["population_risque"] / p, 1) if p else None
     return {**_entete(cx), "synthese": synthese, "anticipation": anticipation(cx, communes, aujourdhui),
+            "ponderation": PONDERATION, "antecedents_partiels": ANTECEDENTS_PARTIELS,
             "communes": communes, "carreaux": carreaux_prioritaires(cx), "evenements": evenements(cx)}
 
 
@@ -188,11 +247,19 @@ def _csv(colonnes: list[tuple[str, str]], lignes: list[dict]) -> str:
 
 
 def csv_communes(cx: Connection) -> str:
-    return _csv([("rang", "rang"), ("nom", "commune"), ("population_risque", "habitants en risque élevé ou très élevé"),
+    lignes = communes_prioritaires(cx)
+    for c in lignes:  # les composantes à plat : un tableur ne descend pas dans un objet imbriqué
+        c.update({f"note_{m}": v for m, v in c["notes"].items()})
+        c["notee_sur"] = ", ".join(c["mesures_relevees"]) or "aucune mesure"
+    return _csv([("rang", "rang"), ("nom", "commune"), ("score_priorite", "note de priorité (0 à 100)"),
+                 ("note_susceptibilite", "dont susceptibilité (coef. 0,40)"),
+                 ("note_exposition", "dont exposition (coef. 0,35)"),
+                 ("note_antecedents", "dont antécédents (coef. 0,25)"),
+                 ("population_risque", "habitants en risque élevé ou très élevé"),
                  ("habitants_tres_eleve", "dont très élevé"), ("population", "habitants"),
                  ("part_risque_pct", "part des bâtiments à risque (%)"), ("mecanisme", "mécanisme dominant"),
                  ("part_pente_pct", "part des exposés sur une pente (%)"), ("cause_principale", "cause la plus fréquente"),
-                 ("sites_constates", "sites constatés")], communes_prioritaires(cx))
+                 ("sites_constates", "sites constatés"), ("notee_sur", "note calculée sur")], lignes)
 
 
 def csv_carreaux(cx: Connection, commune_id: str | None = None, limite: int = 100) -> str:
