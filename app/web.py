@@ -11,6 +11,7 @@ from markupsafe import Markup, escape
 from sqlalchemy import text
 
 from app.settings import ROOT, reglages
+from src.messages import MODELES
 
 gabarits = Jinja2Templates(directory=ROOT / "app" / "templates")
 NIVEAUX = {"vert": "Vert", "orange": "Orange", "rouge": "Rouge"}
@@ -21,13 +22,25 @@ STATUTS = {"envoyee": "Envoyée", "annulee": "Annulée (pluie retombée)", "reje
 LECTURES = {"observee": "pluie observée", "prevision": "pluie prévue"}
 
 
+def statique(chemin: str) -> str:
+    """URL d'un fichier de app/static suivie de sa date de modification (?v=…) : le navigateur recharge
+    la feuille de style ou le script dès qu'il change, au lieu de garder une ancienne copie en cache."""
+    try:
+        version = int((ROOT / "app" / "static" / chemin).stat().st_mtime)
+    except OSError:
+        return f"/static/{chemin}"
+    return f"/static/{chemin}?v={version}"
+
+
 def icone(nom: str, classe: str = "", titre: str = "") -> Markup:
     """Icône Lucide du sprite app/static/icones.svg. Décorative (aria-hidden) sauf si un titre est donné."""
     aria = f'role="img" aria-label="{escape(titre)}"' if titre else 'aria-hidden="true"'
-    return Markup(f'<svg class="ic {escape(classe)}" {aria}><use href="/static/icones.svg#{escape(nom)}"></use></svg>')
+    sprite = statique("icones.svg")
+    return Markup(f'<svg class="ic {escape(classe)}" {aria}><use href="{sprite}#{escape(nom)}"></use></svg>')
 
 
-gabarits.env.globals.update(NIVEAUX=NIVEAUX, CLASSES=CLASSES, STATUTS=STATUTS, LECTURES=LECTURES, icone=icone)
+gabarits.env.globals.update(NIVEAUX=NIVEAUX, CLASSES=CLASSES, STATUTS=STATUTS, LECTURES=LECTURES, icone=icone,
+                            statique=statique, MESSAGES_SMS=MODELES)
 
 
 def duree(ms: int | None) -> str:
@@ -45,6 +58,17 @@ def duree(ms: int | None) -> str:
 
 
 gabarits.env.filters["duree"] = duree
+
+
+def nombre(v, decimales: int = 0) -> str:
+    """2063018 -> « 2 063 018 » ; 30.25 avec decimales=1 -> « 30,3 » (espace fine insécable, virgule)."""
+    if v is None:
+        return "–"
+    texte = f"{float(v):,.{decimales}f}"
+    return texte.replace(",", " ").replace(".", ",")
+
+
+gabarits.env.filters["nombre"] = nombre
 
 
 def unite(source: str | None) -> str:
@@ -85,15 +109,37 @@ def verifier_csrf(request: Request, jeton: str) -> None:
 
 
 def rendu(request: Request, gabarit: str, **ctx):
+    # Toutes les pages partagent un seul fichier HTML ; le nom historique
+    # du gabarit sélectionne la branche de contenu correspondante.
+    ctx["page"] = gabarit.removesuffix(".html")
     op = request.session.get("op")
     ctx.update(request=request, csrf=jeton_csrf(request), op=op, chemin=request.url.path,
                base_url=reglages().base_url, bot=reglages().telegram_bot_nom,
                nav=compteurs_navigation() if op else {})
-    return gabarits.TemplateResponse(request, gabarit, ctx)
+    return gabarits.TemplateResponse(request, "index.html", ctx)
+
+
+def compte_en_session(request: Request) -> dict | None:
+    """Opérateur de la session, RELU en base à chaque requête (M1) : un compte désactivé perd l'accès
+    immédiatement (session vidée) et un changement de rôle s'applique sans reconnexion."""
+    op = request.session.get("op")
+    if not op:
+        return None
+    from app.db import transaction
+    with transaction() as cx:
+        r = cx.execute(text("SELECT identifiant, nom, role FROM operateur WHERE identifiant = :i AND actif"),
+                       {"i": op.get("identifiant")}).first()
+    if r is None:
+        request.session.clear()
+        return None
+    frais = {"identifiant": r.identifiant, "nom": r.nom, "role": r.role}
+    if frais != op:
+        request.session["op"] = frais
+    return frais
 
 
 def operateur(request: Request) -> dict:
-    op = request.session.get("op")
+    op = compte_en_session(request)
     if not op:
         raise HTTPException(303, headers={"Location": f"/connexion?suite={request.url.path}"})
     return op

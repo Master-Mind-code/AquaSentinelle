@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query'
+import { cles } from '@/lib/cles'
+import { lireCapteurs, lireScoresZone, lireTableauDeBord, type TableauDeBord } from './api'
+
+/** Cadence de rafraîchissement conseillée par le contrat (API_CONSOLE.md §4) pour le tableau de bord. */
+export const RAFRAICHISSEMENT_MS = 60_000
+
+
+/**
+ * Tableau de bord, rafraîchi chaque minute. Partagé par l'écran et la coquille ;
+ * `select` permet à chaque consommateur de n'extraire que ce qu'il affiche (pas de rendu inutile).
+ */
+export function useTableauDeBord<T = TableauDeBord>(select?: (donnees: TableauDeBord) => T) {
+  return useQuery({
+    queryKey: cles.tableauDeBord,
+    queryFn: ({ signal }) => lireTableauDeBord(signal),
+    refetchInterval: RAFRAICHISSEMENT_MS,
+    select,
+  })
+}
+
+/** Liste détaillée des capteurs (dernière mesure, batterie, silence), au même rythme que le tableau de bord. */
+export function useCapteurs() {
+  return useQuery({
+    queryKey: cles.commandement.capteurs(),
+    queryFn: ({ signal }) => lireCapteurs(signal),
+    refetchInterval: RAFRAICHISSEMENT_MS,
+  })
+}
+
+/**
+ * Historique des scores d'une zone : chargé seulement quand le panneau de détail est ouvert,
+ * rafraîchi au rythme du tableau de bord tant qu'il reste ouvert.
+ */
+export function useScoresZone(zoneId: string | null) {
+  return useQuery({
+    queryKey: cles.commandement.scoresZone(zoneId ?? ''),
+    queryFn: ({ signal }) => lireScoresZone(zoneId as string, signal),
+    enabled: zoneId !== null,
+    refetchInterval: RAFRAICHISSEMENT_MS,
+    // Pas de keepPreviousData : afficher l'historique d'une autre zone pendant le chargement serait trompeur.
+  })
+}

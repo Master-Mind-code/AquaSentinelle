@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.db import transaction
 from app.services import abonnes, pluviometre, points
+from app.services.console import etat_zones, rivieres
 from app.settings import reglages
 from app.web import rendu, verifier_csrf
 from src.canaux import canal
@@ -17,18 +18,6 @@ from src.canaux import canal
 router = APIRouter()
 TAILLE_MAX_PHOTO = 12 * 1024 * 1024
 ID_POINT = re.compile(r"^[A-Z]{3}-\d{3}$")
-
-
-def etat_zones(cx) -> list[dict]:
-    return [dict(r._mapping) for r in cx.execute(text("""
-        SELECT z.id, z.nom, z.region, z.type, ST_Y(z.centre) AS lat, ST_X(z.centre) AS lon,
-               e.niveau AS niveau_annonce, s.niveau AS niveau_calcule, s.pluie_24h_mm, s.source, s.calcule_le
-        FROM zone z
-        LEFT JOIN etat_zone e ON e.zone_id = z.id
-        LEFT JOIN LATERAL (SELECT niveau, pluie_24h_mm, source, calcule_le FROM score_risque
-                           WHERE zone_id = z.id ORDER BY calcule_le DESC LIMIT 1) s ON true
-        ORDER BY (z.region = 'District d''Abidjan') DESC, z.region, z.nom
-    """))]
 
 
 @router.get("/sante")
@@ -56,14 +45,7 @@ def api_zones():
 def api_rivieres():
     """Stations de rivière (cellules GloFAS), seuils de crue et pic de débit prévu sur 7 jours."""
     with transaction() as cx:
-        rows = cx.execute(text("""
-            SELECT r.zone_id, r.nom, z.nom AS ville, ST_Y(r.position) AS lat, ST_X(r.position) AS lon,
-                   r.seuil_orange, r.seuil_rouge,
-                   (SELECT max(debit_m3s) FROM mesure_debit m WHERE m.zone_id = r.zone_id AND m.prevision
-                      AND m.jour BETWEEN current_date AND current_date + 7) AS pic_prevu
-            FROM riviere r JOIN zone z ON z.id = r.zone_id ORDER BY r.nom
-        """))
-        return JSONResponse([dict(r._mapping) for r in rows])
+        return JSONResponse([dict(r._mapping) for r in rivieres(cx)])
 
 
 @router.get("/api/points")

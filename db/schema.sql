@@ -67,6 +67,9 @@ ALTER TABLE observation ADD COLUMN IF NOT EXISTS est_caniveau_ia boolean;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS personne_visible_ia boolean;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS ia_analyse_le timestamptz;
 ALTER TABLE observation ADD COLUMN IF NOT EXISTS ia_tentatives integer NOT NULL DEFAULT 0;
+-- Traçabilité d'une décision humaine, pour l'annuler exactement (DEC-26) : état d'avant la décision
+ALTER TABLE observation ADD COLUMN IF NOT EXISTS classe_avant_decision text;
+ALTER TABLE observation ADD COLUMN IF NOT EXISTS motif_avant_decision text;
 
 -- Étiquetage à deux personnes pour constituer le jeu de photos (S24)
 CREATE TABLE IF NOT EXISTS etiquette (
@@ -100,6 +103,9 @@ CREATE TABLE IF NOT EXISTS releve_pluviometre (
   valide_par  text
 );
 CREATE INDEX IF NOT EXISTS releve_zone_jour_idx ON releve_pluviometre (zone_id, jour);
+-- Moment de la décision et motif d'avant (annulation exacte, DEC-26)
+ALTER TABLE releve_pluviometre ADD COLUMN IF NOT EXISTS decide_le timestamptz;
+ALTER TABLE releve_pluviometre ADD COLUMN IF NOT EXISTS motif_avant_decision text;
 
 -- Crues de fleuves : une station virtuelle par zone fluviale (cellule GloFAS), seuils issus de 40 ans de débits
 CREATE TABLE IF NOT EXISTS riviere (
@@ -141,6 +147,12 @@ CREATE TABLE IF NOT EXISTS signalement (
   valide_par    text
 );
 CREATE INDEX IF NOT EXISTS signalement_position_idx ON signalement USING gist (position);
+-- Moment de la décision et état d'avant (« résolu » peut suivre « validé ») : annulation exacte (DEC-26)
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS decide_le timestamptz;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS statut_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS valide_par_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS motif_avant_decision text;
+ALTER TABLE signalement ADD COLUMN IF NOT EXISTS decide_le_avant_decision timestamptz;
 
 -- Lieux sûrs : sites de regroupement, écoles, mairies… saisis par les opérateurs
 CREATE TABLE IF NOT EXISTS lieu_sur (
@@ -291,3 +303,144 @@ LEFT JOIN LATERAL (
   ORDER BY recu_le DESC LIMIT 1
 ) o ON true
 WHERE p.actif;
+
+-- =====================================================================================================
+-- Recadrage « prévention » (T17) : carte des zones à risque v0 du géomaticien, 13 communes du District.
+-- Ces tables sont rechargées en bloc par scripts/importer_carte_v0.py (une version de carte à la fois).
+-- Niveaux de susceptibilité : tres_eleve / eleve / faible. Une susceptibilité n'est pas une prévision.
+-- =====================================================================================================
+
+-- Métadonnées de chaque couche importée : source, licence, date, et VALIDATION (T55) encore à faire
+CREATE TABLE IF NOT EXISTS couche_carte (
+  nom           text PRIMARY KEY,                 -- communes, batiments, carreaux_100m...
+  version       text NOT NULL,                    -- v0, v1...
+  sources       text NOT NULL,
+  licence       text NOT NULL,
+  date_donnees  text NOT NULL,                    -- date des données d'origine, affichée sur la carte
+  valide        boolean NOT NULL DEFAULT false,   -- false tant que la validation (T55) n'est pas faite
+  nb_objets     integer NOT NULL,
+  empreinte     text NOT NULL,                    -- SHA-256 des fichiers importés (reproductibilité)
+  importe_le    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS commune (
+  id                   text PRIMARY KEY,          -- ex. port-bouet
+  nom                  text NOT NULL UNIQUE,
+  osm_id               bigint,
+  methode              text NOT NULL CHECK (methode IN ('relief','plate')),  -- plate : zones basses sans relief marqué
+  contour              geometry(MultiPolygon, 4326) NOT NULL,
+  batiments            integer NOT NULL,
+  batiments_risque     integer NOT NULL,          -- élevé + très élevé
+  batiments_tres_eleve integer NOT NULL,
+  part_risque_pct      real NOT NULL,
+  population           integer NOT NULL,          -- WorldPop 2026, réparti sur les bâtiments
+  population_risque    integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS commune_contour_idx ON commune USING gist (contour);
+
+CREATE TABLE IF NOT EXISTS batiment (
+  id                   bigserial PRIMARY KEY,
+  commune_id           text NOT NULL REFERENCES commune(id),
+  niveau               text NOT NULL CHECK (niveau IN ('tres_eleve','eleve','faible')),
+  cause                text NOT NULL,             -- raison principale du classement (« pourquoi ici »)
+  habitants            real,
+  pente_deg            real,
+  hauteur_cours_eau_m  real,                      -- hauteur au-dessus du cours d'eau le plus proche (HAND)
+  bassin_amont_km2     real,
+  hauteur_m            real,                      -- hauteur du bâtiment (2023)
+  altitude_m           real,
+  zone_debordement     boolean NOT NULL,
+  construit_apres_2016 boolean,                   -- NULL : non mesuré
+  contour              geometry(Polygon, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS batiment_contour_idx ON batiment USING gist (contour);
+CREATE INDEX IF NOT EXISTS batiment_commune_idx ON batiment (commune_id, niveau);
+
+-- Carreaux de 100 m et 250 m : part des bâtiments à risque, population, cause principale
+CREATE TABLE IF NOT EXISTS carreau_risque (
+  id                 serial PRIMARY KEY,
+  taille_m           smallint NOT NULL CHECK (taille_m IN (100, 250)),
+  batiments          integer NOT NULL,
+  part_risque_pct    smallint NOT NULL CHECK (part_risque_pct BETWEEN 0 AND 100),
+  population         integer NOT NULL,
+  population_risque  integer NOT NULL,
+  cause              text NOT NULL,
+  contour            geometry(MultiPolygon, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS carreau_contour_idx ON carreau_risque USING gist (contour);
+
+-- Zones de débordement des cours d'eau : niveau 2 = moins de 1 m au-dessus du cours d'eau, 1 = de 1 à 2 m
+CREATE TABLE IF NOT EXISTS zone_debordement (
+  id       serial PRIMARY KEY,
+  niveau   smallint NOT NULL CHECK (niveau IN (1, 2)),
+  contour  geometry(MultiPolygon, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS zone_debordement_idx ON zone_debordement USING gist (contour);
+
+-- Cours d'eau calculés sur le relief (bassin versant d'au moins 1 km²)
+CREATE TABLE IF NOT EXISTS cours_eau (
+  id          serial PRIMARY KEY,
+  bassin_km2  real NOT NULL,
+  trace       geometry(MultiLineString, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cours_eau_idx ON cours_eau USING gist (trace);
+
+-- Sites où une inondation ou un glissement a été constaté (ONPC, État, District, presse) : sert à la validation
+CREATE TABLE IF NOT EXISTS site_constate (
+  id          serial PRIMARY KEY,
+  site        text NOT NULL,
+  commune_id  text REFERENCES commune(id),
+  type        text NOT NULL CHECK (type IN ('inondation','glissement')),
+  source      text NOT NULL,
+  position    geometry(Point, 4326) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quartier (
+  id          serial PRIMARY KEY,
+  nom         text NOT NULL,
+  type        text,
+  rang        smallint,
+  commune_id  text REFERENCES commune(id),
+  osm         text,
+  position    geometry(Point, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS quartier_nom_idx ON quartier (lower(nom));
+-- Recherche de quartier sans tenir compte des accents (« attecoube » trouve « Attécoubé ») : T26
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+-- ---------------------------------------------------------------------------------------------
+-- Étage d'arrivée de la livraison v0 de M2 (T17, M4) : les attributs d'origine sont conservés en
+-- JSONB, avant projection dans le modèle métier ci-dessus (commune, batiment, carreau_risque).
+-- ---------------------------------------------------------------------------------------------
+-- Livraison cartographique v0 de M2 (T17). Les attributs source restent en JSONB
+-- afin de préserver les champs des couches v0 jusqu'au modèle de données T19.
+CREATE TABLE IF NOT EXISTS t17_couche (
+  id              text PRIMARY KEY,
+  libelle         text NOT NULL,
+  categorie       text NOT NULL CHECK (categorie IN ('coeur', 'second_plan')),
+  format_source   text NOT NULL,
+  type_geometrie  text,
+  crs             integer NOT NULL DEFAULT 4326,
+  resolution_m    integer,
+  source_commit   text NOT NULL,
+  chemins_source  jsonb NOT NULL DEFAULT '[]'::jsonb,
+  dictionnaire    jsonb NOT NULL DEFAULT '{}'::jsonb,
+  nb_entites      bigint NOT NULL DEFAULT 0,
+  importee_le     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS t17_entite (
+  id              bigserial PRIMARY KEY,
+  couche_id       text NOT NULL REFERENCES t17_couche(id) ON DELETE CASCADE,
+  source_id       text NOT NULL,
+  commune         text,
+  attributs       jsonb NOT NULL DEFAULT '{}'::jsonb,
+  geom            geometry(Geometry, 4326) NOT NULL,
+  source_commit   text NOT NULL,
+  UNIQUE (couche_id, source_id)
+);
+
+CREATE INDEX IF NOT EXISTS t17_entite_geom_gist ON t17_entite USING gist (geom);
+CREATE INDEX IF NOT EXISTS t17_entite_couche_commune_idx ON t17_entite (couche_id, commune);
+CREATE INDEX IF NOT EXISTS t17_entite_attributs_gin ON t17_entite USING gin (attributs);
+CREATE INDEX IF NOT EXISTS zone_contour_gist ON zone USING gist (contour);

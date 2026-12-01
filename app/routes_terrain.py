@@ -8,7 +8,8 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import text
 
 from app.db import journaliser, transaction
-from app.services import aide, capteurs, pluie, signalements
+from app.services import aide, capteurs, console, pluie, signalements
+from app.services.decision import DecisionDejaPrise
 from app.services.signalements import zone_proche
 from app.settings import reglages
 from app.web import admin, operateur, rendu, verifier_csrf
@@ -28,11 +29,7 @@ def _coordonnees(lat: float, lon: float) -> None:
 @router.get("/operateur/aide")
 def page_aide(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        demandes = cx.execute(text("""
-            SELECT d.*, ST_Y(d.position) AS lat, ST_X(d.position) AS lon, z.nom AS zone
-            FROM demande_aide d LEFT JOIN zone z ON z.id = d.zone_id
-            ORDER BY (d.statut IN ('recue','transmise')) DESC, d.recu_le DESC LIMIT 100
-        """)).all()
+        demandes = console.demandes_aide(cx)
     return rendu(request, "op_aide.html", demandes=demandes, situations=aide.SITUATIONS, statuts=aide.STATUTS)
 
 
@@ -55,7 +52,12 @@ def decider_signalement(request: Request, sid: int, csrf: str = Form(""), decisi
                         op=Depends(operateur)):
     verifier_csrf(request, csrf)
     with transaction() as cx:
-        signalements.decider(cx, sid, decision, op["identifiant"])
+        try:
+            signalements.decider(cx, sid, decision, op["identifiant"])
+        except DecisionDejaPrise as e:  # déjà traité par un autre opérateur ou automatiquement
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         journaliser(cx, "signalement", f"signalement {sid} : {decision} par {op['identifiant']}")
     return RedirectResponse("/operateur/signalements", status_code=303)
 
@@ -75,10 +77,7 @@ def photo_signalement(nom: str, op=Depends(operateur)):
 @router.get("/operateur/lieux")
 def page_lieux(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        lieux = cx.execute(text("""
-            SELECT l.*, ST_Y(l.position) AS lat, ST_X(l.position) AS lon, z.nom AS zone
-            FROM lieu_sur l LEFT JOIN zone z ON z.id = l.zone_id ORDER BY l.actif DESC, z.nom, l.nom
-        """)).all()
+        lieux = console.lieux(cx)
     return rendu(request, "op_lieux.html", lieux=lieux, types=TYPES_LIEUX)
 
 
@@ -110,21 +109,10 @@ def basculer_lieu(request: Request, lid: int, csrf: str = Form(""), op=Depends(o
 
 # --- Capteurs ------------------------------------------------------------------------------------
 
-def _liste_capteurs(cx):
-    return cx.execute(text("""
-        SELECT c.*, ST_Y(c.position) AS lat, ST_X(c.position) AS lon, z.nom AS zone, m.niveau_cm, m.le, m.batterie_v,
-               (c.dernier_signal IS NOT NULL AND c.dernier_signal < now() - make_interval(mins => 60)) AS muet
-        FROM capteur c JOIN zone z ON z.id = c.zone_id
-        LEFT JOIN LATERAL (SELECT niveau_cm, le, batterie_v FROM mesure_niveau WHERE capteur_id = c.id
-                           ORDER BY le DESC, id DESC LIMIT 1) m ON true
-        ORDER BY c.actif DESC, c.id
-    """)).all()
-
-
 @router.get("/operateur/capteurs")
 def page_capteurs(request: Request, op=Depends(operateur)):
     with transaction() as cx:
-        return rendu(request, "op_capteurs.html", capteurs=_liste_capteurs(cx), zones=pluie.zones(cx), cle=None)
+        return rendu(request, "op_capteurs.html", capteurs=console.capteurs(cx), zones=pluie.zones(cx), cle=None)
 
 
 @router.post("/operateur/capteurs")
@@ -142,7 +130,7 @@ def ajouter_capteur(request: Request, csrf: str = Form(""), capteur_id: str = Fo
             cle = capteurs.creer(cx, capteur_id, nom[:80], zone_id, lat, lon, seuil_orange_cm, seuil_rouge_cm, simule == "oui")
         except ValueError as e:
             raise HTTPException(400, str(e))
-        return rendu(request, "op_capteurs.html", capteurs=_liste_capteurs(cx), zones=pluie.zones(cx),
+        return rendu(request, "op_capteurs.html", capteurs=console.capteurs(cx), zones=pluie.zones(cx),
                      cle={"id": capteur_id, "valeur": cle})
 
 

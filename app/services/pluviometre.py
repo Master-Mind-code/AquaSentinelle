@@ -8,9 +8,10 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.db import journaliser
+from app.services.decision import DecisionDejaPrise, compter_pour_fiabilite
 from app.services.pluie import enregistrer
 from app.settings import config_zones, reglages
-from src.recoupement import decider_releve, fiabilite
+from src.recoupement import decider_releve
 
 
 def _consolider(cx: Connection, zone_id: str, jour: date) -> None:
@@ -46,7 +47,8 @@ def enregistrer_releve(cx: Connection, zone_id: str, relais, pluie_mm: float, jo
     # un relevé concordant valide aussi les relevés restés en attente qu'il confirme
     if statut == "valide" and motif.startswith("concorde"):
         cx.execute(text("""
-            UPDATE releve_pluviometre SET statut = 'valide', valide_par = 'automatique', motif = 'confirmé par un 2e relevé'
+            UPDATE releve_pluviometre SET statut = 'valide', valide_par = 'automatique', motif = 'confirmé par un 2e relevé',
+                   decide_le = now()
             WHERE zone_id = :z AND jour = :j AND statut = 'a_valider' AND id <> :i
               AND abs(pluie_mm - :mm) <= greatest(10, 0.3 * greatest(pluie_mm, :mm))
         """), {"z": zone_id, "j": jour, "i": rid, "mm": pluie_mm})
@@ -56,16 +58,18 @@ def enregistrer_releve(cx: Connection, zone_id: str, relais, pluie_mm: float, jo
 
 
 def decider_releve_operateur(cx: Connection, releve_id: int, decision: str, operateur: str) -> None:
+    """UPDATE conditionnel : DecisionDejaPrise (409) si le relevé n'est plus « à vérifier »."""
     if decision not in ("valide", "rejete"):
         raise ValueError("décision : valide ou rejete")
-    r = cx.execute(text("SELECT * FROM releve_pluviometre WHERE id = :i"), {"i": releve_id}).one()
-    cx.execute(text("UPDATE releve_pluviometre SET statut = :d, valide_par = :o, motif = :m WHERE id = :i"),
-               {"d": decision, "o": operateur, "m": f"décision de {operateur}", "i": releve_id})
-    if r.relais_id is not None and r.statut == "a_valider":
-        col = "nb_confirmees" if decision == "valide" else "nb_rejetees"
-        c = cx.execute(text(f"UPDATE relais SET {col} = {col} + 1 WHERE id = :r RETURNING nb_confirmees, nb_rejetees"),
-                       {"r": r.relais_id}).one()
-        cx.execute(text("UPDATE relais SET fiabilite = :f WHERE id = :r"),
-                   {"f": fiabilite(c.nb_confirmees, c.nb_rejetees), "r": r.relais_id})
+    r = cx.execute(text("""
+        UPDATE releve_pluviometre SET motif_avant_decision = motif,
+               statut = :d, valide_par = :o, motif = :m, decide_le = now()
+        WHERE id = :i AND statut = 'a_valider'
+        RETURNING relais_id, zone_id, jour
+    """), {"d": decision, "o": operateur, "m": f"décision de {operateur}", "i": releve_id}).first()
+    if r is None:
+        actuel = cx.execute(text("SELECT statut FROM releve_pluviometre WHERE id = :i"), {"i": releve_id}).scalar()
+        raise DecisionDejaPrise(f"relevé {releve_id} déjà traité ({actuel}) : rechargez la file")
+    compter_pour_fiabilite(cx, r.relais_id, decision)
     _consolider(cx, r.zone_id, r.jour)
     journaliser(cx, "pluviometre", f"relevé {releve_id} : {decision} par {operateur}")

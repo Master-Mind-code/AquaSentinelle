@@ -33,4 +33,7 @@ def appliquer_schema(cx: Connection | None = None) -> None:
 
 
 def journaliser(cx: Connection, type_: str, message: str) -> None:
+    """Ligne de journal. Les secrets (jeton Telegram, clés SMS…) sont masqués avant stockage."""
+    from app.securite import masquer_secrets
+    message = masquer_secrets(message)
     cx.execute(text("INSERT INTO journal (type, message) VALUES (:t, :m)"), {"t": type_, "m": message[:2000]})

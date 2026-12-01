@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+
+<html lang="fr"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-container-highest":"#d1e4fe","tertiary-fixed-dim":"#56d8e6","surface-dim":"#c9dcf5","secondary-fixed-dim":"#b0c9e8","on-primary":"#ffffff","tertiary":"#00575e","primary-container":"#1769aa","primary":"#005087","surface-container":"#e4efff","on-tertiary-container":"#95f3ff","tertiary-container":"#00717a","secondary":"#49607c","on-secondary-fixed-variant":"#314863","on-secondary-fixed":"#011d35","outline-variant":"#c1c7d2","on-surface-variant":"#414750","secondary-fixed":"#d1e4ff","on-secondary-container":"#4b637e","error-container":"#ffdad6","on-tertiary":"#ffffff","on-error-container":"#93000a","background":"#f8f9ff","surface-container-lowest":"#ffffff","tertiary-fixed":"#8af2ff","surface-bright":"#f8f9ff","secondary-container":"#c7dfff","inverse-primary":"#9dcaff","on-background":"#091d2f","primary-fixed":"#d1e4ff","inverse-surface":"#203245","on-error":"#ffffff","inverse-on-surface":"#e9f1ff","surface-variant":"#d1e4fe","on-surface":"#091d2f","primary-fixed-dim":"#9dcaff","surface-tint":"#0261a2","on-primary-fixed-variant":"#00497c","on-tertiary-fixed":"#001f23","error":"#ba1a1a","on-secondary":"#ffffff","on-primary-container":"#d4e6ff","surface-container-low":"#eef4ff","surface":"#f8f9ff","on-tertiary-fixed-variant":"#004f56","on-primary-fixed":"#001d36","surface-container-high":"#dae9ff","outline":"#717781"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"margin-desktop":"2rem","space-xs":"0.25rem","gutter-desktop":"1.5rem","space-sm":"0.5rem","space-xl":"1.5rem","gutter":"1rem","margin":"1rem","space-md":"0.75rem","space-2xl":"2rem","space-lg":"1rem"},"fontFamily":{"metric-numeral":["Inter"],"headline-md":["Inter"],"body-md":["Inter"],"label-sm":["Inter"],"label-lg":["Inter"],"body-lg":["Inter"],"headline-xl-mobile":["Inter"],"headline-lg":["Inter"],"headline-lg-mobile":["Inter"],"body-sm":["Inter"],"headline-xl":["Inter"],"label-md":["Inter"]},"fontSize":{"metric-numeral":["1.75rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-md":["1.125rem",{"lineHeight":"1.5rem","fontWeight":"600"}],"body-md":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"700"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0.01em","fontWeight":"600"}],"body-lg":["1rem",{"lineHeight":"1.5rem","fontWeight":"400"}],"headline-xl-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"700"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg-mobile":["1.25rem",{"lineHeight":"1.75rem","fontWeight":"600"}],"body-sm":["0.75rem",{"lineHeight":"1rem","fontWeight":"400"}],"headline-xl":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"700"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.02em","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-xl z-50 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="w-full h-full px-gutter-desktop flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-md"><img alt="Logo AquaSentinelle CI" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1Xgd9EYB_VBiM0K7MDujAmgebxTld2uQSiDs4Lnmry1hB1h5KUCwEHYoMp4896J0lNeFsOBf7FPTRPRgjwm3v2RPd8rTSKvUku-_ZcWETor2YatH3X7USBhQBtMJZicRx_FHbqR1ucKjCmMqGR-OqAp8jHb2jnXZYJf9kCOcgLMZJ2B_Fxvd7H2kVfpfPpxj1qbzWZQC2CEqkQnFMVe-fftM7Y8s-5PkRUkaAe0EklicrF91lBiKa2VGE07"/><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight text-primary font-bold">AquaSentinelle CI</span><span class="px-space-xs py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">RCI / ONPC</span></div><span class="font-label-sm text-label-sm text-on-surface-variant hidden lg:inline">Anticiper les risques. Protéger les populations. Agir à temps.</span></div></div><div class="hidden xl:flex items-center gap-space-xl bg-surface-container-low px-space-md py-1.5 rounded-lg border border-outline-variant/30"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span><span class="font-label-md text-label-md text-on-surface-variant">Abidjan (UTC+0) : <span class="font-bold text-on-surface">14:32:08</span></span></div><div class="h-3 w-px bg-outline-variant"></div><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span class="font-label-md text-label-md text-on-surface-variant">Capteurs: <strong class="text-on-surface">98.4%</strong></span></div><div class="h-3 w-px bg-outline-variant"></div><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary-container"></span><span class="font-label-md text-label-md text-on-surface-variant">Radar SODEXAM: <strong class="text-tertiary">En ligne</strong></span></div></div><div class="flex items-center gap-space-md"><div class="relative hidden md:block w-48 lg:w-64"><span class="material-symbols-outlined absolute left-2.5 top-2 text-on-surface-variant text-[18px]">search</span><input class="w-full h-8 pl-8 pr-space-sm bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/70 font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Rechercher bassin, station..." type="text"/></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><div class="flex items-center gap-space-xs pl-space-xs border-l border-outline-variant/40"><div class="flex flex-col text-right hidden sm:block"><span class="font-label-md text-label-md text-on-surface font-semibold leading-none">Superviseur CODIS</span><span class="font-label-sm text-label-sm text-on-surface-variant">Centre National</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-72 bg-surface-container-lowest z-40 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col h-full"><div class="p-space-md mx-space-sm mt-space-sm mb-space-xs rounded-lg bg-surface-container border border-outline-variant/30"><div class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Tutelle Institutionnelle</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">ONPC • SODEXAM • District Abidjan</div></div><div class="px-space-md py-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Navigation Opérationnelle</div><nav class="flex-1 px-space-sm space-y-1 overflow-y-auto" data-active-classes="bg-primary-container text-on-primary font-semibold"><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="centre-de-commandement" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span class="font-label-lg text-label-lg">Centre de Commandement</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="cartographie-du-risque" href="#"><span class="material-symbols-outlined text-[20px]">map</span><span class="font-label-lg text-label-lg">Cartographie du Risque</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="centre-d-alertes" href="#"><span class="material-symbols-outlined text-[20px]">warning</span><span class="font-label-lg text-label-lg">Centre d'Alertes</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="surveillance-pluviometrique" href="#"><span class="material-symbols-outlined text-[20px]">rainy</span><span class="font-label-lg text-label-lg">Surveillance Pluviométrique</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="rapports-et-terrain" href="#"><span class="material-symbols-outlined text-[20px]">assignment</span><span class="font-label-lg text-label-lg">Rapports & Terrain</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="verification-photos-et-ia" href="#"><span class="material-symbols-outlined text-[20px]">document_scanner</span><span class="font-label-lg text-label-lg">Vérification Photos & IA</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="parametres-et-seuils" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-label-lg text-label-lg">Paramètres & Seuils</span></a></nav><div class="p-space-sm border-t border-outline-variant/30"><div class="p-space-sm rounded-lg bg-error-container/60 text-on-error-container flex items-start gap-space-xs"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">sos</span><div><div class="font-label-sm text-label-sm font-bold">Lignes d'Urgence RCI</div><div class="font-body-sm text-body-sm mt-0.5">ONPC : <strong>180</strong> | SAMU : <strong>185</strong></div></div></div></div></div></aside><div class="pl-72"><div class="bg-error-container text-on-error-container px-gutter-desktop py-2 flex items-center justify-between text-body-sm font-body-sm font-semibold"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-error text-[20px] animate-pulse">campaign</span><span>VIGILANCE MÉTÉO EN COURS : Grand Abidjan - Risque d'inondations par ruissellement accru à Attécoubé, Yopougon et Cocody</span></div><span class="font-label-sm text-label-sm bg-error text-on-error px-2 py-0.5 rounded-lg">Alerte Orange</span></div><main class="w-full min-h-[calc(100vh-8rem)] pt-16 bg-surface px-gutter-desktop py-space-xl"><div class="flex flex-col w-full space-y-space-xl">
+<!-- En-tête de page & Note d'éthique civique -->
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="space-y-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-xs py-0.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm uppercase tracking-wider">Module d'Audit Qualité #04</span>
+<span class="flex items-center gap-1.5 text-on-surface-variant font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span>
+          Pipeline Actif • Sync CODIS Abidjan
+        </span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-primary tracking-tight">Vérification des Signalements Visuels & Audit IA</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+        Contrôle hydrologique par vision par ordinateur des caniveaux, exutoires et bassins d'écrêtement du District d'Abidjan. 
+        <span class="font-semibold text-primary">L'intelligence artificielle assiste la détection d'obstruction mais NE REMPLACE PAS la validation par un agent assermenté.</span>
+</p>
+</div>
+<!-- Badge Éthique Opérationnelle -->
+<div class="flex items-center gap-space-md p-space-md bg-surface-container-low rounded-xl max-w-md shrink-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[24px]">verified_user</span>
+</div>
+<div class="space-y-0.5">
+<div class="font-label-md text-label-md text-on-surface font-semibold">Responsabilité Décisionnelle Humaine</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-tight">Conforme au protocole de sécurité civile ONPC/DGDD - 2025. Chaque rejet ou validation génère un certificat d'audit horodaté.</div>
+</div>
+</div>
+</div>
+<!-- Métriques de la file de vérification (Bento Counters) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Métrique 1 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">File d'attente active</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-on-surface">07</span>
+<span class="font-label-sm text-label-sm text-error font-semibold">Urgents (2)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Koumassi, Cocody, Yopougon</span>
+</div>
+<div class="w-11 h-11 rounded-full bg-error-container/60 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[24px]">hourglass_top</span>
+</div>
+</div>
+<!-- Métrique 2 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Conformité Diagnostic IA</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-tertiary">94.2%</span>
+<span class="font-label-sm text-label-sm text-tertiary-container font-semibold">+1.8% ce mois</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sur 412 photos auditées</span>
+</div>
+<div class="w-11 h-11 rounded-full bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">task_alt</span>
+</div>
+</div>
+<!-- Métrique 3 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Délai moyen de revue</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-on-surface">3.4</span>
+<span class="font-label-md text-label-md text-on-surface-variant">min</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Objectif CODIS < 5 min</span>
+</div>
+<div class="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[24px]">timer</span>
+</div>
+</div>
+<!-- Métrique 4 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Modèle Inférencé</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-md text-headline-md text-primary font-bold">EcoDrain-Net</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-semibold">v2.1</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Weights : Abidjan-Hydro-Oct25</span>
+</div>
+<div class="w-11 h-11 rounded-full bg-secondary-container/50 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[24px]">memory</span>
+</div>
+</div>
+</div>
+<!-- Canvas Principal de Vérification Split (Photo & Bounding Boxes vs Évaluation & Actions) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- GAUCHE : Zone Photographique Grand Format & Boîtes IA (7 Colonnes) -->
+<div class="lg:col-span-7 flex flex-col space-y-space-md">
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Barre d'outils Photo & Sélecteur d'affichage de boîte -->
+<div class="px-space-md py-space-sm bg-surface-container-low flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs text-on-surface font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-[18px] text-primary">visibility</span>
+<span>Cliché Terrain N° 2025-1013-KOU88</span>
+</div>
+<div class="flex items-center gap-1 bg-surface-container-lowest p-0.5 rounded-lg">
+<button class="px-2 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm flex items-center gap-1 transition-colors" id="toggle-boxes" onclick="toggleOverlays()">
+<span class="material-symbols-outlined text-[14px]">layers</span>
+<span>Masquer IA</span>
+</button>
+<button class="px-2 py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1 transition-colors" onclick="zoomPhoto()">
+<span class="material-symbols-outlined text-[14px]">zoom_in</span>
+<span>100%</span>
+</button>
+<button class="px-2 py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1 transition-colors" onclick="contrastEnhance()">
+<span class="material-symbols-outlined text-[14px]">contrast</span>
+<span>Contraste Eau</span>
+</button>
+</div>
+</div>
+<!-- Image Container avec Bounding Boxes Décoratives et Réalistes -->
+<div class="relative w-full aspect-[4/3] bg-inverse-surface overflow-hidden group select-none">
+<!-- Image de fond du grand caniveau en béton -->
+<img class="w-full h-full object-cover transition-transform duration-300" data-alt="Wide-angle high-resolution ground-level photograph of a massive concrete open-air drainage canal in Abidjan Ivory Coast filled with muddy stormwater, dense accumulation of floating plastic beverage bottles and wooden debris clogging a secondary culvert, equatorial tropical daylight, overcast sky, realistic civic engineering inspection documentary style with raw urban infrastructure" id="field-photo" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBID8JzwCnF2pvZfvMLfEez_nr5CTFS7h8J8nEaTjuk7TwIXLGEIVWUiCCeykjb-UX1YpimwuZHMAvdbbDRnuzTOx7Rx0NM-9ua2ByB-eiuYlFb-4UHi9zitllR-xC8c914Ot_sCH1Q1Cd79xqSRgTXIbivZ9UlGQBe6gb6Fsk0IOFMgFM2FuwNi86_LqDziIHNMTWipMax3TIEGplEovWhv6VvVRERT32Rrt7myGedbgOzx7beYTSwkQ"/>
+<!-- Calque SVG / Overlay des Boîtes Détectées (Interactivité Visuelle) -->
+<div class="absolute inset-0 pointer-events-none transition-opacity duration-200" id="ai-overlay-container">
+<!-- Box 1 : Obstruction majeure par macro-déchets (Cadre Rouge #ba1a1a / error) -->
+<div class="absolute top-[38%] left-[22%] w-[48%] h-[36%] rounded-sm shadow-[0_0_0_2px_#ba1a1a] bg-error/10 pointer-events-auto cursor-pointer hover:bg-error/20 transition-colors">
+<div class="absolute -top-6 left-0 bg-error text-on-error px-2 py-0.5 rounded font-label-sm text-label-sm flex items-center gap-1 shadow-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">delete</span>
+<span>Obstruction macro-déchets • 96% certitude</span>
+</div>
+<div class="absolute bottom-1 right-1 bg-surface-container-lowest/90 px-1 py-0.5 rounded text-[10px] font-mono text-error font-bold">
+                VOL_ESTIMÉ: ~4.2 m³
+              </div>
+</div>
+<!-- Box 2 : Niveau d'eau visible (Cadre Cyan / tertiary-container) -->
+<div class="absolute top-[52%] left-[8%] w-[84%] h-[40%] rounded-sm shadow-[0_0_0_2px_#00717a] bg-tertiary-container/10 pointer-events-auto cursor-pointer hover:bg-tertiary-container/20 transition-colors">
+<div class="absolute -top-6 right-2 bg-tertiary-container text-on-tertiary-container px-2 py-0.5 rounded font-label-sm text-label-sm flex items-center gap-1 shadow-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">water</span>
+<span>Hauteur radier : 65% (Seuil critique : 75%)</span>
+</div>
+</div>
+<!-- Box 3 : Fissure de paroi / dégradation maçonnerie (Cadre Ambre / secondary-fixed-variant) -->
+<div class="absolute top-[18%] right-[6%] w-[24%] h-[32%] rounded-sm shadow-[0_0_0_2px_#b27b00] bg-[#b27b00]/10 pointer-events-auto cursor-pointer hover:bg-[#b27b00]/20 transition-colors">
+<div class="absolute -top-6 left-0 bg-[#b27b00] text-surface-container-lowest px-2 py-0.5 rounded font-label-sm text-label-sm flex items-center gap-1 shadow-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+<span>Dégradation maçonnerie • 78%</span>
+</div>
+</div>
+<!-- Réticule de centrage optique -->
+<div class="absolute top-4 left-4 flex items-center gap-1 bg-inverse-surface/80 text-inverse-on-surface px-2 py-1 rounded text-label-sm font-label-sm backdrop-blur-md">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+<span>LIVE AI INFERENCE COMPLETED (42ms)</span>
+</div>
+</div>
+</div>
+<!-- Métadonnées Techniques & Traces Horodatées Certifiées -->
+<div class="p-space-md grid grid-cols-2 sm:grid-cols-4 gap-space-sm bg-surface-container-lowest border-t-0">
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Date & Heure UTC</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[16px]">schedule</span>
+              13 Oct. 08:42:15
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Précision: ±0.2s</span>
+</div>
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Géolocalisation</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold flex items-center gap-1 truncate" title="5.3582° N, 4.0083° W">
+<span class="material-symbols-outlined text-primary text-[16px]">pin_drop</span>
+              5.3582°N, 4.0083°W
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rue 12 Koumassi</span>
+</div>
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Agent Emetteur</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[16px]">badge</span>
+              #08 - M. Traoré
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Agent Municipal Assermenté</span>
+</div>
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Matériel & Capture</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[16px]">smartphone</span>
+              Samsung A14
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">EXIF Authentifié SHA-256</span>
+</div>
+</div>
+</div>
+<!-- Mini-Carte Contextuelle du Point de Collecte -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-space-md">
+<div class="w-full sm:w-44 h-24 bg-cover bg-center rounded-lg shrink-0 shadow-inner" data-location="Koumassi Remblais, Abidjan, Ivory Coast" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAC87NhhpfhtRxULmAReYZAdTtBUoXham4AQIom9GaWZT-A9z9DkOWsu3gc94VNjGJi-A3anBohA2qQ27cPRXPnIXSjvnd8-dgJvJTu9KtiSY-Nf_0de7RDxLtJ3L4RYM-IJDsUQVA_vRhdVoyzK0V5IqAmWJ9Nx8BOzk-nHirQYSrKaPC-IhBawL7BtgMt8o8JAGusig_uJ4lxyVQM3_2t1GihvmiPlTElFhukijJR1YRLI-Q2FbG7lQ')"></div>
+<div class="flex-1 space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-bold uppercase">Bassin Versant</span>
+<span class="font-headline-md text-headline-md text-primary font-bold">Lagune Ébrié / Canal d'Anoumabo</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Ce tronçon draine les eaux pluviales de 3 quartiers précaires adjacents. Tout blocage au point 4.0083°W provoque une submersion de la chaussée principale sous 45 minutes en cas d'épisode convectif violent.
+          </p>
+<div class="flex items-center gap-space-md text-label-md font-label-md text-secondary">
+<span>Sens d'écoulement: <strong class="text-on-surface">Nord → Sud-Est</strong></span>
+<span>Radier: <strong class="text-on-surface">2.40 m x 1.80 m</strong></span>
+</div>
+</div>
+</div>
+</div>
+<!-- DROITE : Panneau d'Évaluation Décisionnelle & Formulaire d'Audit (5 Colonnes) -->
+<div class="lg:col-span-5 flex flex-col space-y-space-md">
+<!-- Fiche Synthèse IA -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm space-y-space-md">
+<div class="flex items-center justify-between pb-space-sm border-b-0">
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider">Diagnostic Algorithmique</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Rapport d'Analyse EcoDrain-Net</h2>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+            Alerte Seuil Dépassement
+          </span>
+</div>
+<!-- Jauges de colmatage et risque -->
+<div class="space-y-space-sm bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center justify-between font-label-md text-label-md">
+<span class="text-on-surface font-semibold">Taux de colmatage estimé :</span>
+<span class="font-headline-md text-headline-md text-error font-bold">68%</span>
+</div>
+<!-- Barre de progression colmatage -->
+<div class="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden flex">
+<div class="bg-error h-full rounded-full transition-all duration-500" style="width: 68%;"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Seuil d'alerte nominal : 50%</span>
+<span class="text-error font-semibold">+18% au-dessus du seuil</span>
+</div>
+</div>
+<!-- Typologie d'obstruction & Risque modélisé -->
+<div class="grid grid-cols-1 gap-space-sm">
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">category</span>
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Typologie des débris</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold">Bouteilles PET, troncs végétaux, résidus boueux et gravats</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-error text-[20px] shrink-0 mt-0.5">flood</span>
+<div class="space-y-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">Impact hydraulique modélisé</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold">Risque critique de refoulement en amont si pluie > 25 mm/h</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Formulaire de Décision de l'Opérateur Humain -->
+<form class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm space-y-space-md" id="audit-form" onsubmit="handleAuditSubmit(event)">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">how_to_reg</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Arbitrage de l'Auditeur CODIS</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Confirmez ou requalifiez le constat pour déclencher les équipes de salubrité.</p>
+</div>
+<!-- Options Radio de Qualification -->
+<div class="space-y-2">
+<label class="flex items-start gap-space-sm p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="mt-1 text-primary focus:ring-primary" name="audit_decision" type="radio" value="validated"/>
+<div class="space-y-0.5">
+<div class="font-label-md text-label-md text-on-surface font-bold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+                Diagnostic Validé (Obstruction Confirmée)
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">L'IA est corroborée par l'opérateur. L'état critique nécessite une intervention physique d'urgence.</p>
+</div>
+</label>
+<label class="flex items-start gap-space-sm p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input class="mt-1 text-primary focus:ring-primary" name="audit_decision" type="radio" value="overestimated"/>
+<div class="space-y-0.5">
+<div class="font-label-md text-label-md text-on-surface font-bold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#b27b00]"></span>
+                Surévaluation par l'IA (Obstruction Mineure)
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Déchets de surface minimes ne bloquant pas le lit d'écoulement du collecteur.</p>
+</div>
+</label>
+<label class="flex items-start gap-space-sm p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input class="mt-1 text-primary focus:ring-primary" name="audit_decision" type="radio" value="poor_framing"/>
+<div class="space-y-0.5">
+<div class="font-label-md text-label-md text-on-surface font-bold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+                Photo Inexploitable / Mauvais Cadrage
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Flou de bougé, contre-jour ou angle insuffisant pour apprécier le radier du caniveau.</p>
+</div>
+</label>
+<label class="flex items-start gap-space-sm p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input class="mt-1 text-primary focus:ring-primary" name="audit_decision" type="radio" value="unfounded"/>
+<div class="space-y-0.5">
+<div class="font-label-md text-label-md text-on-surface font-bold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+                Signalement Non Fondé / Erreur d'objet
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fausse alerte ou élément architectural confondu par l'algorithme de détection.</p>
+</div>
+</label>
+</div>
+<!-- Zone de Saisie : Commentaire Opérateur & Consigne d'Intervention -->
+<div class="space-y-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block" for="operator-note">
+            Instructions Spécifiques Opérationnelles (Transmises aux équipes terrain)
+          </label>
+<textarea class="w-full p-space-sm bg-surface-container-low text-on-surface rounded-lg font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary placeholder:text-on-surface-variant/60" id="operator-note" placeholder="Ex: Priorité haute: Déclencher brigade de curage avant l'orage prévu à 14h..." rows="3">Priorité haute: Déclencher brigade de curage d'urgence avant l'orage convectif prévu à 14h00. Prévoir camion hydrocureur pour extraction des embâcles sous la buse carrossable.</textarea>
+</div>
+<!-- Boutons d'Action Prioritaires Stylisés -->
+<div class="space-y-space-xs pt-space-xs">
+<!-- Action Principale Verte / Sécuritaire -->
+<button class="w-full h-11 px-space-md bg-tertiary-container hover:bg-tertiary text-on-tertiary rounded-lg font-label-lg text-label-lg flex items-center justify-center gap-space-xs shadow-md transition-all active:scale-[0.99]" type="submit">
+<span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+<span>Valider et Créer Ordre d'Intervention Curage</span>
+</button>
+<div class="grid grid-cols-2 gap-space-xs">
+<!-- Action Jaune : Contre-photo -->
+<button class="w-full h-9 px-space-sm bg-surface-container-highest hover:bg-surface-container text-primary rounded-lg font-label-md text-label-md flex items-center justify-center gap-1 transition-colors" onclick="requestRetake()" type="button">
+<span class="material-symbols-outlined text-[18px]">add_a_photo</span>
+<span class="truncate">Demander Contre-Photo</span>
+</button>
+<!-- Action Rouge : Sans suite -->
+<button class="w-full h-9 px-space-sm bg-surface-container-low hover:bg-error-container text-error rounded-lg font-label-md text-label-md flex items-center justify-center gap-1 transition-colors" onclick="dismissReport()" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+<span class="truncate">Classer sans suite</span>
+</button>
+</div>
+</div>
+</form>
+</div>
+</div>
+<!-- Historique Récent des Audits Visuels (Tableau Haute-Densité Opérationnelle) -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm space-y-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="space-y-0.5">
+<h3 class="font-headline-md text-headline-md text-on-surface">Historique Récent des Vérifications de Terrain</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Journal horodaté des 4 derniers arbitrages d'images validés par la cellule de commandement.</p>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Affichage temps réel • Filtre : 24h</span>
+<button class="p-1 rounded bg-surface-container-low hover:bg-surface-container text-primary">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+</button>
+</div>
+</div>
+<!-- Table Responsive Haute Précision -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-2.5 px-space-md rounded-l-lg">Réf. Signalement</th>
+<th class="py-2.5 px-space-md">Heure (UTC)</th>
+<th class="py-2.5 px-space-md">Commune & Localisation</th>
+<th class="py-2.5 px-space-md">Agent / Source</th>
+<th class="py-2.5 px-space-md">Diagnostic IA</th>
+<th class="py-2.5 px-space-md">Décision Superviseur</th>
+<th class="py-2.5 px-space-md rounded-r-lg text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y-0 space-y-1">
+<!-- Ligne 1 : Validé -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-space-md font-semibold text-primary font-mono text-label-md">#AQ-2025-1012</td>
+<td class="py-3 px-space-md text-on-surface">08:24:10</td>
+<td class="py-3 px-space-md">
+<div class="font-semibold text-on-surface">Adjamé Liberté</div>
+<div class="text-on-surface-variant text-[11px]">Canal exutoire Marché Gouro</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-primary">shield_person</span>
+                K. Yao (#04)
+              </span>
+</td>
+<td class="py-3 px-space-md">
+<span class="text-error font-medium">Obstruction 82% (Pneus)</span>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Ordre Curage Créé
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-primary" title="Voir fiche">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</td>
+</tr>
+<!-- Ligne 2 : Rejeté / Non fondé -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-space-md font-semibold text-primary font-mono text-label-md">#AQ-2025-1011</td>
+<td class="py-3 px-space-md text-on-surface">07:58:44</td>
+<td class="py-3 px-space-md">
+<div class="font-semibold text-on-surface">Cocody Riviera Palmeraie</div>
+<div class="text-on-surface-variant text-[11px]">Bassin de rétention B3</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-secondary">person</span>
+                Citoyen (App Civique)
+              </span>
+</td>
+<td class="py-3 px-space-md">
+<span class="text-on-surface-variant font-medium">Reflet d'eau (Faux positif 54%)</span>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                Rejeté (Non Fondé)
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-primary" title="Voir fiche">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</td>
+</tr>
+<!-- Ligne 3 : En cours de requalification -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-space-md font-semibold text-primary font-mono text-label-md">#AQ-2025-1010</td>
+<td class="py-3 px-space-md text-on-surface">07:42:01</td>
+<td class="py-3 px-space-md">
+<div class="font-semibold text-on-surface">Attécoubé Boribana</div>
+<div class="text-on-surface-variant text-[11px]">Dalot passage falaise</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-primary">shield_person</span>
+                S. Touré (#12)
+              </span>
+</td>
+<td class="py-3 px-space-md">
+<span class="text-error font-medium">Éboulement boueux (91%)</span>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                Transmis Génie Militaire
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-primary" title="Voir fiche">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</td>
+</tr>
+<!-- Ligne 4 : Validé avec intervention terminée -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-space-md font-semibold text-primary font-mono text-label-md">#AQ-2025-1009</td>
+<td class="py-3 px-space-md text-on-surface">06:55:12</td>
+<td class="py-3 px-space-md">
+<div class="font-semibold text-on-surface">Yopougon Sideci</div>
+<div class="text-on-surface-variant text-[11px]">Carrefour Saint-André</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[14px] text-primary">shield_person</span>
+                N. Bakayoko (#02)
+              </span>
+</td>
+<td class="py-3 px-space-md">
+<span class="text-[#b27b00] font-medium">Déchets plastiques 59%</span>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>
+                Curage Réalisé (100%)
+              </span>
+</td>
+<td class="py-3 px-space-md text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-primary" title="Voir fiche">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Script interactif discret pour les micro-interactions de zoom et bascule overlay -->
+<script>
+  let overlaysVisible = true;
+  let isZoomed = false;
+  let isHighContrast = false;
+
+  function toggleOverlays() {
+    const overlay = document.getElementById('ai-overlay-container');
+    const btn = document.getElementById('toggle-boxes');
+    if (!overlay || !btn) return;
+    overlaysVisible = !overlaysVisible;
+    if (overlaysVisible) {
+      overlay.style.opacity = '1';
+      btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">layers</span><span>Masquer IA</span>';
+      btn.className = 'px-2 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm flex items-center gap-1 transition-colors';
+    } else {
+      overlay.style.opacity = '0';
+      btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">layers_clear</span><span>Afficher IA</span>';
+      btn.className = 'px-2 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center gap-1 transition-colors';
+    }
+  }
+
+  function zoomPhoto() {
+    const img = document.getElementById('field-photo');
+    if (!img) return;
+    isZoomed = !isZoomed;
+    img.style.transform = isZoomed ? 'scale(1.25)' : 'scale(1)';
+  }
+
+  function contrastEnhance() {
+    const img = document.getElementById('field-photo');
+    if (!img) return;
+    isHighContrast = !isHighContrast;
+    img.style.filter = isHighContrast ? 'contrast(1.4) saturate(1.3)' : 'none';
+  }
+
+  function handleAuditSubmit(e) {
+    e.preventDefault();
+    const note = document.getElementById('operator-note').value;
+    alert("Dossier N° 2025-1013-KOU88 Validé !\nOrdre d'intervention transmis au district de Koumassi.\nConsigne : " + (note ? note : 'Ordre de curage nominal.'));
+  }
+
+  function requestRetake() {
+    const reason = prompt("Précisez la consigne de contre-photo pour l'Agent Traoré :", "Merci de prendre un angle vertical montrant la grille d'entrée du dalot.");
+    if (reason) {
+      alert("Notification d'urgence envoyée sur le terminal de terrain de l'agent #08 (M. Traoré).");
+    }
+  }
+
+  function dismissReport() {
+    if (confirm("Êtes-vous certain de classer ce signalement sans suite ? Un motif sera archivé dans les registres du CODIS.")) {
+      alert("Signalement classé sans suite. Statut mis à jour.");
+    }
+  }
+</script></main><footer class="w-full bg-surface-container-low border-t border-outline-variant/30 py-space-md px-gutter-desktop"><div class="flex flex-col md:flex-row items-center justify-between gap-space-sm font-body-sm text-body-sm text-on-surface-variant"><div>© 2025 République de Côte d'Ivoire • Ministère de l'Intérieur et de la Sécurité • ONPC / SODEXAM</div><div class="flex items-center gap-space-lg font-label-md text-label-md"><span>Latence télémétrie : <strong class="text-tertiary">1.2s</strong></span><span>Coordination CODIS Abidjan</span></div></div></footer></div></body></html>

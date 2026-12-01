@@ -9,12 +9,18 @@ import sys
 from datetime import date
 
 from app.db import journaliser, transaction
+from app.securite import masquer_secrets
 from app.services import alertes, capteurs, curage, pluie, score
+from app.services.decision import verrouiller_zone
 
 
 def traiter_zone(zone_id: str, aujourdhui: date | None = None) -> dict:
-    """Score + décision pour une zone, dans sa propre transaction (une zone en échec ne bloque pas les autres)."""
+    """Score + décision pour une zone, dans sa propre transaction (une zone en échec ne bloque pas les autres).
+
+    Verrou de zone (pg_advisory_xact_lock) pris avant toute lecture : une annulation de validation
+    (services.annulation) sur la même zone attend la fin du calcul, et inversement."""
     with transaction() as cx:
+        verrouiller_zone(cx, zone_id)
         sc = score.calculer(cx, zone_id, aujourdhui)
         if sc.get("niveau") is None:
             return {"score": sc}
@@ -34,9 +40,10 @@ def cycle_complet(collecte: bool = True, chirps: bool = True, aujourdhui: date |
         try:
             bilan["zones"][z] = traiter_zone(z, aujourdhui)
         except Exception as e:
-            bilan["zones"][z] = {"erreur": str(e)[:300]}
+            erreur = masquer_secrets(f"{type(e).__name__}: {e}")
+            bilan["zones"][z] = {"erreur": erreur[:300]}
             with transaction() as cx:
-                journaliser(cx, "erreur", f"cycle {z} : {e}")
+                journaliser(cx, "erreur", f"cycle {z} : {erreur}")
     with transaction() as cx:
         bilan["escalades"] = alertes.escalader(cx)
         bilan["curages_notifies"] = curage.notifier(cx, aujourdhui)

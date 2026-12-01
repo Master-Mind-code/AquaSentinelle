@@ -31,6 +31,14 @@ def verifier(cond: bool, quoi: str) -> None:
     echecs += 0 if cond else 1
 
 
+def verifier_page(rep: requests.Response, quoi: str) -> None:
+    """Page atteinte avec une session valide. requests suit les redirections : sans ce contrôle, une page
+    operateur demandee sans session renvoie /connexion avec un code 200 et serait comptee comme reussie.
+    Le script servant de garde-fou avant de declarer une tache terminee, un faux « ok » y est inacceptable."""
+    redirige = "/connexion" in rep.url
+    verifier(rep.status_code == 200 and not redirige, quoi + (" (renvoye vers la connexion)" if redirige else ""))
+
+
 def csrf(s: requests.Session, url: str) -> str:
     m = re.search(r'name="csrf" value="([^"]+)"', s.get(url).text)
     return m.group(1) if m else ""
@@ -68,14 +76,16 @@ def main() -> None:
     verifier("incorrect" in rep.text, "mauvais mot de passe refusé")
     rep = op.post(u + "/connexion", data={"csrf": jeton, "identifiant": r.admin_identifiant,
                                           "mot_de_passe": r.admin_mot_de_passe, "suite": "/operateur"})
-    verifier(rep.status_code == 200 and "Tableau de bord" in rep.text, "connexion administrateur")
+    verifier(rep.status_code == 200 and "Tableau de bord" in rep.text and "/connexion" not in rep.url,
+             "connexion administrateur")
     for chemin in ("/operateur/alertes", "/operateur/signalements", "/operateur/scores", "/operateur/points",
                    "/operateur/planche-qr", "/operateur/etiquetage", "/operateur/etiquetage/accord",
                    "/operateur/simulation", "/operateur/journal", "/operateur/abonnes", "/operateur/comptes",
                    "/operateur/api/points"):
-        verifier(op.get(u + chemin).status_code == 200, f"GET {chemin}")
+        verifier_page(op.get(u + chemin), f"GET {chemin}")
     qr = op.get(u + "/operateur/points/ATT-001/qr.png")
-    verifier(qr.status_code == 200 and qr.content[:4] == b"\x89PNG", "QR code PNG")
+    verifier(qr.status_code == 200 and qr.content[:4] == b"\x89PNG" and "/connexion" not in qr.url,
+             "QR code PNG")
 
     print("Préparation : point, abonné et relais neufs (le test est rejouable sur la même base)")
     import random

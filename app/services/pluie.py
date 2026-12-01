@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from app.securite import resume_erreur
 from app.db import journaliser
 from src import rain_sources as rs
 
@@ -95,25 +96,25 @@ def collecter(cx: Connection, aujourdhui: date | None = None, chirps: bool = Tru
             try:
                 b["imerg_jours"] = collecter_imerg(cx, z, aujourdhui, reglages().earthdata_token)
             except Exception as e:
-                b["erreur_imerg"] = str(e)[:200]
+                b["erreur_imerg"] = resume_erreur(e, 200)
                 journaliser(cx, "erreur", f"IMERG {z['id']} : {e}")
         try:
             b["prevision_jours"] = collecter_prevision(cx, z)
         except Exception as e:  # réseau, API indisponible : on continue avec les autres zones
-            b["erreur_prevision"] = str(e)[:200]
+            b["erreur_prevision"] = resume_erreur(e, 200)
             journaliser(cx, "erreur", f"prévision {z['id']} : {e}")
         try:
             n = collecter_debit(cx, z["id"])
             if n:
                 b["debit_jours"] = n
         except Exception as e:
-            b["erreur_debit"] = str(e)[:200]
+            b["erreur_debit"] = resume_erreur(e, 200)
             journaliser(cx, "erreur", f"débit {z['id']} : {e}")
         if chirps:
             try:
                 b["chirps_ajoutes"], b["chirps_absents"] = collecter_chirps(cx, z, aujourdhui)
             except Exception as e:
-                b["erreur_chirps"] = str(e)[:200]
+                b["erreur_chirps"] = resume_erreur(e, 200)
                 journaliser(cx, "erreur", f"CHIRPS {z['id']} : {e}")
         bilan[z["id"]] = b
     journaliser(cx, "collecte", str(bilan))

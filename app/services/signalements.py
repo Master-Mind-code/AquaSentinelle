@@ -11,8 +11,9 @@ from sqlalchemy.engine import Connection
 
 from app.db import journaliser
 from app.services import photos
+from app.services.decision import DecisionDejaPrise, compter_pour_fiabilite
 from app.settings import reglages
-from src.recoupement import decider_signalement, fiabilite
+from src.recoupement import decider_signalement
 
 TYPES = {"route_inondee": "Route inondée", "zone_inondee": "Quartier inondé", "danger": "Endroit dangereux",
          "caniveau": "Caniveau bouché", "autre": "Autre"}
@@ -63,23 +64,38 @@ def creer(cx: Connection, type_: str, lat: float, lon: float, precision_m: float
            "st": statut, "mo": motif}).scalar_one()
     if statut == "valide" and voisins:  # le 2e témoin confirme aussi les signalements restés en attente
         for v in voisins:
-            decider(cx, v, "valide", "automatique", "confirmé par un autre habitant à moins de 300 m")
+            decider(cx, v, "valide", "automatique", "confirmé par un autre habitant à moins de 300 m",
+                    strict=False)
     journaliser(cx, "signalement", f"{TYPES[type_]} ({lat:.5f}, {lon:.5f}) -> {statut} ({motif})")
     return {"id": sid, "statut": statut, "motif": motif}
 
 
-def decider(cx: Connection, sid: int, decision: str, par: str, motif: str | None = None) -> None:
-    if decision not in ("valide", "rejete", "resolu"):
+# décision -> états de départ acceptés (« résolu » s'applique aussi à un signalement déjà validé)
+DEPARTS = {"valide": ("a_valider",), "rejete": ("a_valider",), "resolu": ("a_valider", "valide")}
+
+
+def decider(cx: Connection, sid: int, decision: str, par: str, motif: str | None = None, strict: bool = True) -> bool:
+    """UPDATE conditionnel sur l'état de départ : un signalement déjà traité n'est pas réécrit
+    (DecisionDejaPrise si strict, sinon False). L'état d'avant la décision (statut, auteur, motif, moment) est
+    conservé pour que l'annulation le restaure exactement (DEC-26)."""
+    if decision not in DEPARTS:
         raise ValueError("décision : valide, rejete ou resolu")
-    s = cx.execute(text("SELECT relais_id, statut FROM signalement WHERE id = :i"), {"i": sid}).one()
-    cx.execute(text("UPDATE signalement SET statut = :d, valide_par = :p, motif = :m WHERE id = :i"),
-               {"d": decision, "p": par, "m": motif or f"décision de {par}", "i": sid})
-    if s.relais_id is not None and s.statut == "a_valider" and decision in ("valide", "rejete"):
-        col = "nb_confirmees" if decision == "valide" else "nb_rejetees"
-        c = cx.execute(text(f"UPDATE relais SET {col} = {col} + 1 WHERE id = :r RETURNING nb_confirmees, nb_rejetees"),
-                       {"r": s.relais_id}).one()
-        cx.execute(text("UPDATE relais SET fiabilite = :f WHERE id = :r"),
-                   {"f": fiabilite(c.nb_confirmees, c.nb_rejetees), "r": s.relais_id})
+    s = cx.execute(text("""
+        UPDATE signalement SET statut_avant_decision = statut, valide_par_avant_decision = valide_par,
+               motif_avant_decision = motif, decide_le_avant_decision = decide_le,
+               statut = :d, valide_par = :p, motif = :m, decide_le = now()
+        WHERE id = :i AND statut = ANY(:departs)
+        RETURNING relais_id, statut_avant_decision
+    """), {"d": decision, "p": par, "m": motif or f"décision de {par}", "i": sid,
+           "departs": list(DEPARTS[decision])}).first()
+    if s is None:
+        if strict:
+            actuel = cx.execute(text("SELECT statut FROM signalement WHERE id = :i"), {"i": sid}).scalar()
+            raise DecisionDejaPrise(f"signalement {sid} déjà traité ({actuel}) : rechargez la file")
+        return False
+    if s.statut_avant_decision == "a_valider":   # « résolu » après « validé » : le +1 a déjà été compté
+        compter_pour_fiabilite(cx, s.relais_id, decision)
+    return True
 
 
 def publics(cx: Connection) -> list[dict]:

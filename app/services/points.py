@@ -11,6 +11,7 @@ from sqlalchemy.engine import Connection
 from app.db import journaliser
 from app.securite import chiffrer, empreinte
 from app.services import ia, photos
+from app.services.decision import DecisionDejaPrise, compter_pour_fiabilite
 from app.settings import reglages
 from src.recoupement import classe_retenue, decider_statut, fiabilite
 
@@ -110,7 +111,8 @@ def enregistrer_observation(cx: Connection, point_id: str, relais, photo: bytes 
     # le recoupement valide aussi les signalements « bouché » restés en attente sur ce point
     if statut == "valide" and classe == "bouche" and autres:
         for autre in autres:
-            _decider(cx, autre, "valide", "automatique", "recoupé par une deuxième source indépendante")
+            _decider(cx, autre, "valide", "automatique", "recoupé par une deuxième source indépendante",
+                     strict=False)
         if relais_id is not None:  # confirmé par une autre source : compte pour la fiabilité
             r = cx.execute(text("UPDATE relais SET nb_confirmees = nb_confirmees + 1 WHERE id = :r "
                                 "RETURNING nb_confirmees, nb_rejetees"), {"r": relais_id}).one()
@@ -121,23 +123,29 @@ def enregistrer_observation(cx: Connection, point_id: str, relais, photo: bytes 
             "confiance_ia": confiance, "statut": statut, "motif": motif, "visages_floutes": visages}
 
 
-def _decider(cx: Connection, obs_id: int, decision: str, par: str, motif: str, classe: str | None = None) -> None:
-    o = cx.execute(text("SELECT id, relais_id, statut FROM observation WHERE id = :i"), {"i": obs_id}).one()
-    cx.execute(text("""
-        UPDATE observation SET statut = :d, valide_par = :par, valide_le = now(), motif = :m,
-               classe = COALESCE(:cl, classe)
-        WHERE id = :i
-    """), {"d": decision, "par": par, "m": motif, "cl": classe, "i": obs_id})
-    if o.relais_id is not None and o.statut == "a_valider":
-        col = "nb_confirmees" if decision == "valide" else "nb_rejetees"
-        r = cx.execute(text(f"UPDATE relais SET {col} = {col} + 1 WHERE id = :r RETURNING nb_confirmees, nb_rejetees"),
-                       {"r": o.relais_id}).one()
-        cx.execute(text("UPDATE relais SET fiabilite = :f WHERE id = :r"),
-                   {"f": fiabilite(r.nb_confirmees, r.nb_rejetees), "r": o.relais_id})
+def _decider(cx: Connection, obs_id: int, decision: str, par: str, motif: str, classe: str | None = None,
+             strict: bool = True) -> bool:
+    """Décide une observation « à vérifier ». UPDATE conditionnel : si elle a déjà été traitée (autre opérateur,
+    recoupement, IA), rien n'est modifié ; DecisionDejaPrise si strict, sinon False (recoupement automatique).
+    La classe et le motif d'avant la décision sont conservés pour une annulation exacte (DEC-26)."""
+    o = cx.execute(text("""
+        UPDATE observation SET classe_avant_decision = classe, motif_avant_decision = motif,
+               statut = :d, valide_par = :par, valide_le = now(), motif = :m, classe = COALESCE(:cl, classe)
+        WHERE id = :i AND statut = 'a_valider'
+        RETURNING relais_id
+    """), {"d": decision, "par": par, "m": motif, "cl": classe, "i": obs_id}).first()
+    if o is None:
+        if strict:
+            actuel = cx.execute(text("SELECT statut FROM observation WHERE id = :i"), {"i": obs_id}).scalar()
+            raise DecisionDejaPrise(f"observation {obs_id} déjà traitée ({actuel}) : rechargez la file")
+        return False
+    compter_pour_fiabilite(cx, o.relais_id, decision)
+    return True
 
 
 def decider_observation(cx: Connection, obs_id: int, decision: str, operateur: str, classe: str | None = None) -> None:
-    """Validation par un opérateur (S27). Met à jour la fiabilité du relais (S21)."""
+    """Validation par un opérateur (S27). Met à jour la fiabilité du relais (S21).
+    DecisionDejaPrise (409) si l'observation n'est plus « à vérifier »."""
     if decision not in ("valide", "rejete"):
         raise ValueError("décision : valide ou rejete")
     _decider(cx, obs_id, decision, operateur, f"décision de {operateur}", classe)

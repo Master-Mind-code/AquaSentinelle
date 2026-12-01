@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+
+<html lang="fr"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface-container-highest":"#d1e4fe","tertiary-fixed-dim":"#56d8e6","surface-dim":"#c9dcf5","secondary-fixed-dim":"#b0c9e8","on-primary":"#ffffff","tertiary":"#00575e","primary-container":"#1769aa","primary":"#005087","surface-container":"#e4efff","on-tertiary-container":"#95f3ff","tertiary-container":"#00717a","secondary":"#49607c","on-secondary-fixed-variant":"#314863","on-secondary-fixed":"#011d35","outline-variant":"#c1c7d2","on-surface-variant":"#414750","secondary-fixed":"#d1e4ff","on-secondary-container":"#4b637e","error-container":"#ffdad6","on-tertiary":"#ffffff","on-error-container":"#93000a","background":"#f8f9ff","surface-container-lowest":"#ffffff","tertiary-fixed":"#8af2ff","surface-bright":"#f8f9ff","secondary-container":"#c7dfff","inverse-primary":"#9dcaff","on-background":"#091d2f","primary-fixed":"#d1e4ff","inverse-surface":"#203245","on-error":"#ffffff","inverse-on-surface":"#e9f1ff","surface-variant":"#d1e4fe","on-surface":"#091d2f","primary-fixed-dim":"#9dcaff","surface-tint":"#0261a2","on-primary-fixed-variant":"#00497c","on-tertiary-fixed":"#001f23","error":"#ba1a1a","on-secondary":"#ffffff","on-primary-container":"#d4e6ff","surface-container-low":"#eef4ff","surface":"#f8f9ff","on-tertiary-fixed-variant":"#004f56","on-primary-fixed":"#001d36","surface-container-high":"#dae9ff","outline":"#717781"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"margin-desktop":"2rem","space-xs":"0.25rem","gutter-desktop":"1.5rem","space-sm":"0.5rem","space-xl":"1.5rem","gutter":"1rem","margin":"1rem","space-md":"0.75rem","space-2xl":"2rem","space-lg":"1rem"},"fontFamily":{"metric-numeral":["Inter"],"headline-md":["Inter"],"body-md":["Inter"],"label-sm":["Inter"],"label-lg":["Inter"],"body-lg":["Inter"],"headline-xl-mobile":["Inter"],"headline-lg":["Inter"],"headline-lg-mobile":["Inter"],"body-sm":["Inter"],"headline-xl":["Inter"],"label-md":["Inter"]},"fontSize":{"metric-numeral":["1.75rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-md":["1.125rem",{"lineHeight":"1.5rem","fontWeight":"600"}],"body-md":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"700"}],"label-lg":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0.01em","fontWeight":"600"}],"body-lg":["1rem",{"lineHeight":"1.5rem","fontWeight":"400"}],"headline-xl-mobile":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"700"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg-mobile":["1.25rem",{"lineHeight":"1.75rem","fontWeight":"600"}],"body-sm":["0.75rem",{"lineHeight":"1rem","fontWeight":"400"}],"headline-xl":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"700"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.02em","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-xl z-50 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="w-full h-full px-gutter-desktop flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-md"><img alt="Logo AquaSentinelle CI" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1Xgd9EYB_VBiM0K7MDujAmgebxTld2uQSiDs4Lnmry1hB1h5KUCwEHYoMp4896J0lNeFsOBf7FPTRPRgjwm3v2RPd8rTSKvUku-_ZcWETor2YatH3X7USBhQBtMJZicRx_FHbqR1ucKjCmMqGR-OqAp8jHb2jnXZYJf9kCOcgLMZJ2B_Fxvd7H2kVfpfPpxj1qbzWZQC2CEqkQnFMVe-fftM7Y8s-5PkRUkaAe0EklicrF91lBiKa2VGE07"/><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-tight text-primary font-bold">AquaSentinelle CI</span><span class="px-space-xs py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">RCI / ONPC</span></div><span class="font-label-sm text-label-sm text-on-surface-variant hidden lg:inline">Anticiper les risques. Protéger les populations. Agir à temps.</span></div></div><div class="hidden xl:flex items-center gap-space-xl bg-surface-container-low px-space-md py-1.5 rounded-lg border border-outline-variant/30"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span><span class="font-label-md text-label-md text-on-surface-variant">Abidjan (UTC+0) : <span class="font-bold text-on-surface">14:32:08</span></span></div><div class="h-3 w-px bg-outline-variant"></div><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span class="font-label-md text-label-md text-on-surface-variant">Capteurs: <strong class="text-on-surface">98.4%</strong></span></div><div class="h-3 w-px bg-outline-variant"></div><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary-container"></span><span class="font-label-md text-label-md text-on-surface-variant">Radar SODEXAM: <strong class="text-tertiary">En ligne</strong></span></div></div><div class="flex items-center gap-space-md"><div class="relative hidden md:block w-48 lg:w-64"><span class="material-symbols-outlined absolute left-2.5 top-2 text-on-surface-variant text-[18px]">search</span><input class="w-full h-8 pl-8 pr-space-sm bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/70 font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Rechercher bassin, station..." type="text"/></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><div class="flex items-center gap-space-xs pl-space-xs border-l border-outline-variant/40"><div class="flex flex-col text-right hidden sm:block"><span class="font-label-md text-label-md text-on-surface font-semibold leading-none">Superviseur CODIS</span><span class="font-label-sm text-label-sm text-on-surface-variant">Centre National</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-72 bg-surface-container-lowest z-40 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col h-full"><div class="p-space-md mx-space-sm mt-space-sm mb-space-xs rounded-lg bg-surface-container border border-outline-variant/30"><div class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Tutelle Institutionnelle</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">ONPC • SODEXAM • District Abidjan</div></div><div class="px-space-md py-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Navigation Opérationnelle</div><nav class="flex-1 px-space-sm space-y-1 overflow-y-auto" data-active-classes="bg-primary-container text-on-primary font-semibold"><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="centre-de-commandement" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span class="font-label-lg text-label-lg">Centre de Commandement</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="cartographie-du-risque" href="#"><span class="material-symbols-outlined text-[20px]">map</span><span class="font-label-lg text-label-lg">Cartographie du Risque</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="centre-d-alertes" href="#"><span class="material-symbols-outlined text-[20px]">warning</span><span class="font-label-lg text-label-lg">Centre d'Alertes</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="surveillance-pluviometrique" href="#"><span class="material-symbols-outlined text-[20px]">rainy</span><span class="font-label-lg text-label-lg">Surveillance Pluviométrique</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="rapports-et-terrain" href="#"><span class="material-symbols-outlined text-[20px]">assignment</span><span class="font-label-lg text-label-lg">Rapports & Terrain</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="verification-photos-et-ia" href="#"><span class="material-symbols-outlined text-[20px]">document_scanner</span><span class="font-label-lg text-label-lg">Vérification Photos & IA</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="parametres-et-seuils" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-label-lg text-label-lg">Paramètres & Seuils</span></a></nav><div class="p-space-sm border-t border-outline-variant/30"><div class="p-space-sm rounded-lg bg-error-container/60 text-on-error-container flex items-start gap-space-xs"><span class="material-symbols-outlined text-error text-[18px] shrink-0 mt-0.5">sos</span><div><div class="font-label-sm text-label-sm font-bold">Lignes d'Urgence RCI</div><div class="font-body-sm text-body-sm mt-0.5">ONPC : <strong>180</strong> | SAMU : <strong>185</strong></div></div></div></div></div></aside><div class="pl-72"><div class="bg-error-container text-on-error-container px-gutter-desktop py-2 flex items-center justify-between text-body-sm font-body-sm font-semibold"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-error text-[20px] animate-pulse">campaign</span><span>VIGILANCE MÉTÉO EN COURS : Grand Abidjan - Risque d'inondations par ruissellement accru à Attécoubé, Yopougon et Cocody</span></div><span class="font-label-sm text-label-sm bg-error text-on-error px-2 py-0.5 rounded-lg">Alerte Orange</span></div><main class="w-full min-h-[calc(100vh-8rem)] pt-16 bg-surface px-gutter-desktop py-space-xl"><div class="flex flex-col w-full gap-space-lg">
+<!-- TOP CONTEXT & OPERATIONAL PIPELINE BANNER -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md bg-surface-container-lowest p-space-md rounded-xl shadow-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">crisis_alert</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Centre d'Alertes & Triage Opérationnel</h1>
+<span class="ml-space-xs px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm uppercase tracking-wider font-bold">Régime Crise Actif</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+        Plateforme d'arbitrage décisionnel multi-sources (Sondes IoT, SODEXAM, Vigies terrain ONPC). District Autonome d'Abidjan.
+      </p>
+</div>
+<!-- Active Broadcast Safeguard Notice -->
+<div class="flex items-center gap-space-sm bg-surface-container px-space-md py-2 rounded-lg">
+<span class="material-symbols-outlined text-tertiary-container text-[20px]">verified_user</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold">Protocole Human-in-the-Loop</span>
+<span class="font-body-sm text-body-sm text-primary font-semibold">Toute décision engage la chaîne ONPC • CODIS</span>
+</div>
+</div>
+</div>
+<!-- 1. ALERT PIPELINE SUMMARY BAR (Interactive Counter Cards) -->
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-space-sm">
+<!-- Item 1: Non traitées -->
+<button class="group flex flex-col text-left p-space-md rounded-xl bg-error/10 hover:bg-error/15 transition-all shadow-sm" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-bold text-error uppercase tracking-wider">Nouvelles Non Traitées</span>
+<span class="w-2.5 h-2.5 rounded-full bg-error animate-ping"></span>
+</div>
+<div class="mt-space-xs flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-error">03</span>
+<span class="font-label-sm text-label-sm text-error font-semibold">Urgents</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Délai moyen réponse : 1.8 min</span>
+</button>
+<!-- Item 2: En cours d'investigation -->
+<button class="group flex flex-col text-left p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container transition-all shadow-sm" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-bold text-secondary uppercase tracking-wider">En Investigation</span>
+<span class="material-symbols-outlined text-secondary text-[16px]">pending_actions</span>
+</div>
+<div class="mt-space-xs flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-on-surface">04</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Postes CODIS</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Équipes de garde mobilisées</span>
+</button>
+<!-- Item 3: Confirmées / Intervention en cours -->
+<button class="group flex flex-col text-left p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container transition-all shadow-sm" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-bold text-primary uppercase tracking-wider">Interventions Actives</span>
+<span class="material-symbols-outlined text-primary text-[16px]">emergency_share</span>
+</div>
+<div class="mt-space-xs flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-primary">02</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Sur le terrain</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">GSPM • Brigades zonales</span>
+</button>
+<!-- Item 4: Résolues aujourd'hui -->
+<button class="group flex flex-col text-left p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container transition-all shadow-sm" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-bold text-tertiary uppercase tracking-wider">Résolues ce jour</span>
+<span class="material-symbols-outlined text-tertiary text-[16px]">task_alt</span>
+</div>
+<div class="mt-space-xs flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-on-surface">11</span>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">Clôturées</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Écoulement rétabli</span>
+</button>
+<!-- Item 5: Fausses alertes / Rejetées -->
+<button class="group col-span-2 md:col-span-1 flex flex-col text-left p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container transition-all shadow-sm" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-label-sm text-label-sm font-bold text-outline uppercase tracking-wider">Rejetées / Artefacts</span>
+<span class="material-symbols-outlined text-outline text-[16px]">cancel</span>
+</div>
+<div class="mt-space-xs flex items-baseline gap-space-xs">
+<span class="font-metric-numeral text-metric-numeral text-on-surface-variant">01</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Non fondé</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Bruit capteur résorbé</span>
+</button>
+</div>
+<!-- 2. FILTER & TRIAGE TOOLBAR -->
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md bg-surface-container-lowest p-space-sm rounded-xl shadow-sm">
+<div class="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-space-sm">
+<!-- Search Input -->
+<div class="relative flex-1 min-w-[240px]">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full h-9 pl-9 pr-space-md rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/70 font-body-sm text-body-sm focus:outline-none focus:bg-surface-container focus:text-primary" placeholder="Filtrer ID incident, quartier, bassin (ex: Gobelet, Palmeraie)..." type="text" value="ALT-2026-104"/>
+</div>
+<!-- Severity Badges Filter (Segmented Pills) -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg overflow-x-auto">
+<button class="px-2.5 py-1 rounded font-label-sm text-label-sm font-bold bg-error text-on-error shadow-sm flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-on-error"></span>
+          Critique (1)
+        </button>
+<button class="px-2.5 py-1 rounded font-label-sm text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+          Sévère (1)
+        </button>
+<button class="px-2.5 py-1 rounded font-label-sm text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+          Vigilance (1)
+        </button>
+<button class="px-2.5 py-1 rounded font-label-sm text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+          Attente (1)
+        </button>
+</div>
+</div>
+<!-- Sorting & Density Actions -->
+<div class="flex items-center gap-space-xs justify-end">
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1 rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tri:</span>
+<select class="bg-transparent font-label-sm text-label-sm text-on-surface font-semibold focus:outline-none cursor-pointer">
+<option>Criticité Décroissante</option>
+<option>Heure de détection (plus récent)</option>
+<option>Statut de validation</option>
+</select>
+</div>
+<button class="h-8 w-8 flex items-center justify-center rounded-lg bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors" title="Rafraîchir flux télémétrique">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<!-- 3. TWO-COLUMN OPERATIONAL INCIDENT WORKSPACE (40% / 60%) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT PANEL (40% width): Incidents Queue -->
+<div class="lg:col-span-5 flex flex-col gap-space-sm">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-md text-label-md font-bold uppercase tracking-wider text-on-surface-variant">
+          Incidents Signalés (4 actifs)
+        </span>
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+          Synchronisation flux continue
+        </span>
+</div>
+<!-- INCIDENT CARD 1: Selected & Critical -->
+<div class="relative bg-surface-container-lowest p-space-md rounded-xl shadow-md transition-all cursor-pointer">
+<!-- Structural highlight bar for selected card -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-error rounded-l-xl"></div>
+<div class="pl-space-xs flex flex-col gap-space-xs">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 rounded bg-error text-on-error font-label-sm text-label-sm font-bold uppercase">
+                Critique
+              </span>
+<span class="font-label-md text-label-md font-bold text-on-surface">#ALT-2026-104</span>
+</div>
+<span class="font-label-sm text-label-sm font-bold text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+              09:14 (Il y a 12 min)
+            </span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold leading-tight mt-1">
+            Montée subite des eaux • Bassin Palmeraie / Carrefour Sainte Famille
+          </h2>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm mt-1">
+<span class="flex items-center gap-1 text-primary font-semibold">
+<span class="material-symbols-outlined text-[16px]">sensors</span>
+              Sonde HYD-04 + 3 Vigies ONPC
+            </span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-error-container text-on-error-container rounded font-bold">
+              Danger Imminent
+            </span>
+</div>
+<!-- Micro telemetry sparkline summary -->
+<div class="mt-space-xs p-2 bg-surface-container-low rounded-lg flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Niveau d'eau : <strong class="text-error font-bold">2.10 m</strong> (Seuil 1.80m)</span>
+<span class="font-label-sm text-label-sm text-error font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +1.3m / 35m
+            </span>
+</div>
+</div>
+</div>
+<!-- INCIDENT CARD 2: Severe -->
+<div class="group bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-xl shadow-sm transition-all cursor-pointer">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-label-sm font-bold uppercase">
+                Sévère
+              </span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">#ALT-2026-102</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:45 (Il y a 41 min)</span>
+</div>
+<h3 class="font-body-lg text-body-lg text-on-surface font-semibold leading-snug">
+            Obstruction majeure de collecteur d'eaux pluviales • Abobo Sagbé
+          </h3>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">person_pin_circle</span>
+              Source : Agent Terrain #12 (SODECI/ONPC)
+            </span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container text-secondary font-semibold rounded">
+              Contre-visite requise
+            </span>
+</div>
+</div>
+</div>
+<!-- INCIDENT CARD 3: Vigilance -->
+<div class="group bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-xl shadow-sm transition-all cursor-pointer">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-label-sm text-label-sm font-bold uppercase">
+                Vigilance
+              </span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">#ALT-2026-101</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:20 (Il y a 1h 06)</span>
+</div>
+<h3 class="font-body-lg text-body-lg text-on-surface font-semibold leading-snug">
+            Seuil d'alerte pluie dépassé (>32 mm/h) • Yopougon Gesco
+          </h3>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">radar</span>
+              Station Météo SODEXAM Ouest
+            </span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container text-primary font-semibold rounded">
+              Ruissellement modéré
+            </span>
+</div>
+</div>
+</div>
+<!-- INCIDENT CARD 4: En Attente -->
+<div class="group bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-xl shadow-sm transition-all cursor-pointer">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-bold uppercase">
+                En Attente
+              </span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">#ALT-2026-099</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">07:55 (Il y a 1h 31)</span>
+</div>
+<h3 class="font-body-lg text-body-lg text-on-surface font-semibold leading-snug">
+            Accumulation résiduelle d'eau • Rond-point Akwaba Port-Bouët
+          </h3>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">videocam</span>
+              Caméra Carrefour Police District
+            </span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container text-on-surface-variant rounded">
+              Trafic ralenti
+            </span>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT PANEL (60% width): Detailed Incident Dossier #ALT-2026-104 -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<!-- DOSSIER CONTAINER -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-xl flex flex-col gap-space-lg">
+<!-- HEADER OF DOSSIER -->
+<div class="flex flex-col md:flex-row md:items-start justify-between gap-space-md pb-space-md border-b-0">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="px-3 py-1 rounded bg-error text-on-error font-label-md text-label-md font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+                CRITIQUE - DANGER IMMINENT
+              </span>
+<span class="font-headline-md text-headline-md font-bold text-primary">#ALT-2026-104</span>
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-secondary font-semibold">Zone 4 • Cocody</span>
+</div>
+<h2 class="font-headline-xl text-headline-xl text-on-surface tracking-tight mt-1">
+              Montée subite des eaux — Bassin Palmeraie / Carrefour Sainte Famille
+            </h2>
+<div class="flex items-center gap-space-md text-on-surface-variant font-body-sm text-body-sm mt-0.5">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-error">alarm</span>
+                Déclenchement : <strong class="text-on-surface font-semibold">09:14:22 UTC</strong>
+</span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-primary">badge</span>
+                Opérateur assigné : <strong class="text-on-surface font-semibold">K. Koffi (CODIS #3)</strong>
+</span>
+</div>
+</div>
+<div class="flex flex-row md:flex-col items-end gap-1 shrink-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">Niveau de Réponse</span>
+<span class="px-3 py-1 rounded-lg bg-error-container text-on-error-container font-headline-md text-headline-md font-bold">
+              Évacuation & Déviation
+            </span>
+</div>
+</div>
+<!-- JUSTIFICATION DU DÉCLENCHEMENT AUTOMATIQUE -->
+<div class="p-space-md rounded-xl bg-surface-container flex items-start gap-space-md">
+<div class="p-2 rounded-lg bg-primary text-on-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">smart_toy</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md font-bold text-on-surface uppercase tracking-wide">
+                Justification du Déclenchement Automatique (Moteur d'Inférence)
+              </span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-primary font-label-sm text-label-sm font-bold">Règle R-04-CRIT</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              « Hauteur d'eau constatée > 80% du tirant d'air de la digue principale (<strong class="text-on-surface">2.10m / 2.50m</strong>) combinée à une intensité pluviométrique soutenue supérieure à 35 mm/h depuis 30 minutes. Corrélation confirmée par triple vecteur de surveillance. »
+            </p>
+</div>
+</div>
+<!-- FAISCEAU DE PREUVES & DONNÉES TÉLÉMÉTRIQUES (3 Rich Panels) -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">
+              Faisceau de Preuves & Télémétrie Associée
+            </h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Latence capteurs : 0.9s</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Preuve 1: Courbe Sonde HYD-04 -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-primary uppercase">Sonde HYD-04</span>
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<span class="font-metric-numeral text-metric-numeral text-error">2.10 m</span>
+<span class="font-label-sm text-label-sm text-error font-bold">+162%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Passage de 0.8m à 2.1m en 35 min</span>
+</div>
+<!-- Inline Micro SVG Chart -->
+<div class="mt-space-md pt-space-xs">
+<svg class="w-full h-16 text-error" fill="none" preserveaspectratio="none" viewbox="0 0 160 50">
+<!-- Threshold line -->
+<line stroke="currentColor" stroke-dasharray="2,2" stroke-opacity="0.4" stroke-width="1.5" x1="0" x2="160" y1="18" y2="18"></line>
+<!-- Fill Area -->
+<path d="M0,45 L25,43 L50,38 L80,32 L110,24 L135,14 L160,8 L160,50 L0,50 Z" fill="currentColor" fill-opacity="0.15"></path>
+<!-- Trend Line -->
+<path d="M0,45 L25,43 L50,38 L80,32 L110,24 L135,14 L160,8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+<!-- Active point marker -->
+<circle cx="160" cy="8" fill="currentColor" r="3.5"></circle>
+</svg>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mt-1">
+<span>08:35 (0.8m)</span>
+<span class="text-error font-bold">09:14 (2.1m)</span>
+</div>
+</div>
+</div>
+<!-- Preuve 2: Pluviométrie SODEXAM -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-tertiary uppercase">Radar Pluie SODEXAM</span>
+<span class="material-symbols-outlined text-tertiary text-[18px]">cloud</span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<span class="font-metric-numeral text-metric-numeral text-tertiary">42 mm</span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold">en 40 min</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cellule orageuse stationnaire</span>
+</div>
+<!-- Torrential Gauge / Bar distribution -->
+<div class="mt-space-md flex flex-col gap-1.5">
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Intensité : Torrentielle</span>
+<strong class="text-tertiary font-bold">63 mm/h</strong>
+</div>
+<div class="w-full h-2 rounded bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-tertiary rounded" style="width: 88%;"></div>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pic convectif prévu : encore 25 min</span>
+</div>
+</div>
+<!-- Preuve 3: Photo Terrain reçue à 09:10 -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-on-surface uppercase">Rapport Photo #PH-89</span>
+<span class="font-label-sm text-label-sm font-bold text-error">09:10 UTC</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Agent #04 • Carrefour Sainte Famille</span>
+</div>
+<!-- Photo with metadata badge -->
+<div class="relative mt-2 rounded-lg overflow-hidden h-24 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Photographie de terrain opérationnelle montrant une inondation urbaine majeure au carrefour Sainte Famille à Cocody Abidjan. L'eau boueuse marron monte jusqu'au bas de caisse des véhicules utilitaires et des taxis-compteurs jaunes bloqués. Pluie battante tropicale, reflets sur l'asphalte inondé, ciel gris orageux intense et vigies en gilets de haute visibilité orange en arrière-plan." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIztXC6Di6OVvrvvExVj02yZVboLcPB1qpB-pXXXDcck-1md98xXA6UzBmvLL09ynrN4W-jTyCfEC10QLJgPrO33nlTxEUljg8zLPhTl2BOjo9wvGAIskwJBbKksE1oCCao0k4HtYbwE9Mr40RrLcxospc_PTXky-yyn5Y0H_Fcf8LdHmLs6rGCvUnNERZM16iZHS3uTNoyyKQeEHr9C5jxxhng2PzsYVYDEPSU9rF7RIBcOoTW3MOvw"/>
+<div class="absolute bottom-1 left-1 right-1 bg-inverse-surface/85 backdrop-blur-sm px-1.5 py-0.5 rounded text-inverse-on-surface flex items-center justify-between text-[11px]">
+<span class="font-label-sm text-label-sm">Eau : 45cm sur chaussée</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed font-bold">Vérifié IA 98%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- GEOLOCALISATION / EMPRISE CARTOGRAPHIQUE DU BASSIN -->
+<div class="relative rounded-xl overflow-hidden shadow-sm">
+<div class="w-full h-44 bg-cover bg-center" data-location="Carrefour Sainte Famille, Cocody, Abidjan, Côte d'Ivoire" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDk4UxsMqztQ7DusPJAxlr64veA3VFi9vMN9dyc44gl9o7gB5Htun6DFCPTzQTUedyRTR6Nqj6IgP10y1lB0EmeRlz0pUWOOGZx6dlaF06D6_hKLEPYPb3xIYw8b1n4Q-zxr3u2j_c6e70CSbn3XS4uU_nuO3omK-j10NDA1nr1NfqV4Jcw1Bjk3ldd7TTWu6lU7ctuh_FULB_om3WrqIIqEvawdHlx7Ct47-_98BUMYCugl58QLy0TwA')"></div>
+<div class="absolute top-2 left-2 bg-surface-container-lowest/90 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-sm flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[18px]">location_on</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">Bassin Versant Sainte-Famille • Cocody</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zone vulnérable ZV-03 (Pop. exposée: ~14 200 hab.)</span>
+</div>
+</div>
+<div class="absolute bottom-2 right-2 bg-surface-container-lowest/95 backdrop-blur-md px-2 py-1 rounded-lg text-on-surface font-label-sm text-label-sm font-semibold flex items-center gap-1 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+            Axes coupés : Bd Mitterrand • Rue des Jardins
+          </div>
+</div>
+<!-- 4. STATUT DE VALIDATION HUMAINE (HUMAN-IN-THE-LOOP DECISION MATRIX) -->
+<div class="bg-surface-container p-space-md rounded-xl flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">gavel</span>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">
+                  Décision d'Urgence du Superviseur CODIS
+                </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Action irréversible : Sélectionner la trajectoire de protection civile adaptée.
+                </p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm bg-primary-container text-on-primary font-bold px-2.5 py-1 rounded">
+              Poste CODIS #3 Actif
+            </span>
+</div>
+<!-- Buttons Matrix -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+<!-- Bouton 1: Valider & Alerter ONPC (Action primaire d'urgence) -->
+<button class="w-full h-11 px-space-md rounded-lg bg-primary hover:bg-inverse-surface text-on-primary font-label-lg text-label-lg font-bold flex items-center justify-center gap-space-xs shadow-md transition-all active:scale-[0.99]" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications_active</span>
+<span>Diffuser Alerte & Mobiliser ONPC / Mairie</span>
+</button>
+<!-- Bouton 2: Contre-visite Immédiate -->
+<button class="w-full h-11 px-space-md rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg font-bold flex items-center justify-center gap-space-xs shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-secondary text-[20px]">person_pin</span>
+<span>Dépêcher Contre-Visite Immédiate (Agent)</span>
+</button>
+<!-- Bouton 3: Reclasser en Vigilance Modérée -->
+<button class="w-full h-11 px-space-md rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface-variant font-label-lg text-label-lg font-semibold flex items-center justify-center gap-space-xs shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-primary text-[20px]">low_priority</span>
+<span>Rétrograder en Vigilance Modérée (Jaune)</span>
+</button>
+<!-- Bouton 4: Rejeter / Fausse Alerte -->
+<button class="w-full h-11 px-space-md rounded-lg bg-surface-container-lowest hover:bg-error-container text-outline hover:text-error font-label-lg text-label-lg font-semibold flex items-center justify-center gap-space-xs shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">block</span>
+<span>Classer sans suite (Artefact / Fausse alerte)</span>
+</button>
+</div>
+</div>
+<!-- 5. SECURITY & SAFETY WARNING BANNER -->
+<div class="p-space-sm rounded-lg bg-error-container text-on-error-container flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-error text-[20px] shrink-0 mt-0.5">policy</span>
+<p class="font-body-sm text-body-sm leading-relaxed">
+<strong>Avertissement Réglementaire :</strong> Toute validation officielle de niveau Critique enclenche la transmission instantanée des télégrammes d'alerte à la Préfecture d'Abidjan, active les sirènes zonales, et met à jour automatiquement les panneaux à message variable du district.
+          </p>
+</div>
+<!-- 6. AUDIT TRAIL / CHRONOLOGIE D'INVESTIGATION (High Density Activity Log) -->
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold uppercase tracking-wider text-on-surface-variant">
+              Journal d'Audit & Historique des Actions (Traçabilité RCI)
+            </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Horodatage officiel CODIS</span>
+</div>
+<div class="flex flex-col gap-2 mt-1">
+<!-- Audit Step 1 -->
+<div class="flex items-start gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<span class="font-label-sm text-label-sm font-bold text-on-surface shrink-0 w-16">09:14:22</span>
+<span class="material-symbols-outlined text-error text-[18px] shrink-0">bolt</span>
+<div class="flex-1 font-body-sm text-body-sm text-on-surface">
+<strong>Déclenchement automatique :</strong> Moteur de règles AquaSentinelle. Seuil d'exhaussement du bassin de rétention dépassé (>80%).
+              </div>
+</div>
+<!-- Audit Step 2 -->
+<div class="flex items-start gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<span class="font-label-sm text-label-sm font-bold text-on-surface shrink-0 w-16">09:16:04</span>
+<span class="material-symbols-outlined text-tertiary-container text-[18px] shrink-0">hub</span>
+<div class="flex-1 font-body-sm text-body-sm text-on-surface">
+<strong>Agrégation multi-vecteur :</strong> Corrélation automatique établie avec le rapport photo géolocalisé de la vigie agent ONPC #04.
+              </div>
+</div>
+<!-- Audit Step 3 -->
+<div class="flex items-start gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<span class="font-label-sm text-label-sm font-bold text-on-surface shrink-0 w-16">09:18:50</span>
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0">assignment_ind</span>
+<div class="flex-1 font-body-sm text-body-sm text-on-surface">
+<strong>Prise en compte opérationnelle :</strong> Dossier verrouillé et assigné à l'analyste de crise K. Koffi (Poste CODIS #3).
+              </div>
+</div>
+<!-- Audit Step 4 -->
+<div class="flex items-start gap-space-sm p-2 rounded-lg bg-surface-container-low">
+<span class="font-label-sm text-label-sm font-bold text-on-surface shrink-0 w-16">09:22:15</span>
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0">call</span>
+<div class="flex-1 font-body-sm text-body-sm text-on-surface">
+<strong>Vérification radio/téléphonique :</strong> Liaison établie avec la caserne GSPM Angré et le Commissariat du 22ème Arrondissement. Déviation en préparation.
+              </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div></main><footer class="w-full bg-surface-container-low border-t border-outline-variant/30 py-space-md px-gutter-desktop"><div class="flex flex-col md:flex-row items-center justify-between gap-space-sm font-body-sm text-body-sm text-on-surface-variant"><div>© 2025 République de Côte d'Ivoire • Ministère de l'Intérieur et de la Sécurité • ONPC / SODEXAM</div><div class="flex items-center gap-space-lg font-label-md text-label-md"><span>Latence télémétrie : <strong class="text-tertiary">1.2s</strong></span><span>Coordination CODIS Abidjan</span></div></div></footer></div></body></html>
