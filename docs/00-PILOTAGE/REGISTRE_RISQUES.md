@@ -1,6 +1,6 @@
 # Registre des risques
 
-Mis à jour le 25 octobre 2026. À revoir en revue hebdomadaire.
+Mis à jour le **1ᵉʳ décembre 2026** (sections 1 à 5 datant du 25 octobre 2026, à relire). À revoir en revue hebdomadaire.
 
 **Cotation :** probabilité (Faible / Moyenne / Forte) × impact (Faible / Moyen / Fort).
 **Criticité :** 🔴 critique, à traiter maintenant · 🟠 à surveiller · 🟡 acceptable en l'état.
@@ -75,3 +75,33 @@ ne permet pas la reprise rend tout le travail technique sans suite.
 | **R-P5** | **Dépendances externes sans garantie.** CHIRPS, Open-Meteo, GloFAS, IMERG, Ollama, Africa's Talking : services gratuits ou tiers, sans contrat ni engagement de disponibilité | Forte × Moyen | 🟠 | Lister les dépendances, leur licence d'usage et le comportement du système quand chacune tombe |
 | **R-P6** | **Coût d'exploitation inconnu.** Sans chiffrage, aucune institution ne peut décider de reprendre | Forte × Moyen | 🟠 | Chiffrage en phase 4 : hébergement, SMS, peinture et pochoirs, incitation aux relais, maintenance |
 | **R-P7** | **Dépendance aux personnes.** Le dispositif repose sur 5 étudiants ; rien n'est prévu pour que quelqu'un d'autre prenne la suite des relais ou de l'exploitation | Moyenne × Fort | 🟠 | Décrire le modèle d'exploitation cible : qui recrute et anime les relais, qui surveille les alertes, avec quels moyens |
+
+---
+
+## 6. Risques issus du recadrage « prévention »
+
+Ajoutés le 1ᵉʳ décembre 2026, après l'import de la carte v0 en base et la revue des branches de
+l'équipe. Ces risques n'existaient pas au 25 octobre : ils naissent du nouvel axe (DEC-27) et de ce
+que l'intégration a révélé. Les risques R-A6 (chiffre non vérifié) et R-O3 (dérive du périmètre)
+restent les plus actifs du registre et sont les parents de plusieurs lignes ci-dessous.
+
+| ID | Risque | P × I | Crit. | Traitement |
+|---|---|---|---|---|
+| **R-C1** | **Totaux par commune faux par double comptage.** Les limites de communes de la carte v0 se recouvrent : Abobo/Anyama ≈ 36,1 km², Bingerville/Cocody ≈ 3,0 km², Bingerville/Koumassi ≈ 0,057 km². Un bâtiment dans un recouvrement est compté deux fois. Tout total par commune présenté aujourd'hui est donc faux d'une quantité inconnue | Certaine × Fort | 🔴 | T51 : M2 corrige les limites. D'ici là, les totaux par commune sont annoncés comme des ordres de grandeur, jamais comme des comptes. **Ne pas citer un total par commune dans un document tant que T51 n'est pas faite** |
+| **R-C2** | **Validation impossible là où elle compte le plus.** 8 communes sur 13 n'ont aucun site constaté, dont Yopougon (541 792 habitants exposés), Abobo (297 549), Cocody (210 908) et Anyama (176 062) — soit les quatre plus fortes populations exposées du District. On ne peut donc pas valider la carte là où le risque pèse le plus | Forte × Fort | 🔴 | T12 réordonnée : M3 complète les sites en commençant par ces quatre communes. T55 ne peut pas conclure sans elles. Mesure déjà prise côté application (DEC-32) : une mesure non relevée ne pénalise plus la commune |
+| **R-C3** | **Méthode indéfendable en l'état.** Les seuils de la carte (bassin ≥ 1 km², 2 m au-dessus du cours d'eau, pentes 5/8/15°, lissage à 100 m) ne sont documentés nulle part et n'ont pas été testés en sensibilité, alors qu'ils déterminent le classement de 958 210 bâtiments et les 31 % annoncés | Forte × Fort | 🔴 | T50 (fiche méthode) puis T54 (tests de sensibilité). C'est la première question technique d'un jury : « pourquoi 2 m et pas 1 ou 3 ? » |
+| **R-C4** | **Protocole de validation écrit après avoir vu les résultats.** T22 (protocole) a une échéance au 17/12 et T55 (validation) au 10/12 : dans cet ordre, le protocole serait rédigé après les résultats, ce qui lui ôte toute valeur | Forte × Fort | 🔴 | Inverser l'ordre : T22 **avant** T55. Le chef d'équipe refuse un résultat de T55 produit sans protocole antérieur daté |
+| **R-C5** | **Travail perdu par développement sur une base périmée.** `main` est resté figé 7 semaines. M5 a développé T28 et T30 sur des gabarits supprimés depuis : le travail est correct dans l'intention mais ne peut pas être rendu par l'application. M4 a refait un import T17 en parallèle du schéma métier déjà écrit | Forte × Moyen | 🟠 | DEC-30 : branche d'intégration, `main` fusionné au moins une fois par semaine, toute branche partant d'un `main` à jour. Revue de branche avant fusion |
+| **R-C6** | **Garde-fou de vérification trompeur.** Le contrôle de bout en bout annonçait « ok » sur 12 pages opérateur et le QR code sans les avoir atteintes. Toute tâche déclarée terminée sur la base de ce script l'a été sur une preuve fausse | Certaine × Fort | 🟠 | Corrigé le 01/12 (DEC-33). T35 doit vérifier le contrôle lui-même. Les résultats antérieurs du script ne sont pas citables |
+| **R-C7** | **Données inventées dans un livrable technique.** Une branche de l'équipe contenait des populations exposées, des notes de susceptibilité et des bilans humains chiffrés (nombres de morts, dates) écrits à la main dans le code, sans source, et sur des villes hors des 13 communes | Moyenne × Fort | 🟠 | Non fusionné. Règle rappelée à l'équipe : **aucune valeur numérique écrite en dur dans le code applicatif** ; toute donnée vient d'une couche importée, datée et sourcée. Point à l'ordre du jour de la réunion du lundi |
+| **R-C8** | **Une susceptibilité lue comme une prévision.** L'application publie désormais une carte et un classement de communes ; un lecteur pressé, un journaliste ou un élu peut les lire comme une annonce de ce qui va se produire | Forte × Fort | 🟠 | Mention « Une susceptibilité n'est pas une prévision » sur la carte, réserve « provisoire : carte v0 non validée (T55) » sur les pages et dans les exports, coefficients de la note affichés. À tenir dans le rapport et en soutenance |
+| **R-C9** | **Dépendance à un poste pour la reproductibilité.** Les scripts de production de la carte ne sont pas dans le dépôt (T52) : M2 est aujourd'hui le seul à pouvoir régénérer la carte. Un empêchement de sa part bloquerait T24, T27 et T41 | Moyenne × Fort | 🟠 | T52 en priorité 4 de l'arbitrage T46. L'import aval est déjà reproductible et épinglé sur un commit |
+| **R-C10** | **Environnement de développement non conforme à l'épinglage du projet.** Trois paquets OpenCV coexistent sur le poste de développement et c'est `opencv-python-headless` 5.1 qui est importé, alors que le projet épingle `>=4.9,<5` parce qu'OpenCV 5 a retiré `CascadeClassifier`. Conséquence : 3 tests et 5 contrôles de bout en bout échouent sans que le code soit en cause | Certaine × Faible | 🟡 | Le projet a raison, le poste a tort : réinstaller l'environnement depuis `requirements-app.txt` dans un environnement virtuel propre. **Ne pas « corriger » le code pour faire passer ces tests** |
+
+### Ce que ces risques changent dans l'ordre de travail
+
+Quatre risques critiques (R-C1 à R-C4) portent tous sur le même point : **la carte v0 n'est pas
+présentable comme résultat.** Elle est utilisable comme matière de développement, et c'est ce que
+l'application en fait, avec les réserves affichées. Mais aucun chiffre consolidé ne doit sortir du
+projet avant T50, T51, T12, T22 et T55. Ces cinq tâches sont, à cette date, le chemin critique du
+projet — pas le développement applicatif, qui a pris de l'avance.

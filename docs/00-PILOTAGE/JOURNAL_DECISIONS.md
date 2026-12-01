@@ -316,3 +316,135 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
 | DEC-17 | Mode de démonstration : en ligne, hors ligne, ou rejeu enregistré | Phase 9, risque R-T2 | Avant la soutenance |
 | DEC-23 | Licence du code, propriété des données, conditions de transmission à un tiers | DEC-25, transmissibilité | Avant le rapport final |
 | DEC-24 | Politique de conservation et de suppression des données personnelles (cadre ARTCI) | DEC-25, risque R-E3 | Avant le rapport final |
+
+## DEC-27 — Axe principal : la prévention ; la gestion de crise n'est plus développée
+
+- **Date :** 7 novembre 2026 · **Statut :** Validée (encadreur, 10/11/2026) · *Journal de recadrage : D1*
+- **Contexte :** le projet s'était construit autour d'un dispositif d'alerte et de signalement en
+  temps de crise. Or ce terrain est déjà occupé (Cell Broadcast, SODEXAM, ONPC — voir DEC-05), et
+  l'équipe ne peut ni valider une alerte en saison sèche (DEC-19) ni s'engager sur une chaîne de
+  secours sans convention (R-E4, R-P4).
+- **Décision :** l'axe principal du projet devient la **prévention**, avec une attention portée à
+  l'**anticipation**. La gestion de crise n'est plus développée ; les signalements et la demande
+  d'aide restent en l'état, sans régression.
+- **Justification :** la prévention traite la cause des décès plutôt que leurs conséquences, et elle
+  est démontrable avec des données ouvertes, sans rendez-vous institutionnel ni saison des pluies.
+- **Alternatives écartées :** poursuivre l'alerte temps réel (non validable dans le délai et en
+  doublon) ; abandonner le code existant (gaspillage, et la chaîne d'alerte reste une démonstration
+  utile).
+- **Conséquences :** la question à laquelle l'application doit répondre devient « ma maison est-elle
+  dans une zone basse ou sur une pente à évacuer ? ». Nouvelles fonctionnalités N3 à N10.
+- **Preuve :** dossier de recadrage, section 8 ; `docs/07-REALISATION/inventaire-code-recadrage.md`.
+
+## DEC-28 — Les caniveaux passent au second plan
+
+- **Date :** 7 novembre 2026 · **Statut :** Validée · *Journal de recadrage : D2*
+- **Contexte :** le *carnet de santé des caniveaux* était présenté comme le cœur du projet et comme
+  son innovation (DEC-07, hypothèse de recherche).
+- **Décision :** les caniveaux deviennent une **donnée locale parmi d'autres**, plus le cœur de
+  l'interface. Le module est conservé sans régression de ses tests (T31).
+- **Justification :** l'état des caniveaux est un facteur visible mais pas la cause principale de
+  l'exposition ; le relief, les zones basses et l'urbanisation le sont. Garder les caniveaux au
+  centre revenait à traiter un symptôme et à exposer le projet à l'objection de doublon avec le PARU
+  (R-A5).
+- **Alternatives écartées :** maintenir les caniveaux au centre (l'hypothèse de recherche n'est pas
+  testable dans le délai, DEC-19) ; retirer le module (perte d'un travail fonctionnel et testé).
+- **Conséquences :** DEC-07 n'est pas abandonnée mais **reportée** : l'hypothèse « l'état des
+  caniveaux module les seuils » devient une modulation par le niveau de risque de la zone (T29, N7).
+- **Preuve :** dossier de recadrage ; T31 ; `app/services/score.py`.
+
+## DEC-29 — Aucun chiffre de la carte v0 présenté comme un fait avant la validation T55
+
+- **Date :** 10 novembre 2026 · **Statut :** Validée · *Journal de recadrage : D6*
+- **Contexte :** la carte v0 annonce 2,06 millions d'habitants et 298 486 bâtiments exposés. Aucune
+  validation, aucun indicateur publié, aucun protocole écrit. Le projet a déjà un historique de
+  chiffres non vérifiés (R-A6).
+- **Décision :** tant que T55 n'est pas faite, **aucun chiffre issu de la carte v0 n'est présenté
+  comme un fait**. L'interface, les exports et les documents portent la mention « provisoire : carte
+  v0 non validée (T55) ».
+- **Justification :** c'est la première chose qu'un jury vérifiera, et le coût d'un chiffre démenti
+  est bien supérieur au coût de la réserve.
+- **Alternatives écartées :** attendre T55 avant de montrer quoi que ce soit (bloquerait tout le
+  développement) ; afficher les chiffres sans réserve (inacceptable).
+- **Conséquences :** `couche_carte.valide` vaut `false` par défaut en base ; la réserve est portée
+  par l'API, les pages et les exports CSV, et elle est couverte par les tests.
+- **Preuve :** `db/schema.sql`, table `couche_carte` ; `app/services/zones_risque.py`, `_entete()` ;
+  `tests/test_tableau_prevention.py`.
+
+## DEC-30 — Le tronc de développement est la branche d'intégration, pas `main`
+
+- **Date :** 1ᵉʳ décembre 2026 · **Statut :** Prise
+- **Contexte :** `main` n'avait pas bougé depuis le 11 octobre 2026. Pendant sept semaines, le
+  travail réel s'est accumulé sur des branches locales et sur cinq branches distantes. Deux membres
+  ont développé T17, T28 et T30 **depuis `main`**, donc sans voir le travail des autres : M5 a écrit
+  des gabarits (`carte_publique.html`, `base.html`) supprimés depuis sept semaines, qui ne peuvent
+  plus être rendus par l'application.
+- **Décision :** une branche d'intégration `integration/prevention-2026-11` rassemble le tronc réel
+  et les contributions ; elle est proposée à `main` par *pull request*. **Toute nouvelle branche part
+  désormais de `main` remis à jour, jamais d'un `main` périmé.**
+- **Justification :** le coût du travail perdu par développement sur une base périmée est supérieur
+  au coût d'une fusion régulière. Le cas de M5 le montre : du travail correct dans l'intention,
+  inutilisable en l'état.
+- **Alternatives écartées :** continuer en branches parallèles (le problème se répète et s'aggrave) ;
+  fusionner sans revue (contraire à la règle d'équipe « revue par un autre membre avant fusion »).
+- **Conséquences :** règle d'équipe ajoutée : `git fetch` puis branche depuis `origin/main` avant de
+  commencer une tâche. Le chef d'équipe fusionne `main` au moins une fois par semaine.
+- **Preuve :** *pull request* d'intégration ; `docs/00-PILOTAGE/COMPTES_RENDUS/2026-12-01.md`.
+
+## DEC-31 — Classement des communes par note de priorité explicable, à coefficients affichés
+
+- **Date :** 1ᵉʳ décembre 2026 · **Statut :** Prise
+- **Contexte :** le tableau de bord classait les communes par nombre d'habitants exposés seulement.
+  M5 a proposé une note combinant susceptibilité, population et antécédents — bonne idée, mais
+  appliquée à des valeurs écrites à la main dans le code (populations, notes, récits d'événements avec
+  des bilans humains chiffrés sans source), et sur des villes hors des 13 communes (DEC-28 / D5).
+- **Décision :** la note est **retenue**, mais calculée sur les couches importées. Coefficients :
+  susceptibilité 0,40 · exposition 0,35 · antécédents 0,25. Ils sont **posés par l'équipe, affichés
+  sur la page**, et la page écrit qu'ils ne sont pas calibrés sur des événements.
+- **Justification :** un classement sans explication ne se discute pas en réunion et ne se défend pas
+  devant un jury. Des coefficients visibles et discutables valent mieux qu'un tri implicite.
+- **Alternatives écartées :** apprendre les coefficients sur les événements passés (22 sites, dont
+  aucun dans 8 communes : l'échantillon ne le permet pas, et ce serait R-T3 à nouveau) ; garder le
+  tri par population seule (ignore le terrain).
+- **Conséquences :** la note compare les communes **entre elles** ; elle ne mesure pas un risque
+  absolu et ne se compare pas d'un import à l'autre. À reprendre quand T54 aura testé les seuils.
+- **Preuve :** `app/services/tableau_prevention.py`, `PONDERATION` et `_noter()` ;
+  `tests/test_tableau_prevention.py`.
+
+## DEC-32 — Une mesure non relevée ne vaut pas zéro
+
+- **Date :** 1ᵉʳ décembre 2026 · **Statut :** Prise
+- **Contexte :** 8 communes sur 13 n'ont aucun site constaté. En comptant ce manque comme « zéro
+  antécédent », la note faisait reculer **Yopougon** — 541 792 habitants exposés, le plus du District
+  — du 1ᵉʳ au 3ᵉ rang, derrière des communes simplement mieux documentées.
+- **Décision :** une composante non relevée vaut `None`, pas 0 ; son coefficient est **redistribué au
+  prorata** sur les mesures disponibles. La page affiche « non relevé » et l'export CSV indique sur
+  quelles mesures la note a été calculée.
+- **Justification :** un tableau de bord de prévention qui fait reculer la commune la moins visitée
+  produit exactement l'inverse de ce qu'on lui demande. L'absence de mesure est une information sur
+  notre travail, pas sur le territoire.
+- **Alternatives écartées :** compter 0 (démontré nuisible) ; retirer la composante antécédents
+  (perdrait l'information là où elle existe) ; imputer une valeur moyenne (inventerait une donnée).
+- **Conséquences :** priorité donnée à T12 sur Yopougon, Abobo, Cocody et Anyama, pour que la
+  composante cesse d'être absente là où la population exposée est la plus forte.
+- **Preuve :** `app/services/tableau_prevention.py`, `ANTECEDENTS_PARTIELS` et `_noter()` ;
+  `tests/test_tableau_prevention.py::test_mesure_non_relevee_ne_vaut_pas_zero`.
+
+## DEC-33 — Un garde-fou qui passe au vert à tort est retiré ou corrigé le jour même
+
+- **Date :** 1ᵉʳ décembre 2026 · **Statut :** Prise
+- **Contexte :** `scripts/verifier_bout_en_bout.py` est le contrôle imposé avant de déclarer une
+  tâche terminée. Il suivait les redirections et n'examinait que le code HTTP : sur une session non
+  authentifiée, les 12 pages opérateur et le QR code étaient annoncés « ok » sans avoir jamais été
+  ouverts, la page de connexion renvoyant 200.
+- **Décision :** le script est corrigé (`verifier_page()` refuse une réponse dont l'URL finale est la
+  page de connexion). Règle générale : **un contrôle qui peut passer au vert sans avoir rien vérifié
+  est traité comme un défaut bloquant**, corrigé ou retiré le jour où il est découvert.
+- **Justification :** un faux « ok » est plus dangereux que pas de contrôle, parce qu'il est cru.
+  Toutes les tâches déclarées terminées en s'appuyant sur ce script l'ont été sur une preuve fausse.
+- **Alternatives écartées :** laisser le script en l'état et se méfier (personne ne se méfie d'un
+  vert) ; supprimer le script (perdrait un contrôle utile).
+- **Conséquences :** T35 (tests fonctionnels) doit vérifier le contrôle lui-même, pas seulement
+  l'application. Les résultats antérieurs de ce script ne valent rien et ne doivent pas être cités.
+- **Preuve :** `scripts/verifier_bout_en_bout.py` ; vérifié sur deux serveurs, l'un avec session
+  valide et l'autre sans.

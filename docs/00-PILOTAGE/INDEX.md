@@ -8,20 +8,33 @@ gestion des risques d'inondation en Côte d'Ivoire.*
 > (membre de l'équipe, encadreur, jury) commence ici. Chaque document produit doit être
 > référencé dans ce tableau, sinon il n'existe pas.
 
-Dernière mise à jour : 25 octobre 2026.
+Dernière mise à jour : **1ᵉʳ décembre 2026** (recadrage « prévention » du 10 novembre intégré).
 
-> 📌 **Échéance immédiate : évaluation de parcours le mardi 27 octobre 2026.**
-> Document à lire par les 5 membres :
-> [Dossier de maîtrise](../09-LIVRAISON-SOUTENANCE/evaluation-parcours-2026-10-27.md).
+> 📌 **À lire en premier, depuis le recadrage du 10 novembre 2026 :**
+> [compte rendu de pilotage du 1ᵉʳ décembre](COMPTES_RENDUS/2026-12-01.md) ·
+> [revue géomatique T46](REVUE_GEOMATIQUE_T46.md) ·
+> [décisions DEC-27 à DEC-33](JOURNAL_DECISIONS.md) ·
+> [risques R-C1 à R-C10](REGISTRE_RISQUES.md).
+>
+> Échéance passée, conservée pour mémoire : évaluation de parcours du 27 octobre 2026 —
+> [dossier de maîtrise](../09-LIVRAISON-SOUTENANCE/evaluation-parcours-2026-10-27.md).
 
 ---
 
 ## 1. En une phrase
 
-AquaSentinelle CI propose une **couche de données de proximité** qui complète les dispositifs
-nationaux existants : un *carnet de santé des caniveaux* relevé par des relais de quartier
-(point peint + QR code + photo cadrée + classification de l'obstruction par IA), dont l'état
-module les seuils d'alerte pluie par quartier.
+AquaSentinelle CI est un **outil d'aide à la décision pour la prévention** des inondations et des
+glissements de terrain dans les 13 communes du District d'Abidjan. Il répond à une question simple :
+*« ma maison est-elle dans une zone basse ou sur une pente à évacuer ? »* — par une carte des zones à
+risque au niveau du bâtiment avec une fiche « pourquoi ici », et un tableau de bord des communes à
+traiter en priorité pour les services techniques et la protection civile.
+
+> **Ce que ce projet n'est plus, depuis le 10 novembre 2026.** L'axe est la prévention, avec une
+> attention portée à l'anticipation à 48 heures (DEC-27). La gestion de crise n'est plus
+> développée. Le *carnet de santé des caniveaux* — point peint, QR code, photo cadrée,
+> classification par IA — reste en place et testé, mais comme **donnée locale au second plan**,
+> plus comme cœur du projet ni comme innovation revendiquée (DEC-28). Les documents des sections 1
+> à 9 datent d'avant ce recadrage et sont à relire sous cet angle.
 
 Positionnement assumé : **nous ne sommes pas un système d'alerte concurrent** du Cell Broadcast,
 de la SODEXAM ou du PARU. Voir [Positionnement et innovation](../99-SOURCES/README.md).
