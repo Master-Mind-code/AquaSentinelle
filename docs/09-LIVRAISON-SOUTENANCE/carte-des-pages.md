@@ -103,6 +103,20 @@ marche. Sur le poste de développement, il s'est arrêté deux fois en quinze mi
 rend les pages à données indisponibles pendant que les pages statiques continuent de répondre. À
 vérifier sur la machine de présentation, et à inscrire dans la liste des besoins.
 
+**Trois pièges à connaître avant de présenter**, tous rencontrés le 1ᵉʳ décembre :
+
+1. **La connexion opérateur se bloque 10 minutes après plusieurs échecs.** C'est la protection
+   anti-force brute, elle fonctionne comme prévu — mais si l'on répète la démonstration deux fois de
+   suite en se trompant de mot de passe, les étapes 5 et 6 deviennent impossibles pendant dix
+   minutes. **Répéter la veille, pas juste avant de passer**, et avoir le mot de passe sous les yeux.
+2. **Ne pas laisser deux serveurs sur le port 8000.** Un `uvicorn` lancé à la main sur `127.0.0.1`
+   capte les requêtes avant le conteneur Docker, qui écoute sur `0.0.0.0`. On croit alors tester la
+   pile Docker alors qu'on teste autre chose, avec un autre environnement Python. Vérifier avec
+   `netstat -ano | findstr :8000` qu'un seul processus écoute.
+3. **La plateforme a besoin de Docker, donc de WSL.** Quand WSL ne répond plus, Docker Desktop
+   démarre ses processus mais le moteur n'arrive jamais. Le symptôme : les pages statiques répondent,
+   celles à données renvoient 500. Remède : `wsl --shutdown`, puis relancer Docker Desktop.
+
 ---
 *Voir [l'index du projet](../00-PILOTAGE/INDEX.md) et
 [le compte rendu de pilotage](../00-PILOTAGE/COMPTES_RENDUS/2026-12-01.md).*
