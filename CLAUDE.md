@@ -1,0 +1,78 @@
+# AquaSentinelle CI — à lire avant de travailler sur ce dépôt
+
+Ce fichier existe pour éviter de redécouvrir à chaque session ce qui est déjà établi.
+N'y ajouter que ce qui est **durable et non déductible du code**. Tout le reste va dans `docs/`.
+
+## Ce qu'est le projet, depuis le 10 novembre 2026
+
+Outil d'aide à la décision pour la **prévention** des inondations et glissements de terrain dans les
+**13 communes du District d'Abidjan**. Question à laquelle il répond : « ma maison est-elle dans une
+zone basse ou sur une pente à évacuer ? »
+
+La gestion de crise n'est plus développée (DEC-27). Le module caniveaux est conservé et testé mais
+**au second plan** (DEC-28) : ce n'est plus le cœur ni l'innovation revendiquée. Les documents
+`docs/` antérieurs au 10/11/2026 décrivent le projet d'avant et sont à relire sous cet angle.
+
+Porte d'entrée : `docs/00-PILOTAGE/INDEX.md`. Décisions : `JOURNAL_DECISIONS.md` (DEC-01 à DEC-33).
+Risques : `REGISTRE_RISQUES.md` (R-A/T/E/O/P/C). Les citer par leur identifiant.
+
+## Lancer les choses
+
+```bash
+docker compose up -d db          # PostGIS sur le port 5434 (5432 et 5433 souvent déjà pris)
+python -m pytest -q              # depuis la RACINE du dépôt
+```
+
+Sans la base, **94 tests sur 127 sont silencieusement sautés** et la suite paraît verte. Toujours
+démarrer `db` avant de conclure quoi que ce soit d'un `pytest`.
+
+**État de référence attendu : 124 passent, 3 échouent.** Les 3 échecs (`test_integration.py`,
+floutage des visages) viennent du poste, pas du code : plusieurs paquets OpenCV y coexistent et
+c'est `opencv-python-headless` 5.1 qui est importé, alors que `requirements-app.txt` épingle
+`>=4.9,<5` parce qu'OpenCV 5 a retiré `CascadeClassifier`. **Ne pas modifier le code pour les faire
+passer** : réinstaller l'environnement depuis `requirements-app.txt`.
+
+`scripts/verifier_bout_en_bout.py` a besoin d'un serveur en marche **et d'une session opérateur
+valide** : avec un `ADMIN_MOT_DE_PASSE` qui ne correspond pas au hachage en base, tout échoue sans
+que le code soit en cause. Ses résultats antérieurs au 01/12/2026 ne valent rien (DEC-33 : il
+annonçait « ok » sur 12 pages jamais atteintes).
+
+## Pièges de ce dépôt
+
+- **Un seul gabarit.** `app/templates/` ne contient que `index.html`. `rendu(request, "x.html")`
+  rend toujours `index.html` et passe `page="x"` pour sélectionner la branche de contenu. Créer ou
+  modifier un autre gabarit ne produit **rien**. C'est ce qui a rendu inutilisable une branche de
+  l'équipe développée sur un `main` périmé.
+- **Fins de ligne CRLF.** Un remplacement de texte écrit en `\n` ne trouve rien. Vérifier avant.
+- **Deux étages dans `db/schema.sql`** : `t17_couche` / `t17_entite` reçoivent la livraison brute du
+  géomaticien (attributs d'origine en JSONB) ; `commune`, `batiment`, `carreau_risque`,
+  `zone_debordement` portent le modèle métier qu'interroge l'API. Ce n'est pas un doublon.
+- **Tables au nom inattendu** : `point_controle` (et non `point`), `couche_carte` pour les
+  métadonnées de couches.
+
+## Règles non négociables
+
+- **Aucune valeur numérique écrite en dur dans le code applicatif.** Toute donnée vient d'une
+  couche importée, datée et sourcée. Une branche a déjà contenu des bilans humains chiffrés sans
+  source (R-C7).
+- **Les chiffres de la carte v0 ne sont pas validés** (DEC-29). `couche_carte.valide` vaut `false` ;
+  pages, API et exports CSV portent « provisoire : carte v0 non validée (T55) ». Ne pas retirer ces
+  mentions.
+- **Ne jamais citer un total par commune** tant que T51 n'a pas corrigé les limites qui se
+  recouvrent (Abobo/Anyama ≈ 36 km², un bâtiment y est compté deux fois) — R-C1.
+- Afficher sur la carte : « Une susceptibilité n'est pas une prévision », la date de chaque couche,
+  et les licences FABDEM V1-2 (CC BY-NC-SA), Google Open Buildings v3, WorldPop,
+  © contributeurs OpenStreetMap.
+- **Ne jamais lire, afficher ni transmettre `.env`.**
+- Une branche par tâche, **partie d'un `main` à jour** (`git fetch` d'abord) — DEC-30. `main` est
+  resté figé sept semaines et cela a coûté du travail en double.
+- Lancer `pytest` et citer le résultat avant de déclarer une tâche terminée.
+
+## Où en est le projet
+
+Suivi : `../Recadrage_Prevention_2026-11/03_..._Deadlines_v1.2.xlsx` (55 tâches, codes T01–T57,
+membres M1–M5 ; M1 = chef d'équipe). Au 01/12/2026 : 11 terminées, avancement ~26 %.
+
+Le développement a 2 à 10 semaines d'avance ; **le chemin critique est passé côté donnée et
+méthode** : T50 (fiche méthode), T51 (contrôles qualité), T12 (sites constatés), T22 (protocole,
+à écrire *avant* T55), T55 (validation). Rien n'est encore validé.
