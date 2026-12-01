@@ -444,3 +444,43 @@ CREATE INDEX IF NOT EXISTS t17_entite_geom_gist ON t17_entite USING gist (geom);
 CREATE INDEX IF NOT EXISTS t17_entite_couche_commune_idx ON t17_entite (couche_id, commune);
 CREATE INDEX IF NOT EXISTS t17_entite_attributs_gin ON t17_entite USING gin (attributs);
 CREATE INDEX IF NOT EXISTS zone_contour_gist ON zone USING gist (contour);
+
+-- ---------------------------------------------------------------------------------------------
+-- Base d'événements datés et géolocalisés (T13, M3) : inondations et glissements constatés dans
+-- le District, 2018-2026. Sert de jeu de validation de la carte de susceptibilité (T55) et de
+-- calibrage des seuils de pluie (T29). Distincte de site_constate, qui est un repère sans date.
+--
+-- Noms francisés depuis le fichier de M3 (events_floods_abidjan.xlsx, feuille « events ») :
+--   event_id -> ref · date_start/date_end -> debut/fin · commune -> commune_id + commune_libelle
+--   quartier -> lieu · deaths/injured -> morts/blesses · rain_mm -> pluie_mm · lat/lon -> position
+--
+-- bilan_verifie : false tant que la source n'a pas URL, date de publication et copie archivée
+-- (T08). Les bilans humains NON VÉRIFIÉS ne sont pas affichés : ni page publique, ni rapport.
+-- localise : false pour un événement donné au centroïde du District, inexploitable en spatial.
+-- ---------------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS evenement (
+  ref              text PRIMARY KEY,
+  debut            date NOT NULL,
+  fin              date,
+  -- Pas de cle etrangere vers commune, DELIBEREMENT : la carte est rechargee en bloc par
+  -- app/services/carte_v0.py (TRUNCATE des tables de la carte), alors que la base d'evenements
+  -- a son propre cycle de vie. Une cle etrangere ferait echouer ce rechargement, et un CASCADE
+  -- effacerait silencieusement les evenements a chaque reimport de la carte. Le rattachement est
+  -- donc verifie a l'import (scripts/importer_evenements.py), qui signale toute commune inconnue.
+  commune_id       text,
+  commune_libelle  text NOT NULL,
+  lieu             text,
+  type             text NOT NULL CHECK (type IN ('inondation','glissement','mixte')),
+  morts            integer,
+  blesses          integer,
+  bilan_verifie    boolean NOT NULL DEFAULT false,
+  pluie_mm         real,
+  source           text NOT NULL,
+  source_url       text,
+  source_consultee date,
+  localise         boolean NOT NULL DEFAULT true,
+  position         geometry(Point, 4326) NOT NULL,
+  importe_le       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS evenement_position_idx ON evenement USING gist (position);
+CREATE INDEX IF NOT EXISTS evenement_debut_idx ON evenement (debut DESC);

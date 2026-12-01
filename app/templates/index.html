@@ -925,12 +925,28 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
       la validation de la carte y reste à faire.</p>{% endif %}
   </div>
   <div>
-    <h3>Événements datés les plus récents</h3>
+    <h3>Événements datés et géolocalisés ({{ ev.bases | length }})</h3>
+    {% if ev.bases %}
     <div class="tableau-defile"><table class="tdb-table">
-      <thead><tr><th scope="col">Date</th><th scope="col">Zone</th><th scope="col">Ce qui a été rapporté</th></tr></thead>
-      <tbody>{% for e in ev.dates %}<tr><td>{{ e.date }}</td><td>{{ e.zone }}</td><td>{{ e.note }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th scope="col">Date</th><th scope="col">Commune</th><th scope="col">Lieu</th>
+        <th scope="col">Type</th><th scope="col" class="nb">Pluie</th><th scope="col">Source</th></tr></thead>
+      <tbody>{% for e in ev.bases %}
+        <tr><td>{{ e.debut }}</td><td>{{ e.commune }}</td>
+          <td>{{ e.lieu or '–' }}{% if not e.localise %} <span class="petit" title="position donnée au centroïde du District : non exploitable pour valider la carte">(non localisé)</span>{% endif %}</td>
+          <td>{{ e.type }}</td>
+          <td class="nb">{% if e.pluie_mm %}{{ e.pluie_mm | nombre(0) }} mm{% else %}–{% endif %}</td>
+          <td>{{ e.source }}{% if e.bilan_a_verifier %} <span class="petit" title="cet événement a fait des victimes, mais la source n'a pas encore d'URL ni de date de consultation : le bilan n'est pas publié">⚠ bilan à vérifier</span>{% endif %}</td></tr>
+      {% endfor %}</tbody>
     </table></div>
-    <p class="petit">Base des événements de l'équipe (data/events.csv), à revérifier source par source.</p>
+    <p class="petit">Base d'événements de l'équipe (T13) : {{ ev.bases_localisees }} des {{ ev.bases | length }} événements
+      portent une position exploitable pour valider la carte ; les autres sont donnés au centroïde du District.
+      {% if ev.bases_a_verifier %}<strong>{{ ev.bases_a_verifier }} événement(s) ont fait des victimes</strong> :
+      les bilans existent en base mais ne sont pas publiés tant que chaque source n'a pas une URL, une date de
+      publication et une copie archivée.{% endif %}</p>
+    {% else %}
+    <p class="info-boite">Aucun événement en base. Importer la base de l'équipe :
+      <code>python scripts/importer_evenements.py events_floods_abidjan.xlsx</code></p>
+    {% endif %}
   </div>
 </section>
 

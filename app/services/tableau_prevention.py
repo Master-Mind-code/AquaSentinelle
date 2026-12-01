@@ -194,6 +194,37 @@ def anticipation(cx: Connection, communes: list[dict], aujourdhui: date | None =
             "habitants_tres_eleve_concernes": sum(z["habitants_tres_eleve"] for z in concernes)}
 
 
+def evenements_dates(cx: Connection, limite: int = 20) -> list[dict]:
+    """Base d'evenements datee et geolocalisee (T13, M3).
+
+    Deux regles de publication, appliquees ici et pas dans le gabarit, pour qu'elles tiennent
+    aussi pour l'API et les exports :
+
+    - un bilan humain non verifie n'est JAMAIS renvoye. La colonne existe en base, mais tant
+      que la source n'a pas d'URL ni de date de consultation (T08), le chiffre ne sort pas.
+      Le drapeau `bilan_a_verifier` dit qu'un bilan existe, sans le donner : c'est honnete
+      dans les deux sens, on ne publie pas et on ne cache pas non plus qu'il y a eu des morts.
+    - un evenement non localise (centroide du District) est renvoye avec `localise` a faux :
+      il compte dans la chronologie, pas dans la validation spatiale de la carte."""
+    rows = cx.execute(text("""
+        SELECT e.ref, e.debut, e.fin, e.type, e.lieu, e.source, e.pluie_mm, e.localise,
+               e.bilan_verifie, coalesce(c.nom, e.commune_libelle) AS commune,
+               (e.morts > 0 OR e.blesses > 0) AS a_un_bilan,
+               CASE WHEN e.bilan_verifie THEN e.morts END AS morts,
+               CASE WHEN e.bilan_verifie THEN e.blesses END AS blesses
+        FROM evenement e LEFT JOIN commune c ON c.id = e.commune_id
+        ORDER BY e.debut DESC, e.ref LIMIT :n
+    """), {"n": limite}).all()
+    sortie = []
+    for r in rows:
+        d = dict(r._mapping)
+        d["bilan_a_verifier"] = bool(d.pop("a_un_bilan")) and not d["bilan_verifie"]
+        d["debut"] = d["debut"].isoformat()
+        d["fin"] = d["fin"].isoformat() if d["fin"] else None
+        sortie.append(d)
+    return sortie
+
+
 def evenements(cx: Connection) -> dict:
     sites = [dict(r._mapping) for r in cx.execute(text("""
         SELECT s.site, s.type, s.source, c.nom AS commune FROM site_constate s LEFT JOIN commune c ON c.id = s.commune_id
@@ -203,7 +234,10 @@ def evenements(cx: Connection) -> dict:
     dates = sorted(({"date": e["date"], "zone": zones[zid], "note": e["note"]}
                     for zid, h in historique.par_zone().items() if zid in zones for e in h["liste"]),
                    key=lambda e: e["date"], reverse=True)
-    return {"sites": sites, "dates": dates[:12]}
+    bases = evenements_dates(cx)
+    return {"sites": sites, "dates": dates[:12], "bases": bases,
+            "bases_localisees": sum(1 for e in bases if e["localise"]),
+            "bases_a_verifier": sum(1 for e in bases if e["bilan_a_verifier"])}
 
 
 def tableau_de_bord(cx: Connection, aujourdhui: date | None = None) -> dict:
