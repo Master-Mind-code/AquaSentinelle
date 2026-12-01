@@ -35,6 +35,8 @@ Décisions possibles pour chaque module :
 | `app/routes_api_op.py` | API JSON de la console | Garder | — | — |
 | — | — | **Nouveau** | `app/services/zones_risque.py` + `app/routes_risque.py` : API « zones à risque » par commune, quartier, bâtiment et position | T26 |
 | — | — | **Nouveau** | `src/carte_v0.py` (lecture du format de la carte v0) + `scripts/importer_carte_v0.py` | T17 |
+| — | — | **Nouveau** | `app/services/tableau_prevention.py` : tableau de bord prévention, anticipation à 48 h, note de priorité des communes et exports CSV | T30 |
+| — | — | **Nouveau** | `scripts/importer_t17.py` : import reproductible de la livraison v0, épinglé sur un commit (M4) | T17 |
 
 ## 2. Front-end
 
@@ -59,3 +61,5 @@ Décisions possibles pour chaque module :
    `anyama`) ne correspondent pas aux 13 communes. Le lien zone d'alerte ↔ commune est à faire en T29.
 4. Licences à afficher : FABDEM V1-2 (CC BY-NC-SA, usage non commercial), Google Open Buildings v3,
    WorldPop, © contributeurs OpenStreetMap.
+
+*Inventaire tenu à jour : les modules créés après le 17 novembre 2026 y sont ajoutés au fur et à mesure. Dernière mise à jour : 1ᵉʳ décembre 2026.*
