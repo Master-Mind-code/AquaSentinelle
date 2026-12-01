@@ -44,6 +44,27 @@ def csrf(s: requests.Session, url: str) -> str:
     return m.group(1) if m else ""
 
 
+def verifier_cookie_utilisable(s: requests.Session, u: str) -> None:
+    """Arrete tout de suite si le cookie de session ne peut pas revenir.
+
+    L'application marque son cookie `secure` quand BASE_URL commence par https (reglage voulu).
+    Un client n'envoie JAMAIS un cookie secure sur une URL en http : la session reste vide, le
+    jeton CSRF ne correspond a rien, et tout ce qui demande une session echoue avec un 400.
+    Sans ce controle, le script produit 21 echecs qui donnent a croire que l'operateur est
+    casse, alors que la seule chose qui ne va pas est l'adresse utilisee pour le joindre."""
+    rep = s.get(u + "/connexion")
+    entete = rep.headers.get("set-cookie", "")
+    if "secure" in entete.lower() and u.startswith("http://"):
+        print(KO, "session impossible sur cette adresse")
+        print("\n  L'application sert un cookie de session « secure » (BASE_URL est en https),")
+        print(f"  mais elle est interrogee en http sur {u}. Le cookie ne sera jamais renvoye :")
+        print("  aucune connexion operateur n'est possible, et tous les formulaires echoueront.")
+        print("\n  Relancer avec l'adresse https du tunnel :")
+        print("      python scripts/verifier_bout_en_bout.py --url https://<adresse-du-tunnel>")
+        print("  ou, pour un controle purement local, demarrer le serveur avec BASE_URL en http.")
+        sys.exit(1)
+
+
 def photo_test() -> bytes:
     img = np.full((600, 800, 3), (120, 140, 150), np.uint8)
     cv2.rectangle(img, (200, 300), (600, 560), (40, 60, 70), -1)
@@ -70,6 +91,7 @@ def main() -> None:
 
     print("Connexion opérateur")
     op = requests.Session()
+    verifier_cookie_utilisable(op, u)
     jeton = csrf(op, u + "/connexion")
     rep = op.post(u + "/connexion", data={"csrf": jeton, "identifiant": r.admin_identifiant,
                                           "mot_de_passe": "mauvais-mot-de-passe", "suite": "/operateur"})

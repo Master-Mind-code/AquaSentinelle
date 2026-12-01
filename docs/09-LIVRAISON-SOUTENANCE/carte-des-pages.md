@@ -103,7 +103,7 @@ marche. Sur le poste de développement, il s'est arrêté deux fois en quinze mi
 rend les pages à données indisponibles pendant que les pages statiques continuent de répondre. À
 vérifier sur la machine de présentation, et à inscrire dans la liste des besoins.
 
-**Trois pièges à connaître avant de présenter**, tous rencontrés le 1ᵉʳ décembre :
+**Quatre pièges à connaître avant de présenter**, tous rencontrés le 1ᵉʳ décembre :
 
 1. **La connexion opérateur se bloque 10 minutes après plusieurs échecs.** C'est la protection
    anti-force brute, elle fonctionne comme prévu — mais si l'on répète la démonstration deux fois de
@@ -116,6 +116,14 @@ vérifier sur la machine de présentation, et à inscrire dans la liste des beso
 3. **La plateforme a besoin de Docker, donc de WSL.** Quand WSL ne répond plus, Docker Desktop
    démarre ses processus mais le moteur n'arrive jamais. Le symptôme : les pages statiques répondent,
    celles à données renvoient 500. Remède : `wsl --shutdown`, puis relancer Docker Desktop.
+4. **La partie opérateur ne fonctionne pas en `http://localhost`.** Quand `BASE_URL` est en https
+   — ce qui est le cas dès qu'on passe par le tunnel — l'application marque son cookie de session
+   `secure`, et un navigateur ne renvoie jamais un cookie `secure` sur une adresse en http. Résultat :
+   **aucune connexion opérateur, et tous les formulaires échouent en 400**, alors que les pages
+   publiques répondent normalement. C'est le piège le plus trompeur des quatre, parce que la
+   plateforme a l'air de marcher. **La démonstration se fait par l'adresse https du tunnel, pas par
+   `localhost`.** Vérifié le 1ᵉʳ décembre : cookie forcé à la main, la connexion repasse aussitôt.
+   C'est le même besoin que la géolocalisation, qui exige déjà HTTPS (R-T5).
 
 ---
 *Voir [l'index du projet](../00-PILOTAGE/INDEX.md) et
