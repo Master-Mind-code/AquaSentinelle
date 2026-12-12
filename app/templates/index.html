@@ -124,12 +124,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B1120">
-<meta name="description" content="Niveau d'alerte inondation (vert, orange, rouge) de 18 villes de Côte d'Ivoire, mis à jour toutes les heures, et alertes par SMS.">
+<meta name="description" content="AquaSentinelle CI aide à repérer les zones de susceptibilité et à préparer les actions de prévention. La carte v0 reste provisoire jusqu'à sa validation.">
 <meta name="color-scheme" content="light dark">
 <script>(function () { var t; try { t = localStorage.getItem("aqua-theme"); } catch (e) {}
   if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t); })();</script>
-<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux d'alerte inondation · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte des risques · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% elif page == "tableau_prevention" %}Tableau de bord prévention · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
+<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux de vigilance · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte publique des alertes et signalements · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% elif page == "tableau_prevention" %}Tableau de bord prévention · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
 <link rel="icon" href="/static/logo-picto.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
@@ -290,7 +290,9 @@
       </div>
     </form>
     <div class="situation-actions">
-      <a class="bouton" href="#sms">{{ icone('bell') }}Recevoir l'alerte par SMS</a>
+      <a class="bouton" href="/risque">{{ icone('map-pin') }}Explorer les zones à risque</a>
+      <a class="bouton leger" href="/risque/tableau-de-bord">{{ icone('chart-column') }}Priorités de prévention</a>
+      <a class="bouton leger" href="#sms">{{ icone('bell') }}Recevoir l'alerte par SMS</a>
     </div>
   </div>
 </section>
@@ -319,8 +321,8 @@
 
 <section class="champ champ-calcul" id="calcul" aria-labelledby="titre-calcul">
   <div class="intro-deux" data-revele>
-    <h2 id="titre-calcul">D'où vient la couleur</h2>
-    <p>Chaque heure, pour chaque ville, la plateforme croise la pluie, les fleuves et l'état des caniveaux.
+    <h2 id="titre-calcul">Outils complémentaires de vigilance</h2>
+    <p>La carte des zones à risque et le tableau de prévention sont au cœur du projet. Cette page conserve aussi les niveaux de vigilance du prototype historique.
       <b>Le rouge ne part jamais sans la validation d'un opérateur.</b></p>
   </div>
   {#- Cinq bandes d'eau, de la plus profonde à la plus claire : tout est visible d'un coup d'œil, un chiffre clé par étape -#}
@@ -331,15 +333,15 @@
     <li class="e2"><p class="chaine-chiffre">7 j <span>de débit prévu</span></p>
       <h3>Les fleuves</h3>
       <p>Bandama, Comoé, Sassandra et Bia : le débit prévu (GloFAS) est comparé aux crues passées. Quelques jours d'avance.</p></li>
-    <li class="e3"><p class="chaine-chiffre">−15 % <span>sur les seuils</span></p>
-      <h3>Les caniveaux</h3>
-      <p>Quand deux relais photographient le même caniveau bouché, les seuils de la ville baissent.</p></li>
-    <li class="e4"><p class="chaine-chiffre">24 h <span>par relevé</span></p>
+    <li class="e3"><p class="chaine-chiffre">24 h <span>par relevé</span></p>
       <h3>Les relevés</h3>
       <p>Chaque matin, des relais <a href="/pluviometre">lisent leur pluviomètre</a>. Ils rattrapent les orages courts que le satellite ne voit pas.</p></li>
-    <li class="e5"><p class="chaine-chiffre">1 h <span>entre deux calculs</span></p>
+    <li class="e4"><p class="chaine-chiffre">1 h <span>entre deux calculs</span></p>
       <h3>La décision</h3>
       <p>Vert et orange sont publiés seuls. Le rouge attend la validation d'un opérateur, puis part par SMS et Telegram.</p></li>
+    <li class="e5"><p class="chaine-chiffre">Donnée <span>locale complémentaire</span></p>
+      <h3>Les caniveaux</h3>
+      <p>Les relevés terrain restent une donnée locale du dispositif d'alerte historique. Ils ne constituent ni la carte de susceptibilité ni sa validation.</p></li>
   </ol>
 </section>
 
@@ -620,9 +622,9 @@ fetch("/operateur/api/points").then(r => r.json()).then(pts => pts.forEach(p => 
 {% elif page == "carte_publique" %}
 <section class="tete tete-carte" aria-labelledby="titre-page">
   <div class="tete-texte">
-    <h1 id="titre-page">Carte des risques</h1>
-    <p class="tete-chapeau">Le niveau de chaque ville, les inondations signalées par les habitants puis vérifiées, et les lieux sûrs
-      où se mettre à l'abri.</p>
+    <h1 id="titre-page">Carte publique des alertes et signalements</h1>
+    <p class="tete-chapeau">Les niveaux de vigilance, les inondations signalées par les habitants puis vérifiées, et les lieux sûrs
+      où se mettre à l'abri. Pour consulter la susceptibilité du relief par bâtiment, ouvrez la <a href="/risque">carte des zones à risque</a>.</p>
     <div class="tete-actions">
       <a class="bouton" href="/signaler">{{ icone('upload') }}Signaler un problème</a>
       <a class="bouton rouge" href="/aide">{{ icone('siren') }}Je suis en danger</a>
@@ -637,7 +639,7 @@ fetch("/operateur/api/points").then(r => r.json()).then(pts => pts.forEach(p => 
   </ul>
 </section>
 <div class="carte-cadre">
-<div id="carte" class="carte-pleine" role="application" aria-label="Carte des risques d'inondation"></div>
+<div id="carte" class="carte-pleine" role="application" aria-label="Carte publique des niveaux de vigilance, des signalements et des lieux sûrs"></div>
   <fieldset class="couches verre">
   <legend>Afficher</legend>
   <div class="choix" id="couches">
@@ -1823,14 +1825,14 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
 {% else %}
 <header class="entete-public sur-champ" id="entete">
   <div class="interieur">
-    <a class="marque" href="/"><img src="/static/logo-picto.png" alt=""><span>AquaSentinelle <b>CI</b></span></a>
+    <a class="marque" href="/risque"><img src="/static/logo-picto.png" alt=""><span>AquaSentinelle <b>CI</b></span></a>
     <nav class="nav-public" id="nav-public" aria-label="Navigation principale">
-      <a href="/" {% if chemin == '/' %}aria-current="page"{% endif %}>Niveaux d'alerte</a>
-      <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte</a>
       <a href="/risque" {% if chemin == '/risque' %}aria-current="page"{% endif %}>Zones à risque</a>
+      <a href="/risque/tableau-de-bord" {% if chemin == '/risque/tableau-de-bord' %}aria-current="page"{% endif %}>Priorités</a>
+      <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte publique</a>
+      <a href="/" {% if chemin == '/' %}aria-current="page"{% endif %}>Niveaux</a>
       <a href="/signaler" {% if chemin == '/signaler' %}aria-current="page"{% endif %}>Signaler</a>
       <a href="/prevention" {% if chemin == '/prevention' %}aria-current="page"{% endif %}>Consignes</a>
-      <a href="/abonnement" {% if chemin == '/abonnement' %}aria-current="page"{% endif %}>Alertes SMS</a>
     </nav>
     <div class="entete-actions">
       <button type="button" class="theme-bouton" data-theme-bascule aria-pressed="false" aria-label="Passer en mode sombre">{{ icone('moon', 'ic-lune') }}{{ icone('sun', 'ic-soleil') }}</button>
@@ -1841,9 +1843,10 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
 </header>
 <div class="menu-mobile" id="menu-mobile">
   <nav aria-label="Menu principal">
-    <a href="/" {% if chemin == '/' %}aria-current="page"{% endif %}>Niveaux d'alerte</a>
-    <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte</a>
-      <a href="/risque" {% if chemin == '/risque' %}aria-current="page"{% endif %}>Zones à risque</a>
+    <a href="/risque" {% if chemin == '/risque' %}aria-current="page"{% endif %}>Zones à risque</a>
+    <a href="/risque/tableau-de-bord" {% if chemin == '/risque/tableau-de-bord' %}aria-current="page"{% endif %}>Priorités de prévention</a>
+    <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte publique</a>
+    <a href="/" {% if chemin == '/' %}aria-current="page"{% endif %}>Niveaux de vigilance</a>
     <a href="/signaler" {% if chemin == '/signaler' %}aria-current="page"{% endif %}>Signaler</a>
     <a href="/prevention" {% if chemin == '/prevention' %}aria-current="page"{% endif %}>Consignes</a>
     <a href="/abonnement" {% if chemin == '/abonnement' %}aria-current="page"{% endif %}>Alertes SMS</a>
@@ -1867,7 +1870,8 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
   </div>
   <div class="pied-colonnes">
     <div class="demi"><b>Le portail</b><ul>
-      <li><a href="/">Niveaux d'alerte</a></li><li><a href="/carte">Carte des risques</a></li><li><a href="/risque">Zones à risque</a></li><li><a href="/risque/tableau-de-bord">Tableau de bord prévention</a></li>
+      <li><a href="/risque">Zones à risque</a></li><li><a href="/risque/tableau-de-bord">Priorités de prévention</a></li>
+      <li><a href="/carte">Carte publique des alertes et signalements</a></li><li><a href="/">Niveaux de vigilance</a></li>
       <li><a href="/signaler">Signaler un problème</a></li><li><a href="/prevention">Consignes</a></li></ul></div>
     <div class="demi"><b>Participer</b><ul>
       <li><a href="/abonnement">Alertes SMS</a></li><li><a href="/pluviometre">Pluviomètre des relais</a></li>
