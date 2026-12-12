@@ -8,7 +8,7 @@ gestion des risques d'inondation en Côte d'Ivoire.*
 > (membre de l'équipe, encadreur, jury) commence ici. Chaque document produit doit être
 > référencé dans ce tableau, sinon il n'existe pas.
 
-Dernière mise à jour : **12 décembre 2026** (brouillons M4 T19/T20 ajoutés à la conception).
+Dernière mise à jour : **12 décembre 2026** (livrables M4 T19/T20 refaits après revue des branches GitHub; T31 avancée dans l'interface publique).
 
 > 📌 **À lire en premier, depuis le recadrage du 10 novembre 2026 :**
 > [compte rendu de pilotage du 1ᵉʳ décembre](COMPTES_RENDUS/2026-12-01.md) ·
