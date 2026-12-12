@@ -8,7 +8,7 @@ gestion des risques d'inondation en Côte d'Ivoire.*
 > (membre de l'équipe, encadreur, jury) commence ici. Chaque document produit doit être
 > référencé dans ce tableau, sinon il n'existe pas.
 
-Dernière mise à jour : **1ᵉʳ décembre 2026** (recadrage « prévention » du 10 novembre intégré).
+Dernière mise à jour : **12 décembre 2026** (brouillons M4 T19/T20 ajoutés à la conception).
 
 > 📌 **À lire en premier, depuis le recadrage du 10 novembre 2026 :**
 > [compte rendu de pilotage du 1ᵉʳ décembre](COMPTES_RENDUS/2026-12-01.md) ·
@@ -88,7 +88,7 @@ Légende : ✅ fait et documenté · 🟡 fait en substance, document académiqu
 | 3 | Parties prenantes, besoins, exigences | 🟢 | [Parties prenantes](../03-BESOINS/parties-prenantes.md) · [Personas](../03-BESOINS/personas.md) · [Cas d'utilisation](../03-BESOINS/cas-utilisation.md) · [Exigences](../03-BESOINS/exigences.md) |
 | 4 | Étude de faisabilité et scénarios | 🟡 | [04-FAISABILITE](../04-FAISABILITE/) |
 | 5 | Cahier des charges et planification | 🟡 | [05-CAHIER-DES-CHARGES](../05-CAHIER-DES-CHARGES/) |
-| 6 | Conception fonctionnelle et technique | 🟢 | [Architecture](../06-CONCEPTION/architecture.md) · [Modèle de données](../06-CONCEPTION/modele-donnees.md) · [Diagrammes](../06-CONCEPTION/diagrammes.md) · [API et sécurité](../06-CONCEPTION/api.md) |
+| 6 | Conception fonctionnelle et technique | 🟡 | [Architecture historique](../06-CONCEPTION/architecture.md) · [Modèle historique](../06-CONCEPTION/modele-donnees.md) · [Architecture prévention T20](../06-CONCEPTION/architecture-v2.md) · [Modèle prévention T19](../06-CONCEPTION/modele-donnees-v2.md) · [Diagrammes](../06-CONCEPTION/diagrammes.md) · [API et sécurité](../06-CONCEPTION/api.md) |
 | 7 | Réalisation du prototype | ✅ | [07-REALISATION](../07-REALISATION/) + code dans `/app`, `/src`, `/scripts` |
 | 8 | Tests, validation, évaluation | 🟡 | [08-TESTS](../08-TESTS/) — 48 tests et résultats chiffrés, plan de tests absent |
 | 9 | Documentation, livraison, soutenance | 🟡 | [Dossier de maîtrise du 27/10](../09-LIVRAISON-SOUTENANCE/evaluation-parcours-2026-10-27.md) · [09-LIVRAISON-SOUTENANCE](../09-LIVRAISON-SOUTENANCE/) |

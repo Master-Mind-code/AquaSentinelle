@@ -15,6 +15,8 @@ justifications de choix techniques, qui sont reconstituées.
 | [diagrammes.md](diagrammes.md) | Machine à états d'une alerte, 2 diagrammes de séquence, arbre de décision du score, table de traçabilité code ↔ diagramme |
 | [api.md](api.md) | Vue d'ensemble des 5 surfaces exposées, mécanismes de sécurité vérifiés, 6 points restants |
 | [API_CONSOLE.md](API_CONSOLE.md) | **Rédigé par l'équipe.** Contrat détaillé de l'API de la console opérateur `/api/v1/op` : session, CSRF, codes d'erreur, exemples JSON réels. **Fait foi** sur ces sujets |
+| [modele-donnees-v2.md](modele-donnees-v2.md) | **T19 — brouillon prévention du 12/12.** Tables spatiales T17, relations, limites et dépendances T18/T50/T51/T52/T12/T55. Complément au modèle historique. |
+| [architecture-v2.md](architecture-v2.md) | **T20 — brouillon prévention du 12/12.** Chaîne SIG → PostGIS → services → API → interfaces et traçabilité des besoins. À confirmer avec l'équipe. |
 
 Les **diagrammes de cas d'utilisation** sont en [phase 3](../03-BESOINS/cas-utilisation.md), avec les
 acteurs et les scénarios. Ils ne sont pas repris ici.
