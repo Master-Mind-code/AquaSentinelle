@@ -50,6 +50,15 @@ Une forêt aléatoire apprend une frontière entre lieux touchés et lieux non t
 - toute partition en apprentissage et validation laisserait moins de dix observations pour mesurer quoi que ce soit, ce qui rend l'intervalle de confiance plus large que l'écart qu'on cherche à mesurer ;
 - le modèle apprendrait surtout **où l'équipe est allée relever des sites**, c'est-à-dire Attécoubé et Port-Bouët, et non où le terrain est susceptible. C'est un biais d'échantillonnage, pas un résultat.
 
+> **Précision, pour éviter une contradiction apparente.** Le dépôt contient
+> `scripts/foret_aleatoire.py`, écrit en octobre 2026, **avant le recadrage**. Il ne porte pas sur
+> le même problème : il compare une forêt aléatoire à des règles de **seuils de pluie dans le
+> temps** (séries CHIRPS, validation croisée par mois laissé de côté), c'est-à-dire la question
+> « quel jour déclencher une alerte ». Le présent protocole porte sur la question **spatiale** :
+> « quels lieux sont susceptibles ». L'abandon motivé ci-dessous ne concerne que la seconde. Les
+> deux travaux coexistent sans se contredire, et il valait mieux le dire que de laisser le jury le
+> découvrir.
+
 **Décision :** la méthode retenue est celle des **règles pondérées explicables**, déjà en place. Ce n'est pas un repli faute de mieux : avec un échantillon de cette taille, une méthode dont chaque composante est lisible et discutable est *plus* défendable qu'un modèle appris qui ne pourrait être ni entraîné ni validé. Une forêt aléatoire deviendrait envisageable à partir de **plusieurs centaines d'observations réparties sur les 13 communes** — à inscrire comme suite du projet, pas comme livrable de janvier.
 
 ## 4. Les indicateurs, fixés d'avance
