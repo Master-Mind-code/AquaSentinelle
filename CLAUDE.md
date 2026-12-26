@@ -26,7 +26,7 @@ python -m pytest -q              # depuis la RACINE du dépôt
 Sans la base, **94 tests sur 127 sont silencieusement sautés** et la suite paraît verte. Toujours
 démarrer `db` avant de conclure quoi que ce soit d'un `pytest`.
 
-**État de référence attendu : 124 passent, 3 échouent.** Les 3 échecs (`test_integration.py`,
+**État de référence attendu : 126 passent, 3 échouent** (relevé du 26/12/2026 sur `main` `4ccb764`). Les 3 échecs (`test_integration.py`,
 floutage des visages) viennent du poste, pas du code : plusieurs paquets OpenCV y coexistent et
 c'est `opencv-python-headless` 5.1 qui est importé, alors que `requirements-app.txt` épingle
 `>=4.9,<5` parce qu'OpenCV 5 a retiré `CascadeClassifier`. **Ne pas modifier le code pour les faire
@@ -71,7 +71,7 @@ annonçait « ok » sur 12 pages jamais atteintes).
 ## Où en est le projet
 
 Suivi : `../Recadrage_Prevention_2026-11/03_..._Deadlines_v1.2.xlsx` (55 tâches, codes T01–T57,
-membres M1–M5 ; M1 = chef d'équipe). Au 01/12/2026 : 11 terminées, avancement ~26 %.
+membres M1–M5 ; M1 = chef d'équipe). Au 26/12/2026 : 11 terminées au fichier, ~32 % réel. **Présentation le 09/01/2027** : le planning du fichier, calé sur une soutenance au 26/03/2027, est caduc. Périmètre et critères d'acceptation figés dans `docs/05-CAHIER-DES-CHARGES/cahier-des-charges-v2.md` (T18).
 
 Le développement a 2 à 10 semaines d'avance ; **le chemin critique est passé côté donnée et
 méthode** : T50 (fiche méthode), T51 (contrôles qualité), T12 (sites constatés), T22 (protocole,
