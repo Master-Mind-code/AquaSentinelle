@@ -81,6 +81,17 @@ def batiments(emprise: str = Query(..., description="ouest,sud,est,nord")):
         return zr.batiments_emprise(cx, e)
 
 
+@router.get("/evenements")
+def evenements(limite: int = Query(50, ge=1, le=500)):
+    """Inondations et glissements datés et géolocalisés (base de l'équipe, T13).
+
+    Les bilans humains non vérifiés ne sont pas renvoyés : `bilan_a_verifier` signale
+    qu'un bilan existe sans le publier, tant que sa source n'est pas opposable (T08)."""
+    from app.services.tableau_prevention import evenements_dates
+    with transaction() as cx:
+        return {**zr.meta(cx), "evenements": evenements_dates(cx, limite)}
+
+
 @router.get("/sites")
 def sites(commune: str | None = None):
     """Sites où une inondation ou un glissement a été constaté (ONPC, État, District, presse)."""
