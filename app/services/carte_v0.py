@@ -16,6 +16,8 @@ from sqlalchemy.engine import Connection
 
 from src import carte_v0 as cv
 
+from . import limites_communales
+
 TABLES = ("batiment", "site_constate", "quartier", "carreau_risque", "zone_debordement", "cours_eau", "commune")
 
 FABDEM = "FABDEM V1-2 (Univ. Bristol, CC BY-NC-SA 4.0, usage non commercial)"
@@ -156,6 +158,11 @@ def importer(cx: Connection, dossier: Path, version: str = "v0") -> dict:
                "o": p.get("osm"), "g": json.dumps(f["geometry"])})
     nb["quartiers"] = len(quartiers)
 
+    # 5 bis. T51 : les limites OpenStreetMap livrées se recouvrent. Les rendre disjointes avant
+    # tout contrôle, sinon une recherche par point peut renvoyer deux communes. Cela ne modifie
+    # aucun effectif publié : chaque bâtiment porte un commune_id unique venu de la source.
+    corrections_limites = limites_communales.contours_disjoints(cx)
+
     # 6. Contrôle : les bâtiments importés doivent redonner les totaux publiés par commune
     ecarts = []
     for r in cx.execute(text("SELECT nom, batiments, batiments_risque, batiments_tres_eleve FROM commune")):
@@ -176,4 +183,5 @@ def importer(cx: Connection, dossier: Path, version: str = "v0") -> dict:
         """), {"n": nom, "v": version, "s": sources, "l": licence, "d": date, "nb": nb[nom],
                "e": empreinte(dossier, fichiers)})
     return {"version": version, "objets": nb, "ecarts": ecarts,
+            "limites_corrigees": corrections_limites,
             "geometries_ecartees": {k: v for k, v in ecartes.items() if v}}

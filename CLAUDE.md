@@ -58,8 +58,12 @@ annonçait « ok » sur 12 pages jamais atteintes).
 - **Les chiffres de la carte v0 ne sont pas validés** (DEC-29). `couche_carte.valide` vaut `false` ;
   pages, API et exports CSV portent « provisoire : carte v0 non validée (T55) ». Ne pas retirer ces
   mentions.
-- **Ne jamais citer un total par commune** tant que T51 n'a pas corrigé les limites qui se
-  recouvrent (Abobo/Anyama ≈ 36 km², un bâtiment y est compté deux fois) — R-C1.
+- **T51 faite le 26/12/2026** : les contours communaux sont rendus disjoints à l'import par
+  `app/services/limites_communales.py`, et quatre tests l'interdisent de revenir. L'ancienne
+  règle « ne jamais citer un total par commune » est levée : l'énoncé de R-C1 était faux — chaque
+  bâtiment porte un `commune_id` unique et la somme des compteurs égale exactement les 958 210
+  bâtiments importés. Les totaux restent cependant **provisoires** tant que T55 n'a pas validé la
+  carte (DEC-29).
 - Afficher sur la carte : « Une susceptibilité n'est pas une prévision », la date de chaque couche,
   et les licences FABDEM V1-2 (CC BY-NC-SA), Google Open Buildings v3, WorldPop,
   © contributeurs OpenStreetMap.
