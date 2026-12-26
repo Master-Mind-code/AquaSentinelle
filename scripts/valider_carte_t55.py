@@ -36,6 +36,10 @@ from app.db import transaction  # noqa: E402
 
 SEUILS = (25, 50, 75)
 
+# Commits du protocole, tous deux antérieurs au premier calcul : c'est ce qui rend la validation
+# opposable. Toute exécution enregistre cette référence avec son résultat.
+PROTOCOLE = "docs/08-TESTS/T22_protocole_de_validation.md @ 7570823, rectifié @ 80c122d"
+
 # Les observations de validation : sites constatés par l'équipe et événements datés localisables.
 _OBSERVATIONS = """
     SELECT s.type AS aleas, s.position AS g FROM site_constate s
@@ -108,13 +112,42 @@ def conclusion(rapport: float, p: float) -> str:
     return "non concluante — hypothèse de travail, pas un résultat"
 
 
+def enregistrer(cx, base: str, agregat: str, resultat: dict) -> None:
+    """Écrit le résultat en base, pour que la page, l'API et les exports le lisent au lieu de le
+    réécrire en dur. Remplace la ligne précédente : il n'y a qu'un résultat courant par variante."""
+    for aleas, lignes in resultat.items():
+        for l in lignes:
+            cx.execute(text("""
+                INSERT INTO validation_carte (aleas, seuil, base, agregat, n, detectees,
+                    aire_a_risque, detection, non_detection, rapport_attendu, p_valeur,
+                    conclusion, protocole, calcule_le)
+                VALUES (:aleas, :seuil, :base, :agregat, :n, :det, :aire, :detection,
+                        :non_detection, :rapport, :p, :conclusion, :protocole, now())
+                ON CONFLICT (aleas, seuil, base, agregat) DO UPDATE SET
+                    n = EXCLUDED.n, detectees = EXCLUDED.detectees,
+                    aire_a_risque = EXCLUDED.aire_a_risque, detection = EXCLUDED.detection,
+                    non_detection = EXCLUDED.non_detection, rapport_attendu = EXCLUDED.rapport_attendu,
+                    p_valeur = EXCLUDED.p_valeur, conclusion = EXCLUDED.conclusion,
+                    protocole = EXCLUDED.protocole, calcule_le = now()
+            """), {"aleas": aleas, "seuil": l["seuil"], "base": base, "agregat": agregat,
+                   "n": l["n"], "det": l["detectees"], "aire": l["aire_a_risque"],
+                   "detection": l["detection"], "non_detection": l["non_detection"],
+                   "rapport": l["rapport_a_l_attendu"], "p": l["p"],
+                   "conclusion": conclusion(l["rapport_a_l_attendu"], l["p"]),
+                   "protocole": PROTOCOLE})
+
+
 def main() -> None:
+    a_blanc = "--a-blanc" in sys.argv
     with transaction() as cx:
         for dedoublonner in (True, False):
             for agregat in ("max", "min"):
-                base = "positions distinctes" if dedoublonner else "observations (positions répétées)"
+                base = "positions distinctes" if dedoublonner else "observations"
                 print(f"\n=== {base} · part du carreau retenue : {agregat} ===")
-                for nom, lignes in mesurer(cx, dedoublonner=dedoublonner, agregat=agregat).items():
+                resultat = mesurer(cx, dedoublonner=dedoublonner, agregat=agregat)
+                if not a_blanc:
+                    enregistrer(cx, base, agregat, resultat)
+                for nom, lignes in resultat.items():
                     print(f"  {nom} (n = {lignes[0]['n']})")
                     for l in lignes:
                         print(f"    seuil {l['seuil']:<2} | aire {100*l['aire_a_risque']:5.1f} % | "

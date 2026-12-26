@@ -13,6 +13,12 @@ from sqlalchemy.engine import Connection
 AVERTISSEMENT = ("Une susceptibilité n'est pas une prévision : la carte indique où le relief favorise une inondation "
                  "ou un glissement, pas quand il se produira.")
 NON_VALIDE = "Chiffres provisoires : la carte v0 n'est pas encore validée sur les sites constatés (tâche T55)."
+
+# Variante de référence du résultat de validation (T55) : positions distinctes plutôt que
+# observations répétées, car le test binomial suppose des observations indépendantes ; part la plus
+# élevée entre carreaux superposés, qui est le choix le plus favorable à la carte ; seuil 50, le
+# seuil principal du protocole. Les autres variantes restent en base et donnent le même verdict.
+VALIDATION_REFERENCE = {"base": "positions distinctes", "agregat": "max", "seuil": 50}
 NIVEAUX = ("tres_eleve", "eleve", "faible")
 LIBELLES = {"tres_eleve": "Très élevé", "eleve": "Élevé", "faible": "Faible"}
 
@@ -49,9 +55,39 @@ def meta(cx: Connection) -> dict:
             "statut": None if valide else NON_VALIDE, "couches": couches}
 
 
+def validation(cx: Connection) -> dict | None:
+    """Résultat de la validation T55, lu en base et jamais écrit en dur dans le code.
+
+    Renvoie, pour chaque aléa, la détection **et** la non-détection : le protocole engage à les
+    publier ensemble, dans toute restitution (EP-21). Annoncer un taux de détection sans la part
+    d'aire classée à risque, ou sans ce que la carte manque, est la façon la plus courante de
+    surestimer une carte de risque.
+
+    Renvoie None tant que la validation n'a pas été exécutée : l'absence de résultat se dit, elle
+    ne se remplace pas par un silence rassurant.
+    """
+    lignes = [dict(r._mapping) for r in cx.execute(text("""
+        SELECT aleas, n, detectees, aire_a_risque, detection, non_detection, rapport_attendu,
+               p_valeur, conclusion, protocole, calcule_le
+        FROM validation_carte
+        WHERE base = :base AND agregat = :agregat AND seuil = :seuil
+        ORDER BY aleas
+    """), VALIDATION_REFERENCE)]
+    if not lignes:
+        return None
+    for l in lignes:
+        l["calcule_le"] = l["calcule_le"].isoformat()
+    par_aleas = {l.pop("aleas"): l for l in lignes}
+    inondation = par_aleas.get("inondation") or {}
+    return {"seuil": VALIDATION_REFERENCE["seuil"], "par_aleas": par_aleas,
+            "conclusion_inondation": inondation.get("conclusion"),
+            "corroboree": (inondation.get("rapport_attendu") or 0) >= 2}
+
+
 def _entete(cx: Connection) -> dict:
     m = meta(cx)
-    return {"valide": m["valide"], "avertissement": m["avertissement"], "statut": m["statut"]}
+    return {"valide": m["valide"], "avertissement": m["avertissement"], "statut": m["statut"],
+            "validation": validation(cx)}
 
 
 # --- Communes --------------------------------------------------------------------------------------

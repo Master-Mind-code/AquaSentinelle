@@ -54,9 +54,16 @@ La conclusion change d'un seuil à l'autre : le protocole impose alors de décla
 |---|---|---|
 | Inondations (20 positions) | 1,01 — inférieur à 1,2 | **Non corroborée.** Retirée de toute restitution comme instrument de priorisation pour les inondations ; la méthode est à reprendre. |
 | Glissements (6 positions) | 1,92, mais inconstant selon le seuil | **Non concluant.** Hypothèse de travail, pas un résultat. |
-| Ensemble (27 positions) | 1,17 | **Non concluant.** |
+| Ensemble (27 positions) | 1,17 — inférieur à 1,2 | **Non corroborée.** |
 
 Aucune de ces conclusions n'a été reformulée : elles sont celles des trois bandes écrites avant le calcul.
+
+> **Correction du 26 décembre 2026.** La première rédaction de ce tableau qualifiait l'ensemble de
+> « non concluant ». C'était faux au regard de notre propre barème : 1,17 est inférieur à 1,2, donc
+> la bande applicable est « non corroborée ». L'erreur a été relevée en faisant appliquer le barème
+> par le script plutôt que par le rédacteur — c'est précisément la raison de l'avoir écrit d'avance.
+> `scripts/valider_carte_t55.py` tranche désormais et enregistre sa conclusion en base, d'où la page
+> et l'API la lisent.
 
 ## 4. Pourquoi, très probablement
 

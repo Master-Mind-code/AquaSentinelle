@@ -783,6 +783,42 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
     les nombres d'habitants sont des estimations (WorldPop 2026) à utiliser comme ordre de grandeur.{% endif %}</p>
 </div>
 
+{% if tdb and tdb.validation %}
+{% set v = tdb.validation %}
+<div class="risque-avertissement" role="note">
+  {{ icone('alerte') }}
+  <p><b>Résultat de la validation (T55).</b> Le protocole a été écrit avant le calcul.
+    Détection et non-détection sont publiées ensemble, comme nous nous y sommes engagés.</p>
+  <table class="tdb-table">
+    <caption class="visuellement-cache">Résultat de la validation de la carte, par aléa</caption>
+    <thead><tr><th scope="col">Aléa</th><th scope="col" class="nb">Observations</th>
+      <th scope="col" class="nb">Détecté</th><th scope="col" class="nb">Manqué</th>
+      <th scope="col" class="nb">Rapport à l'attendu</th><th scope="col">Conclusion</th></tr></thead>
+    <tbody>
+    {% for aleas in ['inondation', 'glissement'] %}{% set d = v.par_aleas.get(aleas) %}{% if d %}
+      <tr><th scope="row">{{ aleas | capitalize }}</th>
+        <td class="nb">{{ d.n }}</td>
+        <td class="nb">{{ (100 * d.detection) | nombre(1) }} %</td>
+        <td class="nb"><b>{{ (100 * d.non_detection) | nombre(1) }} %</b></td>
+        <td class="nb">{{ d.rapport_attendu | nombre(2) }}</td>
+        <td>{{ d.conclusion }}</td></tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table>
+  <p><b>Ce que cela veut dire.</b> Un rapport à l'attendu de 1 signifie « ni mieux ni moins bien que
+    le hasard ». Pour les inondations, la carte n'est pas corroborée : elle décrit le relief, or une
+    inondation urbaine dépend d'abord de l'évacuation des eaux. <b>Le classement ci-dessous ne doit
+    donc pas être lu comme validé.</b> Pour les glissements, l'échantillon est trop petit pour
+    conclure.</p>
+</div>
+{% elif tdb %}
+<div class="risque-avertissement" role="note">
+  {{ icone('info') }}
+  <p><b>La carte n'a pas encore été validée</b> (T55). Aucun indicateur de détection n'est
+    disponible : l'absence de résultat est dite, elle n'est pas remplacée par un silence.</p>
+</div>
+{% endif %}
+
 {% if not tdb %}
 <p class="alerte-boite">La carte des zones à risque n'est pas encore chargée sur ce serveur.</p>
 {% else %}

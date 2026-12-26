@@ -93,7 +93,7 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | EP-18 | **Les limites communales ne se recouvrent pas** | M | Aire de recouvrement nulle entre communes voisines | ✅ **T51 faite le 26/12/2026** : 3 recouvrements → 0, bâtiments mal situés 59 468 → 1 258, aucun effectif publié modifié |
 | EP-19 | La méthode de comparaison est fixée **avant** de regarder les résultats | M | Protocole écrit et daté avant le calcul | ✅ **T22 faite le 26/12/2026**, commit `7570823` antérieur à tout calcul |
 | EP-20 | La carte est confrontée aux événements et sites constatés | M | Indicateurs de détection et de non-détection publiés ensemble | ✅ **T55 faite le 26/12/2026** — résultat **négatif pour les inondations** (rapport à l'attendu 1,01), non concluant pour les glissements |
-| EP-21 | **Le taux de non-détection est publié avec la même visibilité que le taux de détection** | M | Les deux chiffres figurent ensemble dans toute restitution | 🟡 fait dans le rapport T55 ; **reste à porter dans la page** |
+| EP-21 | **Le taux de non-détection est publié avec la même visibilité que le taux de détection** | M | Les deux chiffres figurent ensemble dans toute restitution | ✅ **fait le 26/12/2026** : page, API et exports CSV ; quatre tests l'imposent |
 | EP-22 | **Aucun chiffre de la carte v0 n'est présenté comme un fait avant T55** | M | La mention « Chiffres provisoires » est présente partout où un chiffre est affiché | ✅ (DEC-29) |
 
 ### E. Besoins des usagers
@@ -122,10 +122,10 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | A. Consultation et explication (5) | 5 | 0 | 0 |
 | B. Priorisation et anticipation (6) | 5 | 0 | 1 |
 | C. Événements documentés (5) | 3 | 1 | 1 |
-| D. Méthode et validation (6) | 4 | 2 | 0 |
+| D. Méthode et validation (6) | 5 | 1 | 0 |
 | E. Besoins des usagers (2) | 0 | 0 | 2 |
 | F. Non fonctionnelles (5) | 3 | 2 | 0 |
-| **Total (29)** | **20** | **5** | **4** |
+| **Total (29)** | **21** | **4** | **4** |
 
 **Lecture.** Ce que le logiciel doit *faire*, il le fait : les familles A et B sont couvertes à 10 sur 11. Ce qui manque est concentré sur deux familles — **la méthode et la validation (D)**, et **les besoins des usagers (E)**. Aucune des deux ne demande du développement : elles demandent un protocole écrit, un calcul de contrôle et des réponses d'habitants.
 

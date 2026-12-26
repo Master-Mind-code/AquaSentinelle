@@ -20,6 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.services import historique
+from app.services import zones_risque as zr
 from app.services.zones_risque import _entete, type_risque
 from app.settings import seuils_zone
 from src.risk import niveau_pluie
@@ -27,6 +28,26 @@ from src.risk import niveau_pluie
 REGION = "District d'Abidjan"
 NB_CARREAUX = 15
 STATUT_EXPORT = "provisoire : carte v0 non validée (T55)"
+
+
+def statut_export(cx: Connection) -> str:
+    """Mention portée par chaque ligne d'export.
+
+    Tant que la validation n'a pas eu lieu, l'export dit que la carte n'est pas validée. Une fois
+    qu'elle a eu lieu, il dit ce qu'elle a donné : laisser « non validée » serait devenu faux, et
+    une mention fausse est pire qu'une mention absente. Les chiffres sont lus en base, jamais
+    écrits en dur.
+    """
+    v = zr.validation(cx)
+    if v is None:
+        return STATUT_EXPORT
+    inondation = v["par_aleas"].get("inondation")
+    if not inondation:
+        return STATUT_EXPORT
+    return ("T55 faite : inondations non corroborées, rapport à l'attendu "
+            f"{inondation['rapport_attendu']:.2f}".replace(".", ",") + " ; "
+            f"détection {100 * inondation['detection']:.0f} %, manqué "
+            f"{100 * inondation['non_detection']:.0f} % — classement non validé")
 
 # Note de priorité des communes : trois mesures de la carte v0, pondérées. Aucun coefficient n'est appris ni ajusté
 # sur un résultat ; ils sont posés ici et affichés sur la page, donc discutables en revue.
@@ -270,13 +291,13 @@ def _cellule(v) -> str:
     return str(v)
 
 
-def _csv(colonnes: list[tuple[str, str]], lignes: list[dict]) -> str:
+def _csv(colonnes: list[tuple[str, str]], lignes: list[dict], statut: str = STATUT_EXPORT) -> str:
     f = io.StringIO()
     f.write("﻿")
     w = csv.writer(f, delimiter=";", lineterminator="\r\n")
     w.writerow([titre for _, titre in colonnes] + ["statut"])
     for ligne in lignes:
-        w.writerow([_cellule(ligne.get(c)) for c, _ in colonnes] + [STATUT_EXPORT])
+        w.writerow([_cellule(ligne.get(c)) for c, _ in colonnes] + [statut])
     return f.getvalue()
 
 
@@ -293,7 +314,8 @@ def csv_communes(cx: Connection) -> str:
                  ("habitants_tres_eleve", "dont très élevé"), ("population", "habitants"),
                  ("part_risque_pct", "part des bâtiments à risque (%)"), ("mecanisme", "mécanisme dominant"),
                  ("part_pente_pct", "part des exposés sur une pente (%)"), ("cause_principale", "cause la plus fréquente"),
-                 ("sites_constates", "sites constatés"), ("notee_sur", "note calculée sur")], lignes)
+                 ("sites_constates", "sites constatés"), ("notee_sur", "note calculée sur")],
+                lignes, statut_export(cx))
 
 
 def csv_carreaux(cx: Connection, commune_id: str | None = None, limite: int = 100) -> str:

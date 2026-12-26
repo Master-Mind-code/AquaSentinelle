@@ -1,3 +1,4 @@
+
 # AquaSentinelle CI — Rapport de projet
 
 **APP3 · ESATIC · année 2026-2027** · Présentation du 9 janvier 2027
@@ -146,7 +147,7 @@ L'indicateur central n'est pas le taux de détection mais le **rapport à l'atte
 |---|---|---|---|---|
 | **Inondations** (20) | 35,0 % | **65,0 %** | **1,01** | **Non corroborée** |
 | **Glissements** (6) | 66,7 % | 33,3 % | 1,92 (inconstant) | **Non concluant** |
-| Ensemble (27) | 40,7 % | 59,3 % | 1,17 | Non concluant |
+| Ensemble (27) | 40,7 % | 59,3 % | **1,17** | **Non corroborée** |
 
 Un rapport de 1,01 signifie : **exactement ce que donnerait le hasard**. Au seuil de classification le plus bas, il tombe à 0,81 — la carte désigne alors *moins* souvent les lieux inondés qu'une répartition aléatoire proportionnelle à l'aire.
 

@@ -323,6 +323,29 @@ CREATE TABLE IF NOT EXISTS couche_carte (
   importe_le    timestamptz NOT NULL DEFAULT now()
 );
 
+-- Résultat de la validation de la carte (T55), écrit par scripts/valider_carte_t55.py.
+-- Il est en base et non dans le code parce qu'aucune valeur numérique ne doit être écrite en dur
+-- dans l'applicatif : la page, l'API et les exports lisent ce que le calcul a produit, à sa date.
+-- Les lignes couvrent toutes les variantes du protocole ; l'application affiche la variante de
+-- référence (positions distinctes, part la plus élevée entre carreaux superposés, seuil 50).
+CREATE TABLE IF NOT EXISTS validation_carte (
+  aleas            text NOT NULL,          -- ensemble, inondation, glissement
+  seuil            smallint NOT NULL,      -- part_risque_pct à partir de laquelle un carreau est dit à risque
+  base             text NOT NULL,          -- 'positions distinctes' ou 'observations'
+  agregat          text NOT NULL,          -- max ou min entre carreaux superposés (100 m et 250 m)
+  n                integer NOT NULL,
+  detectees        integer NOT NULL,
+  aire_a_risque    real NOT NULL,          -- le dénominateur, sans lequel la détection ne veut rien dire
+  detection        real NOT NULL,
+  non_detection    real NOT NULL,          -- publié avec la même visibilité que la détection (EP-21)
+  rapport_attendu  real NOT NULL,          -- detection / aire_a_risque : le seul indicateur interprétable seul
+  p_valeur         real NOT NULL,
+  conclusion       text NOT NULL,          -- l'une des trois bandes arrêtées avant le calcul
+  protocole        text NOT NULL,          -- commits du protocole, antérieurs au calcul
+  calcule_le       timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (aleas, seuil, base, agregat)
+);
+
 CREATE TABLE IF NOT EXISTS commune (
   id                   text PRIMARY KEY,          -- ex. port-bouet
   nom                  text NOT NULL UNIQUE,
