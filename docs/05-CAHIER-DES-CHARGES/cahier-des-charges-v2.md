@@ -89,7 +89,7 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 
 | ID | Exigence | Pri. | Critère d'acceptation | Statut |
 |---|---|---|---|---|
-| EP-17 | La méthode de production de la carte est écrite : sources, versions, licences, paramètres | M | Fiche méthode reproductible par un tiers | 🟡 **T50, 20 %** |
+| EP-17 | La méthode de production de la carte est écrite : sources, versions, licences, paramètres | M | Fiche méthode reproductible par un tiers | 🟡 **T50 rédigée le 26/12/2026** : sources, licences et seuils reconstitués depuis la donnée livrée. **Pas encore reproductible par un tiers** : les scripts de production (T52) manquent, et 2 069 bâtiments restent inexpliqués |
 | EP-18 | **Les limites communales ne se recouvrent pas** | M | Aire de recouvrement nulle entre communes voisines | ✅ **T51 faite le 26/12/2026** : 3 recouvrements → 0, bâtiments mal situés 59 468 → 1 258, aucun effectif publié modifié |
 | EP-19 | La méthode de comparaison est fixée **avant** de regarder les résultats | M | Protocole écrit et daté avant le calcul | ✅ **T22 faite le 26/12/2026**, commit `7570823` antérieur à tout calcul |
 | EP-20 | La carte est confrontée aux événements et sites constatés | M | Indicateurs de détection et de non-détection publiés ensemble | ✅ **T55 faite le 26/12/2026** — résultat **négatif pour les inondations** (rapport à l'attendu 1,01), non concluant pour les glissements |
@@ -100,7 +100,7 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 
 | ID | Exigence | Pri. | Critère d'acceptation | Statut |
 |---|---|---|---|---|
-| EP-23 | L'avis d'habitants est recueilli par questionnaire en ligne | M | Au moins 15 réponses exploitables, dépouillées | ❌ **T14/T15 — non commencé** |
+| EP-23 | L'avis d'habitants est recueilli par questionnaire en ligne | M | Au moins 15 réponses exploitables, dépouillées | 🟡 **questionnaire rédigé et prêt le 26/12/2026** ; reste à le diffuser (M5) et à dépouiller. **Seul critère d'acceptation non tenu** |
 | EP-24 | Les interfaces sont éprouvées auprès d'utilisateurs réels | M | Test d'utilisabilité auprès de 3 personnes, résultats écrits | ❌ **T36** |
 
 ### F. Exigences non fonctionnelles retenues pour le 9 janvier
@@ -123,9 +123,9 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | B. Priorisation et anticipation (6) | 5 | 0 | 1 |
 | C. Événements documentés (5) | 3 | 1 | 1 |
 | D. Méthode et validation (6) | 5 | 1 | 0 |
-| E. Besoins des usagers (2) | 0 | 0 | 2 |
+| E. Besoins des usagers (2) | 0 | 1 | 1 |
 | F. Non fonctionnelles (5) | 3 | 2 | 0 |
-| **Total (29)** | **21** | **4** | **4** |
+| **Total (29)** | **21** | **5** | **3** |
 
 **Lecture.** Ce que le logiciel doit *faire*, il le fait : les familles A et B sont couvertes à 10 sur 11. Ce qui manque est concentré sur deux familles — **la méthode et la validation (D)**, et **les besoins des usagers (E)**. Aucune des deux ne demande du développement : elles demandent un protocole écrit, un calcul de contrôle et des réponses d'habitants.
 
