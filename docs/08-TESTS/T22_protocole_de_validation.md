@@ -54,7 +54,22 @@ Une forêt aléatoire apprend une frontière entre lieux touchés et lieux non t
 
 ## 4. Les indicateurs, fixés d'avance
 
-Pour chaque observation, on relève la classe de susceptibilité du carreau qui la contient. Les classes sont celles de la carte, sans regroupement décidé après coup.
+Pour chaque observation, on relève la susceptibilité du carreau qui la contient.
+
+> **Rectification du 26 décembre 2026, avant tout calcul.** La première version de ce protocole
+> parlait de « la classe de susceptibilité du carreau ». C'est inexact : la couche `carreau_risque`
+> ne porte pas de classe mais une **part de bâtiments à risque** (`part_risque_pct`, de 0 à 100) ;
+> ce sont les bâtiments qui portent une classe. Un carreau est donc déclaré **à risque lorsque
+> `part_risque_pct` ≥ 50**, c'est-à-dire lorsque la majorité de son bâti est classée à risque.
+>
+> Ce seuil de 50 est un choix, et un choix arbitraire ne doit pas porter une conclusion à lui seul.
+> Les indicateurs seront donc calculés **aussi à 25 et à 75**, et **les trois seront publiés quel
+> que soit le résultat**. Si la conclusion change d'un seuil à l'autre, c'est cela qui sera annoncé,
+> et la carte sera déclarée non concluante.
+>
+> Cette rectification est écrite avant le moindre calcul ; la version initiale reste dans
+> l'historique du dépôt (commit `7570823`), ce qui permet de le vérifier.
+
 
 | Indicateur | Définition | Pourquoi |
 |---|---|---|
