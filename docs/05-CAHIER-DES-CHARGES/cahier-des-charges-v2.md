@@ -91,9 +91,9 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 |---|---|---|---|---|
 | EP-17 | La méthode de production de la carte est écrite : sources, versions, licences, paramètres | M | Fiche méthode reproductible par un tiers | 🟡 **T50, 20 %** |
 | EP-18 | **Les limites communales ne se recouvrent pas** | M | Aire de recouvrement nulle entre communes voisines | ✅ **T51 faite le 26/12/2026** : 3 recouvrements → 0, bâtiments mal situés 59 468 → 1 258, aucun effectif publié modifié |
-| EP-19 | La méthode de comparaison est fixée **avant** de regarder les résultats | M | Protocole écrit et daté avant le calcul | ❌ **T22** |
-| EP-20 | La carte est confrontée aux événements et sites constatés | M | Indicateurs de détection et de non-détection publiés ensemble | ❌ **T55** |
-| EP-21 | **Le taux de non-détection est publié avec la même visibilité que le taux de détection** | M | Les deux chiffres figurent ensemble dans toute restitution | ❌ reprise de EF-33 |
+| EP-19 | La méthode de comparaison est fixée **avant** de regarder les résultats | M | Protocole écrit et daté avant le calcul | ✅ **T22 faite le 26/12/2026**, commit `7570823` antérieur à tout calcul |
+| EP-20 | La carte est confrontée aux événements et sites constatés | M | Indicateurs de détection et de non-détection publiés ensemble | ✅ **T55 faite le 26/12/2026** — résultat **négatif pour les inondations** (rapport à l'attendu 1,01), non concluant pour les glissements |
+| EP-21 | **Le taux de non-détection est publié avec la même visibilité que le taux de détection** | M | Les deux chiffres figurent ensemble dans toute restitution | 🟡 fait dans le rapport T55 ; **reste à porter dans la page** |
 | EP-22 | **Aucun chiffre de la carte v0 n'est présenté comme un fait avant T55** | M | La mention « Chiffres provisoires » est présente partout où un chiffre est affiché | ✅ (DEC-29) |
 
 ### E. Besoins des usagers
@@ -122,10 +122,10 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | A. Consultation et explication (5) | 5 | 0 | 0 |
 | B. Priorisation et anticipation (6) | 5 | 0 | 1 |
 | C. Événements documentés (5) | 3 | 1 | 1 |
-| D. Méthode et validation (6) | 2 | 1 | 3 |
+| D. Méthode et validation (6) | 4 | 2 | 0 |
 | E. Besoins des usagers (2) | 0 | 0 | 2 |
 | F. Non fonctionnelles (5) | 3 | 2 | 0 |
-| **Total (29)** | **18** | **4** | **7** |
+| **Total (29)** | **20** | **5** | **4** |
 
 **Lecture.** Ce que le logiciel doit *faire*, il le fait : les familles A et B sont couvertes à 10 sur 11. Ce qui manque est concentré sur deux familles — **la méthode et la validation (D)**, et **les besoins des usagers (E)**. Aucune des deux ne demande du développement : elles demandent un protocole écrit, un calcul de contrôle et des réponses d'habitants.
 
@@ -142,10 +142,10 @@ Le projet sera tenu pour présentable si **les sept points suivants sont vrais**
 3. Le classement des communes est expliqué en direct, composante par composante, coefficients affichés. *(EP-06, EP-07)*
 4. Aucun bilan humain non vérifié n'apparaît nulle part — démontrable en lançant le test. *(EP-13)*
 5. ~~Les limites communales ne se recouvrent plus~~ — **acquis le 26/12/2026.** *(EP-18 / T51)*
-6. **Un chiffre de validation existe**, détection et non-détection publiées ensemble, avec la méthode fixée d'avance. *(EP-19, EP-20, EP-21 / T22, T55)*
+6. ~~Un chiffre de validation existe~~ — **acquis le 26/12/2026, et il est négatif pour les inondations.** Le critère est tenu : le chiffre existe, la méthode lui est antérieure, détection et non-détection sont publiées ensemble. Ce qu'il dit est que la carte n'est pas corroborée pour les inondations. *(EP-19, EP-20, EP-21 / T22, T55)*
 7. **Au moins 15 avis d'habitants sont dépouillés.** *(EP-23 / T14, T15)*
 
-Les points 1 à 5 sont **acquis et vérifiés le 26/12/2026**. Les points 6 et 7 sont le travail des quatorze jours qui restent.
+Les points 1 à 6 sont **acquis et vérifiés le 26/12/2026**. Seul le point 7 — l'avis des habitants — reste entièrement à faire, et c'est désormais le seul critère d'acceptation non tenu.
 
 ### Ce qui sera annoncé comme en cours, sans être caché
 
@@ -167,9 +167,9 @@ Date de présentation : **9 janvier 2027**. Le planning du fichier de suivi v1.2
 | ~~27–29 déc.~~ | ~~M2~~ | ~~T51~~ — **fait le 26/12 par M1** ; reste à M2 de corriger la source `couches/communes.geojson` | Fait |
 | 27–30 déc. | M5 | **T14/T15 — ouvrir le questionnaire habitants immédiatement** | Il faut du temps pour collecter 15 réponses (point 7) |
 | 27–30 déc. | M3 | **T12 — relier les événements à la pluie observée** | Pas de seuil, pas de T55 |
-| 30 déc.–2 janv. | M3 | **T22 — écrire le protocole de comparaison, avant tout calcul** | Un protocole écrit après coup n'en est pas un (point 6) |
+| ~~30 déc.–2 janv.~~ | ~~M3~~ | ~~T22~~ — **fait le 26/12 par M1**, commit `7570823` | Fait |
 | 29 déc.–2 janv. | M2 | **T50 — fiche méthode de la carte v0** | La carte n'est pas reproductible (EP-17) |
-| 2–5 janv. | M2 + M3 | **T55 — valider la carte, publier détection et non-détection** | Première question du jury (point 6) |
+| ~~2–5 janv.~~ | ~~M2 + M3~~ | ~~T55~~ — **fait le 26/12 par M1** ; résultat négatif pour les inondations, voir `docs/08-TESTS/T55_resultat_validation.md` | Fait |
 | 3–5 janv. | M4 | T29 seuils modulés par le relief, si T12 est fait | EP-11 |
 | 3–6 janv. | M5 | Dépouiller le questionnaire, T21 fiches de zone | Point 7 |
 | 5–7 janv. | M1 | **Rapport de projet (T38, T42)** | Livrable attendu |
