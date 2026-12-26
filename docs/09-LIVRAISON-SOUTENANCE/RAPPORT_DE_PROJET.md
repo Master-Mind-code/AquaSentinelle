@@ -182,7 +182,7 @@ Elles sont annoncées ici plutôt que laissées à découvrir.
 7. **6 des 10 événements portent un bilan humain sans référence consultable.** Ces chiffres sont en base et ne sortent jamais : ni page, ni API, ni export. Un test automatique l'interdit, et il mesure 0 fuite.
 8. **Licence non commerciale** (FABDEM) : l'outil n'est pas exploitable commercialement en l'état.
 9. **Conservation des données personnelles et conformité ARTCI** : aucune politique écrite à ce jour.
-10. **Huit décisions sont citées sans être écrites.** DEC-15 à DEC-17 et DEC-20 à DEC-24 sont invoquées dans plusieurs documents du projet mais n'ont pas d'entrée au journal des décisions. Elles ont été prises ; elles n'ont pas été consignées. C'est un défaut de traçabilité que nous signalons plutôt que de le laisser trouver.
+10. **Sept décisions restent à trancher** et sont inscrites comme telles : le sort du modèle de vision, le mode de démonstration, le périmètre du dispositif de terrain, l'affectation nominative des tâches, la réaffectation de la compétence IoT, la licence du code et la propriété des données, la politique de conservation des données personnelles.
 
 ---
 
@@ -190,7 +190,7 @@ Elles sont annoncées ici plutôt que laissées à découvrir.
 
 ### 6.1 Organisation
 
-Cinq membres, une tâche par branche, un fichier de suivi de 55 tâches, un journal des décisions (25 décisions rédigées et motivées, numérotées jusqu'à DEC-33), un registre des risques, une matrice de traçabilité des besoins.
+Cinq membres, une tâche par branche, un fichier de suivi de 55 tâches, un journal des décisions (25 décisions prises et motivées, 7 inscrites comme restant à trancher), un registre des risques, une matrice de traçabilité des besoins.
 
 ### 6.2 Ce qui a coûté cher, et ce qu'on en retient
 
