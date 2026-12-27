@@ -44,6 +44,33 @@ Projet académique APP3 2026-27 — ESATIC, équipe AquaSentinelle.
     python scripts/valider_carte_t55.py        # rejoue la validation de la carte
     python scripts/verifier_bout_en_bout.py    # parcours complet sur un serveur en marche
 
+## 3 bis. Sauvegarder et restaurer la base de démonstration
+
+La base de démonstration contient la carte importée (958 210 bâtiments), les événements et le
+résultat de validation. **Tout est reconstructible** à partir du dossier de livraison du géomaticien
+et des scripts, mais la reconstruction prend du temps — ce qu'on n'a pas un jour de présentation.
+
+    # Sauvegarder (fichier d'environ 73 Mo, ignoré par git)
+    docker exec aquasentinelle-ci-db-1 pg_dump -U aqua -d aquasentinelle -Fc -Z6 \
+      > data/sauvegardes/aquasentinelle_$(date +%F).dump
+
+    # Vérifier qu'une sauvegarde est lisible, sans rien restaurer
+    docker exec -i aquasentinelle-ci-db-1 pg_restore -l < data/sauvegardes/<fichier>.dump
+
+    # Restaurer
+    docker exec -i aquasentinelle-ci-db-1 pg_restore -U aqua -d aquasentinelle \
+      --clean --if-exists < data/sauvegardes/<fichier>.dump
+
+**Reconstruire à la place d'une restauration** (machine neuve, ou pour prouver la reproductibilité) :
+
+    docker compose up -d --build
+    python scripts/importer_carte_v0.py "<dossier de livraison>"   # couches/ + bati/
+    python scripts/importer_evenements.py "<fichier des événements>.xlsx"
+    python scripts/valider_carte_t55.py        # recalcule et réenregistre la validation
+
+**Sous Git Bash, ne pas passer de chemin commençant par `/tmp` à `docker exec`** : il est converti en
+chemin Windows et la commande échoue. Rediriger la sortie, comme ci-dessus.
+
 ## 4. Le cœur : prévention
 
 | Fonction | Où |
