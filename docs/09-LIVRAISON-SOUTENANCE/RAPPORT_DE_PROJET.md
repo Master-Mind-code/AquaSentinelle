@@ -178,7 +178,7 @@ Elles sont annoncées ici plutôt que laissées à découvrir.
 3. **Six positions seulement pour les glissements** interdisent toute conclusion, favorable ou non.
 4. **La pluie n'est renseignée que pour 2 des 10 événements** : aucune calibration de seuil d'alerte n'est possible.
 5. **Les seuils de la carte** (bassin ≥ 1 km², 2 m au-dessus du cours d'eau, pentes 5/8/15°, lissage à 100 m) **n'ont pas été éprouvés en sensibilité**, alors qu'ils déterminent le classement des 958 210 bâtiments.
-6. **Aucun avis d'habitant n'a été recueilli** et aucun test d'utilisabilité n'a été mené, sur un système destiné à des non-spécialistes. C'est notre lacune la plus sérieuse après la validation.
+6. **Aucun avis d'habitant n'a été recueilli**, et c'est une décision, non un oubli. Le questionnaire était rédigé et prêt à diffuser ; le délai avant la présentation ne permettait pas d'obtenir de réponses exploitables, et nous avons préféré une lacune assumée à trois ou quatre réponses présentées comme un recueil d'avis. C'est notre lacune la plus sérieuse après la validation, et la première chose à reprendre.
 7. **6 des 10 événements portent un bilan humain sans référence consultable.** Ces chiffres sont en base et ne sortent jamais : ni page, ni API, ni export. Un test automatique l'interdit, et il mesure 0 fuite.
 8. **Licence non commerciale** (FABDEM) : l'outil n'est pas exploitable commercialement en l'état.
 9. **Conservation des données personnelles et conformité ARTCI** : aucune politique écrite à ce jour.

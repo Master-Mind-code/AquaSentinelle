@@ -100,8 +100,8 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 
 | ID | Exigence | Pri. | Critère d'acceptation | Statut |
 |---|---|---|---|---|
-| EP-23 | L'avis d'habitants est recueilli par questionnaire en ligne | M | Au moins 15 réponses exploitables, dépouillées | 🟡 **questionnaire rédigé et prêt le 26/12/2026** ; reste à le diffuser (M5) et à dépouiller. **Seul critère d'acceptation non tenu** |
-| EP-24 | Les interfaces sont éprouvées auprès d'utilisateurs réels | M | Test d'utilisabilité auprès de 3 personnes, résultats écrits | ❌ **T36** |
+| EP-23 | L'avis d'habitants est recueilli par questionnaire en ligne | M | Au moins 15 réponses exploitables, dépouillées | ❌ **abandonné par décision du 27/12/2026 (DEC-34)** : questionnaire rédigé, non diffusé, délai intenable avant le 09/01. Lacune assumée |
+| EP-24 | Les interfaces sont éprouvées auprès d'utilisateurs réels | M | Test d'utilisabilité auprès de 3 personnes, résultats écrits | ❌ **abandonné pour cette livraison (DEC-34)**, même motif de délai |
 
 ### F. Exigences non fonctionnelles retenues pour le 9 janvier
 
@@ -123,9 +123,9 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | B. Priorisation et anticipation (6) | 5 | 0 | 1 |
 | C. Événements documentés (5) | 3 | 1 | 1 |
 | D. Méthode et validation (6) | 5 | 1 | 0 |
-| E. Besoins des usagers (2) | 0 | 1 | 1 |
+| E. Besoins des usagers (2) | 0 | 0 | 2 |
 | F. Non fonctionnelles (5) | 3 | 2 | 0 |
-| **Total (29)** | **21** | **5** | **3** |
+| **Total (29)** | **21** | **4** | **4** |
 
 **Lecture.** Ce que le logiciel doit *faire*, il le fait : les familles A et B sont couvertes à 10 sur 11. Ce qui manque est concentré sur deux familles — **la méthode et la validation (D)**, et **les besoins des usagers (E)**. Aucune des deux ne demande du développement : elles demandent un protocole écrit, un calcul de contrôle et des réponses d'habitants.
 
@@ -143,15 +143,15 @@ Le projet sera tenu pour présentable si **les sept points suivants sont vrais**
 4. Aucun bilan humain non vérifié n'apparaît nulle part — démontrable en lançant le test. *(EP-13)*
 5. ~~Les limites communales ne se recouvrent plus~~ — **acquis le 26/12/2026.** *(EP-18 / T51)*
 6. ~~Un chiffre de validation existe~~ — **acquis le 26/12/2026, et il est négatif pour les inondations.** Le critère est tenu : le chiffre existe, la méthode lui est antérieure, détection et non-détection sont publiées ensemble. Ce qu'il dit est que la carte n'est pas corroborée pour les inondations. *(EP-19, EP-20, EP-21 / T22, T55)*
-7. **Au moins 15 avis d'habitants sont dépouillés.** *(EP-23 / T14, T15)*
+7. ~~Au moins 15 avis d'habitants sont dépouillés.~~ **Abandonné par décision du 27/12/2026 (DEC-34).** Le questionnaire est rédigé mais ne sera pas diffusé : le délai ne permet pas d'obtenir de réponses exploitables. **C'est le seul des sept critères qui ne sera pas tenu, et la décision est assumée plutôt que subie.** *(EP-23 / T14, T15)*
 
-Les points 1 à 6 sont **acquis et vérifiés le 26/12/2026**. Seul le point 7 — l'avis des habitants — reste entièrement à faire, et c'est désormais le seul critère d'acceptation non tenu.
+**Les points 1 à 6 sont acquis**, et revérifiés le 27/12/2026 sur une base reconstruite de zéro après effacement du volume : schéma recréé, carte réimportée en 115 s, T51 appliquée automatiquement (0 recouvrement), validation reproduisant les mêmes chiffres. Le point 7 est abandonné par décision (DEC-34).
 
 ### Ce qui sera annoncé comme en cours, sans être caché
 
 - EP-11 — seuils modulés par le relief (T29) : conçu, non mesuré
 - EP-16 — Abobo, Cocody et Anyama sans antécédent documenté
-- EP-24 — test d'utilisabilité, si T14/T15 consomment tout le temps disponible
+- EP-23 et EP-24 — avis des habitants et test d'utilisabilité : **abandonnés par décision (DEC-34)**, à reprendre en premier après la présentation
 - EP-29 — documentation de reprise par un tiers
 
 **Annoncer soi-même une lacune coûte moins cher que de la voir découverte.** C'est la position tenue depuis le début du recadrage et elle ne change pas pour la présentation.
