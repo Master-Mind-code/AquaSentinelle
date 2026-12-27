@@ -1,0 +1,98 @@
+# Paramètres de la carte de susceptibilité v0 — tâche T52
+#
+# Ce fichier existe parce que les seuils qui classent 958 210 bâtiments n'étaient écrits nulle part.
+# Il les énonce, avec leur provenance, pour qu'ils soient discutables en revue plutôt que implicites.
+#
+# PROVENANCE DES SEUILS — à lire avant de s'en servir.
+# Ils ne sont pas cités de mémoire : ils ont été RECONSTITUÉS PAR LA MESURE le 27/12/2026, en
+# relevant les bornes de chaque attribut à l'intérieur de chaque classe livrée, sur la totalité des
+# 958 210 bâtiments. La mesure confirme les seuils que les documents du projet citaient (1 km², 2 m,
+# pentes 8° et 15°) et en révèle trois qui n'étaient écrits nulle part : 10 km² et 1 m pour le
+# débordement de rivière, et 4 m pour le fond de talweg.
+#
+# CE QUE CE FICHIER NE PERMET PAS. Il ne permet pas de REFAIRE la carte. Le modèle numérique de
+# terrain (FABDEM) n'a pas été livré avec la carte : la livraison du géomaticien est un export
+# d'application web (tuiles), pas la géodonnée source. Pente, hauteur au-dessus du cours d'eau et
+# bassin versant amont ne peuvent donc pas être recalculés ici. Ce fichier documente le CLASSEMENT,
+# pas le CALCUL DES ATTRIBUTS. Le reste de T52 appartient à M2.
+
+version: v0
+releve_le: 2026-12-27
+source_des_seuils: >
+  mesurés sur les 958 210 bâtiments importés (scripts/auditer_carte_v0.py), et non recueillis
+  auprès du géomaticien ; à confirmer ou corriger par M2 avec les scripts de production.
+
+# --- Données d'entrée, versions et licences -------------------------------------------------------
+# « Journal des versions de données » demandé par T52.
+donnees:
+  relief:
+    source: FABDEM V1-2 (University of Bristol)
+    date: 2022 (base Copernicus DEM 2019)
+    licence: CC BY-NC-SA 4.0
+    usage_commercial: non
+    remarque: non livré avec la carte ; indispensable pour recalculer les attributs de terrain
+  batiments:
+    source: Google Open Buildings v3
+    date: 2023
+    licence: CC BY 4.0
+  population:
+    source: WorldPop Global2
+    date: 2026
+    licence: CC BY 4.0
+  limites_hydrographie_quartiers:
+    source: OpenStreetMap
+    date: relevé 2026
+    licence: ODbL
+    remarque: >
+      les 13 relations communales ont été vérifiées en admin_level=8 le 26/12/2026 ; leurs contours
+      se recouvraient sur 39,2 km², corrigés à l'import par app/services/limites_communales.py (T51)
+
+# --- Seuils de classement -------------------------------------------------------------------------
+# Les bornes ci-dessous sont celles observées dans la carte livrée. « borne_haute » signifie que la
+# classe ne contient aucun bâtiment au-delà de cette valeur.
+seuils:
+  pente_deg:
+    glissement_tres_eleve: 15.0      # pente forte : observé de 15,0 à 26,0
+    # BORNE PARTAGÉE : 50 bâtiments ont une pente d'exactement 15,0° et sont classés « pente
+    # moyenne », les autres « pente forte ». La pente livrée étant arrondie au dixième de degré,
+    # les deux classes coexistent à la borne. L'audit utilise donc une comparaison stricte.
+    pente_moyenne_eleve: 8.0         # pente moyenne : observé de 8,0 à 15,0
+  hauteur_cours_eau_m:
+    fond_de_talweg: 4.0              # borne haute de la classe « fond de talweg »
+    bord_de_lagune: 3.7              # borne haute de la classe « zone basse au bord de la lagune »
+    debordement_riviere: 1.0         # avec bassin_amont >= 10 km²
+    debordement_cours_eau: 2.0       # avec bassin_amont >= 1 km²
+    bas_fond_pres_talweg: 8.0        # avec pente <= 8°
+    cuvette_ou_canal: 14.5
+  bassin_amont_km2:
+    riviere: 10.0
+    cours_eau: 1.0
+
+# --- Classes livrées, et le niveau qu'elles portent ------------------------------------------------
+classes:
+  - {cause: "pente forte (glissement)",              niveau: tres_eleve, batiments: 1441}
+  - {cause: "fond de talweg",                        niveau: tres_eleve, batiments: 79007}
+  - {cause: "zone basse au bord de la lagune",       niveau: tres_eleve, batiments: 10559}
+  - {cause: "débordement d'une rivière",             niveau: tres_eleve, batiments: 6184}
+  - {cause: "bas-fond près d'un talweg",             niveau: eleve,      batiments: 96798}
+  - {cause: "zone basse, cuvette ou canal",          niveau: eleve,      batiments: 41711}
+  - {cause: "pente moyenne",                         niveau: eleve,      batiments: 40867}
+  - {cause: "zone de débordement d'un cours d'eau",  niveau: eleve,      batiments: 21919}
+  - {cause: "",                                      niveau: faible,     batiments: 659724}
+
+# --- Ce que la mesure établit sur la structure de la règle -----------------------------------------
+# Constats du 27/12/2026, qui comptent pour qui voudra refaire ce travail :
+#
+#   1. AUCUN bâtiment classé « faible » n'est dans une zone de débordement livrée. L'appartenance à
+#      une zone de débordement implique donc un classement à risque. L'inverse est faux : des
+#      bâtiments sont classés à risque sans y appartenir, par la pente ou la hauteur.
+#   2. Les classes « débordement d'une rivière » et « zone de débordement d'un cours d'eau » sont,
+#      elles, ENTIÈREMENT contenues dans ces zones.
+#   3. Les seuils seuls ne suffisent pas à retrouver le classement : les classes « fond de talweg »,
+#      « bas-fond près d'un talweg », « cuvette ou canal » et « bord de lagune » se distinguent par
+#      une PROXIMITÉ (talweg, lagune) qui n'est pas un attribut livré. C'est ce qui explique les
+#      écarts mesurés par scripts/auditer_carte_v0.py, et pourquoi seul M2 peut les lever.
+#
+# TOLÉRANCE D'AUDIT : part de bâtiments autorisés à sortir des bornes ci-dessus sans faire échouer
+# l'audit. 0,5 % laisse passer les écarts constatés (0,2 %) sans laisser passer une dérive.
+tolerance_ecarts: 0.005

@@ -48,20 +48,29 @@ Mesure faite sur les 958 210 bâtiments : bornes observées de chaque attribut �
 
 Les seuils cités dans les documents antérieurs du projet — bassin ≥ 1 km², 2 m au-dessus du cours d'eau, pentes de 8 et 15° — sont donc **confirmés par la donnée**. La mesure en révèle deux de plus, jamais écrits nulle part : **10 km² et 1 m** pour le débordement de rivière, et **4 m** pour le fond de talweg.
 
-### Une incohérence de 0,2 %, que seule M2 peut expliquer
+### L'incohérence annoncée le 26/12 n'existe pas : vérification du 27/12
 
-Les règles se comportent presque comme une cascade de seuils, mais pas tout à fait :
+**Correction d'une erreur de cette fiche.** Sa première rédaction annonçait « 2 069 bâtiments qui
+remplissent un critère de risque et sont pourtant classés faible », présentés comme inexplicables.
+**C'était faux**, et l'erreur venait de ma méthode : j'avais compté comme fautifs des bâtiments qui
+respectent en réalité la règle, parce que je testais chaque seuil isolément au lieu de tester la
+règle complète de chaque classe.
 
-| Cas | Bâtiments | Part de la classe « faible » |
-|---|---|---|
-| Classés « faible » avec une pente ≥ 8° | **833** | 0,13 % |
-| Classés « faible » tout en remplissant le critère de débordement (≤ 2 m et ≥ 1 km²) | **1 236** | 0,19 % |
-| Classés « faible » avec une pente ≥ 15° | **0** | — |
-| Classés « faible » sans aucun attribut relevé | **0** | — |
+Les seuils ont depuis été écrits dans un fichier de paramètres (`config/carte_v0.yaml`) et un audit
+automatique les confronte à la carte (`scripts/auditer_carte_v0.py`). Résultat du 27/12/2026 :
 
-Aucun bâtiment à pente forte n'échappe au classement, et aucun bâtiment n'est classé faute d'attribut : c'est rassurant. Mais **2 069 bâtiments remplissent un critère de risque et sont pourtant classés « faible »**, et la donnée livrée ne dit pas pourquoi. Deux explications possibles — un ordre de priorité entre règles, ou une condition supplémentaire non documentée — et **seuls les scripts de production (T52) permettront de trancher.**
+> **0 écart sur 958 210 bâtiments.** Le classement livré respecte intégralement les seuils déclarés.
 
-Ce n'est pas un défaut grave en proportion. C'est un défaut de **documentation** : une méthode dont 0,2 % des cas sont inexplicables n'est pas entièrement reproductible.
+Le premier passage de l'audit en signalait 50 : des bâtiments de pente **exactement égale à 15,0°**
+classés « pente moyenne » plutôt que « pente forte ». La pente livrée étant arrondie au dixième de
+degré, les deux classes coexistent légitimement à la borne. Le contrôle utilise donc une comparaison
+stricte, et la borne partagée est inscrite dans le fichier de paramètres — pas masquée en élargissant
+une tolérance.
+
+**Ce que cela établit, et ce que cela n'établit pas.** La règle de classement de la carte est
+désormais écrite, exécutable et vérifiée automatiquement. Cela **ne dit pas que la carte est juste** :
+T55 a établi le contraire pour les inondations. Les deux constats sont compatibles — une règle peut
+être parfaitement appliquée et décrire le mauvais phénomène.
 
 ## 4. Traitements appliqués à l'import
 

@@ -304,6 +304,27 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
 
 ---
 
+## DEC-34 — Le recueil de l'avis des habitants est abandonné pour cette livraison
+
+- **Date :** 27 décembre 2026 · **Statut :** Prise par le chef d'équipe
+- **Contexte :** le questionnaire aux habitants (T06, T14, T15) était rédigé et prêt à diffuser
+  depuis le 26/12. La présentation a lieu le 09/01/2027. Entre la diffusion, le temps de réponse
+  des personnes sollicitées et le dépouillement, le délai est intenable.
+- **Décision :** le questionnaire **n'est pas diffusé**. L'avis des habitants ne figurera pas dans
+  la livraison du 9 janvier. Le document rédigé reste au dépôt, prêt à servir.
+- **Justification :** un questionnaire diffusé le 2 janvier n'aurait pas produit de réponses
+  exploitables ; en présenter trois ou quatre comme un recueil d'avis serait pire que de n'en
+  présenter aucun. Mieux vaut une lacune assumée qu'un échantillon présenté pour ce qu'il n'est pas.
+- **Alternatives écartées :** diffuser quand même et présenter le peu de réponses obtenues (donnerait
+  un chiffre non interprétable et attaquable) ; interroger quelques proches en les présentant comme
+  un échantillon d'habitants (ce serait une donnée fabriquée, contraire à la règle du projet).
+- **Conséquences :** **le septième critère d'acceptation du projet n'est pas tenu, et c'est le seul.**
+  Les exigences EP-23 et EP-24 passent à « non couvert par décision ». Le rapport de projet et la
+  présentation doivent énoncer cette lacune parmi les limites, **sans la présenter comme un manque de
+  temps subi** : c'est un arbitrage assumé. C'est aussi, avec la reproductibilité de la carte, ce que
+  le projet devra faire en premier après le 9 janvier.
+- **Preuve :** `docs/03-BESOINS/T14-T15_questionnaire_habitants.md`, rédigé et non diffusé.
+
 ## Décisions à prendre — en attente
 
 | ID | Décision attendue | Bloque | Échéance |
