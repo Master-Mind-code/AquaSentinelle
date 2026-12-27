@@ -1,4 +1,13 @@
-# Dépendances du serveur (image Docker). L'entraînement de l'IA a les siennes : ia/requirements-ia.txt
+# Dépendances du SERVEUR : c'est ce fichier que l'image Docker installe (voir Dockerfile).
+# C'est aussi celui qu'il faut installer pour lancer pytest, car les tests importent app/.
+# requirements.txt ne couvre QUE les scripts d'analyse et pytest : l'installer seul ne suffit pas,
+# et installer les deux sans environnement virtuel propre est l'origine de R-C10 (plusieurs paquets
+# OpenCV coexistants, dont la version 5 que ce fichier interdit).
+# L'entraînement de l'IA a ses propres dépendances : ia/requirements-ia.txt
+#
+# onnxruntime a été retiré le 27/12/2026 : il était installé pour models/caniveaux.onnx, qui
+# n'existe pas dans le dépôt (DEC-15). app/services/ia.py ne l'importe que si le fichier du modèle
+# est présent, donc il n'était jamais importé. À réintroduire le jour où le modèle est livré.
 fastapi>=0.110
 uvicorn[standard]>=0.29
 jinja2>=3.1
@@ -14,6 +23,5 @@ numpy>=1.26
 tifffile>=2024.1.0
 pyyaml>=6.0
 opencv-python-headless>=4.9,<5   # OpenCV 5 a retiré CascadeClassifier (floutage des visages)
-onnxruntime>=1.17
 qrcode[pil]>=7.4
 pillow>=10

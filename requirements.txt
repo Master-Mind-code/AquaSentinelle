@@ -1,3 +1,8 @@
+# Dépendances des SCRIPTS d'analyse (scripts/, src/) et de pytest.
+# Ne suffit PAS à lancer l'application ni la suite de tests : celles-ci ont besoin de
+# requirements-app.txt, qui est ce que l'image Docker installe.
+# Pour un poste de développement : python -m venv .venv puis
+#   pip install -r requirements-app.txt -r requirements.txt
 requests>=2.31
 pandas>=2.0
 numpy>=1.26

@@ -1,139 +1,139 @@
 # AquaSentinelle CI
 
-Projet académique APP3 2026-27 (ESATIC, équipe AquaSentinelle) : alerte pluie par quartier et carnet de santé
-des caniveaux (points de contrôle peints, photo cadrée, classification par IA). *Anticiper · Alerter · Protéger.*
+Projet académique APP3 2026-27 — ESATIC, équipe AquaSentinelle.
 
-## Couverture nationale
+**Outil d'aide à la décision pour la prévention des inondations et des glissements de terrain dans les 13 communes du District d'Abidjan.** Question à laquelle il répond, pour un habitant : *« ma maison est-elle dans une zone basse ou sur une pente à risque ? »*
 
-18 villes et communes (fichier `config/zones.yaml`, à compléter sans toucher au code) : le District d'Abidjan
-(zone pilote, seuils calibrés) et 13 villes de l'intérieur et du littoral. Deux types de risque :
+> **Lire ceci avant tout le reste.** Le projet a été recadré le 10 novembre 2026 : l'axe est la **prévention**, avec accentuation sur l'**anticipation** (DEC-27). La gestion de crise n'est plus développée. Ce dépôt contient encore, en état de marche, une chaîne d'alerte et de suivi des caniveaux construite avant ce recadrage : elle est **conservée au second plan** (DEC-28), pour la raison expliquée au § 4. Les versions de ce README antérieures au 27/12/2026 décrivaient le projet d'avant le recadrage, et c'est ce qui a fait croire à un périmètre démesuré.
 
-- **Inondation urbaine par pluie intense** : CHIRPS, pluviomètres des relais, prévisions de 5 modèles.
-  Hors Abidjan, les seuils sont transposés selon le climat local (`scripts/transposer_seuils.py`, CHIRPS 2018-2023)
-  et restent provisoires jusqu'à leur vérification sur les inondations documentées de chaque ville.
-- **Crue de fleuve** (Bandama, Comoé, Sassandra, Bia, San-Pédro, Tarsca/Débao) : débit prévu à 7 jours par GloFAS
-  (Copernicus, via Open-Meteo), comparé à la crue annuelle (orange, ~4 années sur 5) et à la crue de 5 ans (rouge), calculées sur 1984-2025 (`scripts/calibrer_rivieres.py`).
-  Quelques jours d'avance, là où la pluie urbaine n'en donne que quelques heures. GloFAS est un modèle :
-  les barrages (Kossou, Taabo, Buyo, Soubré) n'y sont que partiellement représentés.
+---
 
-Résultats de l'extension nationale (38 inondations datées hors Abidjan, `data/events_national.csv`) :
+## 1. Les trois étages du périmètre
 
-- **Crues de fleuve** (`scripts/evaluer_crues.py`) : 7 crues documentées sur 9 dépassent le seuil orange dans la
-  réanalyse GloFAS, pour 0,6 à 1,3 épisode par an et par fleuve. Ratées : un petit affluent (Éholié) et les lâchers
-  du barrage de Soubré, que le modèle ne représente pas. Seuil orange choisi sur ces 9 crues : à revoir.
-- **Pluie observée** (`scripts/transposer_seuils.py`) : seuils x 0,6 à 1,04 selon le climat (CHIRPS 2018-2023) ;
-  chaque ville a ainsi 5 à 7 jours d'alerte orange par an, comme Abidjan (avec les seuils d'Abidjan, l'intérieur
-  n'en aurait eu qu'un). Inondations urbaines documentées : 5/9 détectées ; les ratées sont des orages d'une à deux
-  heures (Bouaké, Man) et un « canal bouché » à Bouaké avec 0 mm : le cas que couvrent pluviomètres et caniveaux.
-- **Pluie prévue** (`scripts/caler_previsions.py`) : seuils calés pour donner la même fréquence d'alerte qu'Abidjan
-  (28 à 44 mm), car les modèles ne se comportent pas comme CHIRPS.
+| Étage | Ce que c'est | État |
+|---|---|---|
+| **Cœur** | Carte de susceptibilité des 13 communes, API `/api/risque`, tableau de bord de prévention, base d'événements datés | En service, testé, **c'est ce que le projet revendique** |
+| **Second plan** | Chaîne d'alerte et de suivi des caniveaux : score de pluie, validation humaine, SMS/Telegram, points de contrôle, relais, QR codes, photos | Fonctionne et reste testée. **Non revendiquée**, mais pas supprimée : voir § 4 |
+| **Hors périmètre démontré** | Couverture nationale hors District, crues de fleuve, capteurs IoT, modèle de vision embarqué, tables d'arrivée T17 | Code présent, **non démontré** et dans certains cas vide. Détail au § 6 |
 
-Ajouter une ville : une ligne dans `config/zones.yaml` (avec `riviere:` pour une ville au bord d'un fleuve),
-puis `python scripts/calibrer_rivieres.py --chercher`, `python scripts/transposer_seuils.py`
-et `python scripts/caler_previsions.py`.
+**Ce que le projet n'est pas :** un système d'alerte concurrent de l'ONPC ou de la SODEXAM, un outil de gestion de crise, ni un service de prévision météorologique. Il consomme des prévisions, il n'en produit pas.
 
-## Démarrer (Docker)
+## 2. Démarrer
 
-    copy .env.example .env        # puis remplir APP_SECRET_KEY et ADMIN_MOT_DE_PASSE (voir le fichier)
-    docker compose up -d --build  # base PostGIS (port 5434) + application sur http://localhost:8000
-    docker compose exec app python -m app.initialisation --demo   # optionnel : 7 points de démonstration
+    copy .env.example .env        # puis remplir APP_SECRET_KEY et ADMIN_MOT_DE_PASSE
+    docker compose up -d --build  # PostGIS sur le port 5434 + application sur http://localhost:8000
 
-- Page publique : http://localhost:8000 (niveaux par commune, inscription SMS)
-- Espace opérateur : http://localhost:8000/connexion (identifiant et mot de passe : `ADMIN_*` dans `.env`)
-- Bot Telegram : renseigner `TELEGRAM_TOKEN` puis `docker compose --profile telegram up -d`
+- Pages publiques : http://localhost:8000 — dont `/risque`, `/risque/tableau-de-bord`, `/carte`, `/prevention`
+- Espace opérateur : http://localhost:8000/connexion (identifiants `ADMIN_*` du `.env`)
 - Documentation de l'API : http://localhost:8000/api/docs
+- Bot Telegram (facultatif) : `TELEGRAM_TOKEN` puis `docker compose --profile telegram up -d`
 
-**QR codes et téléphones** : les QR codes contiennent `BASE_URL`. `localhost` ne marche que sur le PC.
-Pour la démonstration avec de vrais téléphones, mettre l'adresse du PC sur le Wi-Fi (ex. `http://192.168.1.20:8000`)
-ou celle d'un serveur en ligne, puis redémarrer.
+**Position GPS et QR codes sur téléphone.** Les navigateurs ne donnent la position qu'en HTTPS (ou sur `localhost`), et les QR codes contiennent `BASE_URL`. Pour une démonstration avec de vrais téléphones, publier le serveur en HTTPS, sinon on touche la carte à la main.
 
-## Vérifier
+## 3. Vérifier
 
-    pip install -r requirements.txt -r requirements-app.txt
-    pytest                                   # 33 tests (base séparée aquasentinelle_test) (les tests d'intégration exigent la base Docker)
-    python scripts/verifier_bout_en_bout.py  # scénario complet sur le serveur qui tourne
+    python -m venv .venv
+    pip install -r requirements-app.txt -r requirements.txt
+    docker compose up -d db
+    python -m pytest -q
 
-Le scénario : 2 relais signalent un caniveau « bouché » (recoupement) → pluie simulée de 90 mm → alerte rouge
-en attente (seuils abaissés de 15 %) → validation par l'opérateur → envoi → retour à la normale.
+**État de référence attendu : 134 passent, 3 échouent** (relevé du 27/12/2026). Les 3 échecs ne viennent pas du code : ils tiennent à la présence de plusieurs paquets OpenCV sur le poste, dont la version 5 que `requirements-app.txt` interdit parce qu'elle a retiré `CascadeClassifier`. **Ne pas modifier le code pour les faire passer** — réinstaller l'environnement.
 
-## Fonctionnalités
+**Sans la base, une grande partie des tests est silencieusement sautée** et la suite paraît verte. Toujours démarrer `db` avant de conclure quoi que ce soit.
+
+    python scripts/valider_carte_t55.py        # rejoue la validation de la carte
+    python scripts/verifier_bout_en_bout.py    # parcours complet sur un serveur en marche
+
+## 4. Le cœur : prévention
+
+| Fonction | Où |
+|---|---|
+| Carte de susceptibilité : 958 210 bâtiments des 13 communes classés par le relief (FABDEM), 65 213 carreaux | `app/services/carte_v0.py`, `app/services/zones_risque.py` |
+| « Ma maison est-elle exposée ? » : susceptibilité d'une position, d'un bâtiment, d'un carreau, d'un quartier | `GET /api/risque/position`, pages `/risque` et `/carte` |
+| Explication de chaque classement, composante par composante | fiche « pourquoi ici » |
+| Note de priorité des communes, à coefficients affichés (0,40 susceptibilité · 0,35 exposition · 0,25 antécédents) | `app/services/tableau_prevention.py` |
+| **Une mesure non relevée ne vaut pas zéro** : son poids est redistribué, la case affiche « non relevé » (DEC-32) | idem |
+| Carreaux prioritaires ordonnés, exports CSV pour un service technique | `GET /api/risque/carreaux/prioritaires`, `/export/*.csv` |
+| Base d'événements datés et géolocalisés | `scripts/importer_evenements.py` |
+| **Limites communales rendues disjointes** : les contours OpenStreetMap livrés se recouvraient sur 39,2 km² (T51) | `app/services/limites_communales.py` |
+| **Validation de la carte**, protocole figé avant tout calcul (T22/T55) | `scripts/valider_carte_t55.py` |
+
+### Les garde-fous de publication, et pourquoi ils comptent
+
+Ils sont tenus par des **tests automatiques**, pas par la vigilance des rédacteurs :
+
+- **Aucun bilan humain non vérifié n'est publié** — ni page, ni API, ni export. 6 des 10 événements en base portent un nombre de victimes sans référence consultable : ces valeurs ne sortent jamais. Fuites mesurées : **0**.
+- **Le taux de non-détection est publié partout où l'est le taux de détection**, avec la part d'aire classée à risque. Un taux de détection seul laisse croire à une performance.
+- **Aucun chiffre de la carte n'est présenté comme un fait** sans la mention de son état de validation.
+
+### Résultat de la validation : négatif pour les inondations, et assumé
+
+Le protocole a été écrit, daté et versionné **avant** le moindre calcul (ce que l'historique du dépôt permet de vérifier). Il fixait d'avance les indicateurs et les trois conclusions admissibles, dont celle où la carte doit être retirée.
+
+| Aléa | Observations | Détecté | Manqué | Rapport à l'attendu | Conclusion |
+|---|---|---|---|---|---|
+| **Inondations** | 20 positions | 35,0 % | **65,0 %** | **1,01** | **Non corroborée** |
+| Glissements | 6 positions | 66,7 % | 33,3 % | 1,92, inconstant | Non concluant |
+
+Un rapport de 1,01 signifie *exactement ce que donnerait le hasard*. La carte classe le terrain par le **relief** ; or une inondation urbaine à Abidjan dépend d'abord de **l'évacuation des eaux**, et la fiche méthode confirme qu'**aucun critère de la carte ne porte sur l'évacuation**.
+
+**C'est la raison pour laquelle la chaîne caniveaux n'est pas supprimée** : elle mesure précisément l'information qui manque. Détail dans `docs/08-TESTS/T55_resultat_validation.md`.
+
+## 5. Second plan : la chaîne d'alerte et de caniveaux
+
+Construite avant le recadrage, conservée et testée, **non revendiquée comme résultat du projet**. Elle reste la perspective la plus solide (§ 7).
 
 | N° | Fonction | Où |
 |---|---|---|
-| S1, S2, S5 | CHIRPS, Open-Meteo, prévisions passées de 5 modèles, rejeu, 15 événements documentés | `src/rain_sources.py`, `scripts/replay.py`, `data/events.csv` |
-| S3 | IMERG Early (NASA), expérimental : stocké, hors du score tant qu'il n'est pas calibré | `EARTHDATA_TOKEN`, `IMERG_DANS_SCORE` |
-| S4 | Planificateur : collecte, score, alertes, escalade chaque heure ; jours CHIRPS manquants retentés | `app/main.py`, `app/cycle.py` |
-| S6, S8 | Score vert/orange/rouge, entrées et version des règles conservées | `app/services/score.py` |
-| S7 | Caniveaux bouchés : seuils abaissés jusqu'à 15 % | idem |
-| S9 | Calibration sur les événements | `scripts/evaluate.py` |
-| S10 | Forêt aléatoire contre règles (résultat : la règle gagne, 8/11 contre 4/11) | `scripts/foret_aleatoire.py` |
-| S11-S13 | Messages, validation humaine du rouge, escalade après 15 min, anti-doublon, plafond par jour | `app/services/alertes.py` |
-| S14, S15 | Telegram ; SMS par Africa's Talking ou passerelle Android | `src/canaux.py`, `bot/telegram_bot.py` |
-| S16 | Abonnés : consentement, STOP, numéros chiffrés ; SMS « ALERTE zone » | `app/services/abonnes.py` |
-| S17 | Journal des envois et statuts de livraison | page Alertes → envois |
-| S18 | Identifiants et QR codes, planche à imprimer pour le pochoir | page Points & QR |
-| S19 | Parcours du relais : formulaire web (QR) ou bot Telegram | `/r/<point>` |
-| S20 | Photo horodatée par le serveur, métadonnées supprimées, visages floutés | `app/services/photos.py` |
-| S21, S22 | Fiabilité des relais (Laplace), recoupement de « bouché » | `src/recoupement.py` |
-| S23 | Péremption à 30 jours (gris sur la carte) | vue `statut_point` |
-| S24 | Étiquetage à deux, kappa de Cohen, matrice de confusion | page Étiquetage |
-| S25 | MobileNetV3 : entraînement, test séparé, export ONNX, inférence dans l'application | `ia/` |
-| S26-S30 | Carte Leaflet, validations, scores, historique, connexion sécurisée | espace opérateur |
-| S31-S34 | PostGIS, API, Docker, tests, latence mesurée (cible < 60 s) | |
-| S35 | Évaluation avec et sans caniveaux (exige une saison de relevés) | `scripts/evaluer_caniveaux.py` |
-| + | Pluviomètres de quartier : relevé du matin (page `/pluviometre` ou `/pluie 45 attecoube`), recoupé au-delà de 35 mm | `app/services/pluviometre.py` |
-| + | Curage préventif : pluie forte prévue + points bouchés → liste des points à curer avant la pluie | `app/services/curage.py` |
+| S1-S5 | CHIRPS, Open-Meteo, prévisions de 5 modèles, rejeu, événements documentés | `src/rain_sources.py`, `scripts/replay.py` |
+| S4 | Planificateur horaire : collecte, score, alertes, escalade | `app/cycle.py` |
+| S6-S7 | Score vert/orange/rouge ; caniveaux bouchés abaissant les seuils jusqu'à 15 % | `app/services/score.py` |
+| S10 | Forêt aléatoire contre règles sur les seuils de pluie : **la règle gagne** (8/11 contre 4/11) | `scripts/foret_aleatoire.py` |
+| S11-S13 | **Validation humaine obligatoire de toute alerte rouge**, escalade sans diffusion automatique, anti-doublon | `app/services/alertes.py` |
+| S14-S17 | Telegram, SMS, abonnés (consentement, STOP, numéros chiffrés), journal des envois | `src/canaux.py`, `app/services/abonnes.py` |
+| S18-S23 | Points de contrôle, QR codes et planche à imprimer, parcours du relais, fiabilité (Laplace), recoupement, péremption à 30 jours | `app/services/points.py`, `src/recoupement.py` |
+| S20 | **Photos : horodatage serveur, métadonnées EXIF supprimées, visages floutés** | `app/services/photos.py` |
+| S24 | Étiquetage à deux, kappa de Cohen | page Étiquetage |
+| + | Pluviomètres de quartier, curage préventif avant la pluie annoncée | `app/services/pluviometre.py`, `curage.py` |
 
-## Fonctions citoyennes (proposition du groupe)
+**Fonctions citoyennes** : signalement avec photo et position (validé par une confirmation indépendante à moins de 300 m), carte publique, page de prévention, demande d'aide. **La demande d'aide ne remplace pas le 180** et la page le dit avant toute autre option, faute de convention avec l'ONPC.
 
-| Besoin | Réponse | Où |
+## 6. Hors périmètre démontré — ce qui est présent mais non revendiqué
+
+Dit ici explicitement, pour qu'aucun lecteur n'ait à le découvrir :
+
+- **Couverture nationale.** Des seuils de pluie ont été transposés à 18 villes et des crues de fleuve évaluées sur GloFAS (`scripts/transposer_seuils.py`, `evaluer_crues.py`, `evaluer_villes.py`, `caler_previsions.py`). **Hors du périmètre des 13 communes** fixé par l'addendum T45. Travail réel, non démontré.
+- **Tables d'arrivée T17** (`t17_couche`, `t17_entite`) et `scripts/importer_t17.py`, 662 lignes : conçues comme registre de provenance de la livraison brute du géomaticien. **Elles sont vides** et rien ne les lit aujourd'hui.
+- **Capteurs IoT** (`app/services/capteurs.py`, `firmware/`) : rendus optionnels par DEC-04, **zéro unité déployée**.
+- **Modèle de vision embarqué** (`models/caniveaux.onnx`) : **absent du dépôt** (DEC-15). L'application fonctionne sans : la classe retenue est l'avis du relais. `onnxruntime` a été retiré de l'image le 27/12/2026, puisqu'il n'était jamais importé ; à réintroduire le jour où le modèle est livré.
+- **Second regard Gemma 4 par Ollama** : facultatif (`IA_VISION_ACTIVE`), hors du serveur, **ne valide jamais seul**.
+- **Scripts de production de la carte (T52)** : **non livrés**. L'import est reproductible, la production de la carte ne l'est pas. C'est la principale lacune technique du projet.
+
+## 7. Perspectives
+
+1. **Ajouter un facteur d'évacuation des eaux à la carte** — l'information que la validation montre manquante, et que la chaîne caniveaux mesure déjà.
+2. Livrer les scripts de production (T52) et éprouver les seuils en sensibilité (T54).
+3. Étendre les observations aux 8 communes qui n'en ont aucune.
+4. Relier chaque événement à la pluie observée (2 sur 10 aujourd'hui).
+
+## 8. Sécurité
+
+Contacts chiffrés (Fernet) et retrouvés par empreinte HMAC ; mots de passe scrypt ; sessions signées ; jeton CSRF sur tous les formulaires ; limitation des tentatives de connexion par IP ; photos réservées aux opérateurs. **Ne jamais versionner `.env`.** Changer `APP_SECRET_KEY` rend illisibles les contacts déjà enregistrés.
+
+**Politique de conservation des données personnelles et conformité au cadre ARTCI : non écrites à ce jour** (DEC-24). C'est une lacune connue.
+
+## 9. Données et licences
+
+| Donnée | Source | Licence |
 |---|---|---|
-| Signaler route inondée, danger, caniveau, avec photo et position | Formulaire `/signaler` (GPS ou toucher la carte) ; validé si un 2e habitant confirme à moins de 300 m | `app/services/signalements.py` |
-| Carte des zones à risque, inondées, lieux sûrs | Carte publique `/carte` : niveaux, signalements vérifiés (48 h), lieux sûrs, historique par ville | `app/routes_citoyen.py` |
-| Sensibiliser, conseils avant et pendant | Page `/prevention` ; chaque alerte orange ou rouge y renvoie par un lien | `app/templates/prevention.html` |
-| Aide d'urgence avec position | `/aide` : « Appeler le 180 » d'abord, puis envoi de la position aux opérateurs et page de suivi | `app/services/aide.py` |
-| Capteurs de niveau d'eau | API `POST /api/capteurs/<id>/mesures` (clé par appareil), score, alerte de silence ; simulateur et programme ESP32 | `app/services/capteurs.py`, `firmware/` |
+| Relief | FABDEM V1-2, Université de Bristol | **CC BY-NC-SA 4.0 — usage non commercial** |
+| Bâtiments | Google Open Buildings v3 | CC BY 4.0 |
+| Population | WorldPop Global2 2026 | CC BY 4.0 |
+| Limites, hydrographie, fonds de carte | OpenStreetMap | ODbL |
+| Pluie | CHIRPS · Open-Meteo (usage non commercial) · IMERG (NASA) | voir sources |
 
-**La demande d'aide ne remplace pas le 180.** Sans convention avec l'ONPC ou les sapeurs-pompiers, personne ne
-surveille les demandes en continu : la page le dit et renvoie d'abord vers l'appel.
+La licence du relief étant non commerciale et à partage dans les mêmes conditions, **la carte v0 ne peut pas être exploitée commercialement**, et toute œuvre dérivée hérite de la même clause.
 
-**Position GPS sur téléphone** : les navigateurs ne la donnent qu'en HTTPS (ou sur localhost). Pour une démonstration
-avec de vrais téléphones, publier le serveur en HTTPS (tunnel ou hébergement) ; à défaut, on touche la carte.
+---
 
-## Intelligence artificielle sur les photos
-
-- **Gemma 4 (Ollama, local, sur la carte graphique du PC)** : « second regard » sur chaque photo de point de contrôle,
-  en arrière-plan (~2 s par photo). Il estime le pourcentage d'obstruction, d'où une classe par seuils explicites
-  (< 15 % propre, < 60 % partiel, sinon bouché), repère les photos hors sujet et les personnes visibles, et justifie en
-  une phrase. **Il ne valide jamais seul** : il renvoie en vérification humaine une photo hors sujet ou un désaccord net
-  avec le relais (`src/recoupement.py`, `reaction_avis_ia`). Premier essai sur 11 photos libres (Wikimedia) : 9/11 conformes,
-  6/6 photos hors sujet reconnues ; à remesurer sur les photos de l'équipe (page Accord : IA contre étiquettes humaines).
-- **MobileNet** (`ia/`) reste la cible en production : léger, entraîné sur les photos validées de l'équipe.
-- Réglages : `IA_VISION_ACTIVE`, `OLLAMA_URL` (Docker : `http://host.docker.internal:11434`), `OLLAMA_MODELE_VISION`.
-
-## Résultats d'évaluation
-
-- Seuil orange 70 mm : 8 inondations sur 11 détectées, 2,8 jours d'alerte par mois en saison (`scripts/evaluate.py`).
-- Forêt aléatoire : 4/11 contre 8/11 pour la règle à nombre d'alertes égal → règle conservée (`scripts/foret_aleatoire.py`).
-- Humidité du sol (ERA5-Land) : +1 événement au mieux (9/11) pour +0,7 alerte/mois, avec un seuil ajusté sur ces
-  mêmes événements ; le sol était sec avant le glissement de Mossikro 2025 → **non intégrée** au score,
-  à réévaluer quand la liste d'événements grandira (`scripts/evaluer_sol.py`).
-
-## Ce qui dépend de l'équipe
-
-- **Photos réelles** de caniveaux (quelques centaines, zone pilote), puis :
-  `python ia/exporter_jeu.py` et `python ia/entrainer.py` (`pip install -r ia/requirements-ia.txt`).
-  Sans modèle, l'application fonctionne : la classe retenue est l'avis du relais.
-- **Jetons** : `TELEGRAM_TOKEN` (@BotFather), `AT_API_KEY` (Africa's Talking, sandbox gratuit), `EARTHDATA_TOKEN`.
-- **Zone pilote** (H1) : remplacer les points de démonstration par les vrais points peints.
-
-## Sécurité
-
-Contacts chiffrés (Fernet) et retrouvés par empreinte HMAC ; mots de passe scrypt ; sessions signées ;
-jeton CSRF sur tous les formulaires ; limitation des tentatives de connexion ; photos réservées aux opérateurs.
-Ne jamais versionner `.env`. Changer `APP_SECRET_KEY` rend illisibles les contacts déjà enregistrés.
-
-## Données
-
-CHIRPS : https://data.chc.ucsb.edu/products/CHIRPS-2.0/ · Open-Meteo : https://open-meteo.com (usage non commercial) ·
-IMERG : https://gpm.nasa.gov · Fonds de carte : © contributeurs OpenStreetMap.
+**Documentation.** Porte d'entrée : `docs/00-PILOTAGE/INDEX.md`. Périmètre et critères d'acceptation : `docs/05-CAHIER-DES-CHARGES/cahier-des-charges-v2.md`. Audit de périmètre : `docs/00-PILOTAGE/AUDIT_PERIMETRE_2026-12-27.md`. Décisions : `JOURNAL_DECISIONS.md`. Risques : `REGISTRE_RISQUES.md`.

@@ -26,7 +26,7 @@ python -m pytest -q              # depuis la RACINE du dépôt
 Sans la base, **94 tests sur 127 sont silencieusement sautés** et la suite paraît verte. Toujours
 démarrer `db` avant de conclure quoi que ce soit d'un `pytest`.
 
-**État de référence attendu : 126 passent, 3 échouent** (relevé du 26/12/2026 sur `main` `4ccb764`). Les 3 échecs (`test_integration.py`,
+**État de référence attendu : 134 passent, 3 échouent** (relevé du 27/12/2026). Les 3 échecs (`test_integration.py`,
 floutage des visages) viennent du poste, pas du code : plusieurs paquets OpenCV y coexistent et
 c'est `opencv-python-headless` 5.1 qui est importé, alors que `requirements-app.txt` épingle
 `>=4.9,<5` parce qu'OpenCV 5 a retiré `CascadeClassifier`. **Ne pas modifier le code pour les faire
@@ -37,6 +37,22 @@ valide** : avec un `ADMIN_MOT_DE_PASSE` qui ne correspond pas au hachage en base
 que le code soit en cause. Ses résultats antérieurs au 01/12/2026 ne valent rien (DEC-33 : il
 annonçait « ok » sur 12 pages jamais atteintes).
 
+## Périmètre : trois étages, et le README en est la source
+
+Audit du 27/12/2026 (`docs/00-PILOTAGE/AUDIT_PERIMETRE_2026-12-27.md`) : l'application sert **102
+routes, dont 15 seulement** servent l'objectif annoncé, et 37 % des services relèvent de la
+prévention. Cause : le recadrage a **ajouté** la prévention sans **retirer** la chaîne d'alerte.
+
+**Cœur** (revendiqué) : carte de susceptibilité, `/api/risque`, tableau de bord, base d'événements.
+**Second plan** (conservé, testé, non revendiqué) : alerte pluie, caniveaux, relais, QR, photos —
+à ne pas supprimer, car T55 montre que l'évacuation des eaux est l'information manquante.
+**Hors périmètre démontré** : couverture nationale hors District, crues de fleuve, capteurs IoT
+(0 déployé), modèle `caniveaux.onnx` (absent), tables d'arrivée T17 (vides), scripts T52 (non livrés).
+
+Le README était resté celui d'avant le recadrage (« 18 villes », « carnet de santé des caniveaux ») :
+c'est ce qui a fait dire à un professeur que le projet était « un peu lourd ». Réécrit le 27/12/2026.
+**Toute modification du périmètre doit être répercutée dans le README en premier.**
+
 ## Pièges de ce dépôt
 
 - **Un seul gabarit.** `app/templates/` ne contient que `index.html`. `rendu(request, "x.html")`
@@ -44,9 +60,13 @@ annonçait « ok » sur 12 pages jamais atteintes).
   modifier un autre gabarit ne produit **rien**. C'est ce qui a rendu inutilisable une branche de
   l'équipe développée sur un `main` périmé.
 - **Fins de ligne CRLF.** Un remplacement de texte écrit en `\n` ne trouve rien. Vérifier avant.
-- **Deux étages dans `db/schema.sql`** : `t17_couche` / `t17_entite` reçoivent la livraison brute du
-  géomaticien (attributs d'origine en JSONB) ; `commune`, `batiment`, `carreau_risque`,
-  `zone_debordement` portent le modèle métier qu'interroge l'API. Ce n'est pas un doublon.
+- **Deux étages dans `db/schema.sql`** : `t17_couche` / `t17_entite` devaient recevoir la livraison
+  brute du géomaticien (attributs d'origine en JSONB) ; `commune`, `batiment`, `carreau_risque`,
+  `zone_debordement` portent le modèle métier qu'interroge l'API. L'intention n'est pas un doublon,
+  **mais les tables d'arrivée sont VIDES** : `scripts/importer_t17.py` (662 lignes) n'est référencé par
+  aucun code ni aucun test, et rien ne lit ces tables. Le chemin vivant est
+  `scripts/importer_carte_v0.py` -> `app/services/carte_v0.py`. Ne pas supprimer ce travail sans
+  décision d'équipe ; ne pas le présenter non plus comme en service.
 - **Tables au nom inattendu** : `point_controle` (et non `point`), `couche_carte` pour les
   métadonnées de couches.
 
