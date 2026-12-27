@@ -105,7 +105,26 @@ BATIMENTS = [
 ]
 
 
+def _refuser_hors_base_de_test() -> None:
+    """Garde-fou : la carte de test ne doit JAMAIS être importée dans la base de démonstration.
+
+    L'import de carte vide les tables avant de charger. Appeler cette fixture depuis un script lancé
+    à la main, sans passer par conftest, écrase donc les 958 210 bâtiments de la démonstration par
+    les 5 bâtiments du jeu d'essai — c'est arrivé le 27/12/2026 et il a fallu 131 s pour réimporter.
+    Une erreur qu'un garde-fou peut empêcher ne doit pas reposer sur l'attention de celui qui code.
+    """
+    import os
+    url = os.environ.get("DATABASE_URL", "")
+    if "aquasentinelle_test" not in url:
+        raise RuntimeError(
+            "La carte de test ne peut être importée que dans aquasentinelle_test. "
+            f"DATABASE_URL vise actuellement : {url or '(non défini)'}. "
+            "Lancer les tests par pytest, qui bascule sur la base de test, et non ce module à la main."
+        )
+
+
 def creer_carte(dossier: Path) -> Path:
+    _refuser_hors_base_de_test()
     c = dossier / "couches"
     c.mkdir(parents=True, exist_ok=True)
 
