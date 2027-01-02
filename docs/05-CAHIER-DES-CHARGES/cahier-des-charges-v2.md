@@ -72,8 +72,13 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 | EP-07 | **Une composante non mesurée ne vaut pas zéro** : son poids est redistribué et la case affiche « non relevé » | M | Deux tests couvrent le cas mesuré et le cas non relevé | ✅ (DEC-32) |
 | EP-08 | Le système produit une liste ordonnée de carreaux prioritaires | M | `GET /api/risque/carreaux/prioritaires` renvoie une liste ordonnée | ✅ |
 | EP-09 | Les résultats sont exportables pour un service technique | S | `export/communes.csv` et `export/carreaux.csv` répondent | ✅ |
-| EP-10 | Le tableau de bord montre les conditions annoncées à 48 h | S | Le bloc 48 h est présent et daté | 🟢 |
-| EP-11 | Les seuils d'alerte sont modulés par le relief | S | Comparaison chiffrée avec et sans modulation | ❌ **T29, dépend de T12** |
+| EP-10 | Le tableau de bord montre les conditions annoncées à 48 h | S | Le bloc 48 h est présent et daté | ✅ **dépassé par T60** : page `/veille`, horizon porté à 72 h, **par commune** et non plus par zone d'alerte |
+| EP-11 | Les seuils d'alerte sont modulés par le relief | S | Comparaison chiffrée avec et sans modulation | ❌ **T29, dépend de T12.** Volontairement non fait : moduler un seuil calibré par une couche dont la validation est négative (T55) dégraderait la seule partie corroborée du projet |
+| **EP-30** | **Chacune des 13 communes dispose de son propre point de prévision** | **M** | `SELECT count(*) FROM commune c WHERE EXISTS (SELECT 1 FROM zone z WHERE z.id = c.id)` = 13 | ✅ **T58, 02/01/2027** — avant, la prévision de Bingerville venait d'un point situé à 17 km |
+| **EP-31** | **Une veille à 72 h classe les 13 communes selon une règle déclarée, sans score composite** | **M** | `/veille` et `GET /api/risque/veille` répondent ; la règle est lue dans `config/veille.yaml` ; un test interdit toute valeur numérique en dur dans le service | ✅ **T59/T60** |
+| **EP-32** | **Chaque composante de la veille porte son état de preuve** | **M** | Les trois états (calibré / validation négative / couverture partielle) sont affichés à côté de la composante ; un test vérifie que le rapport 1,01 y figure | ✅ **T59** |
+| **EP-33** | **Une absence de donnée n'est jamais présentée comme une situation calme** | **M** | Une commune sans prévision ressort « inconnu » et non « vert » ; un test le vérifie sur les 13 | ✅ **T59** |
+| **EP-34** | **La capacité d'anticipation est mesurée sur les événements passés, et non supposée** | **M** | `scripts/rejouer_evenement.py --tous` est rejouable et distingue « anticipé avant » de « détecté pendant » | ✅ **T61** — résultat : 2 sur 6 épisodes anticipés, 5 sur 6 détectés |
 
 ### C. Événements documentés
 
@@ -89,7 +94,7 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 
 | ID | Exigence | Pri. | Critère d'acceptation | Statut |
 |---|---|---|---|---|
-| EP-17 | La méthode de production de la carte est écrite : sources, versions, licences, paramètres | M | Fiche méthode reproductible par un tiers | 🟡 **T50 rédigée le 26/12/2026** : sources, licences et seuils reconstitués depuis la donnée livrée. **Pas encore reproductible par un tiers** : les scripts de production (T52) manquent, et 2 069 bâtiments restent inexpliqués |
+| EP-17 | La méthode de production de la carte est écrite : sources, versions, licences, paramètres | M | Fiche méthode reproductible par un tiers | 🟡 **T50 + T52.** Seuils, sources et licences écrits dans `config/carte_v0.yaml` et **confrontés automatiquement à la carte : 0 écart sur 958 210 bâtiments**. La carte est donc *vérifiable*. Elle n'est **pas refabricable** : les scripts de production et le modèle de terrain manquent (M2). *L'affirmation antérieure de « 2 069 bâtiments inexpliqués » était fausse et a été retirée le 27/12/2026.* |
 | EP-18 | **Les limites communales ne se recouvrent pas** | M | Aire de recouvrement nulle entre communes voisines | ✅ **T51 faite le 26/12/2026** : 3 recouvrements → 0, bâtiments mal situés 59 468 → 1 258, aucun effectif publié modifié |
 | EP-19 | La méthode de comparaison est fixée **avant** de regarder les résultats | M | Protocole écrit et daté avant le calcul | ✅ **T22 faite le 26/12/2026**, commit `7570823` antérieur à tout calcul |
 | EP-20 | La carte est confrontée aux événements et sites constatés | M | Indicateurs de détection et de non-détection publiés ensemble | ✅ **T55 faite le 26/12/2026** — résultat **négatif pour les inondations** (rapport à l'attendu 1,01), non concluant pour les glissements |
@@ -115,21 +120,27 @@ Statut : ✅ couvert et vérifié par test automatique · 🟢 couvert, non vér
 
 ---
 
-## 4. Bilan de couverture au 26 décembre 2026
+## 4. Bilan de couverture au 2 janvier 2027
 
 | Famille | Couvert (✅ 🟢) | Partiel (🟡) | Non couvert (❌) |
 |---|---|---|---|
 | A. Consultation et explication (5) | 5 | 0 | 0 |
-| B. Priorisation et anticipation (6) | 5 | 0 | 1 |
+| B. Priorisation et anticipation (**11**) | **10** | 0 | 1 |
 | C. Événements documentés (5) | 3 | 1 | 1 |
 | D. Méthode et validation (6) | 5 | 1 | 0 |
 | E. Besoins des usagers (2) | 0 | 0 | 2 |
 | F. Non fonctionnelles (5) | 3 | 2 | 0 |
-| **Total (29)** | **21** | **4** | **4** |
+| **Total (34)** | **26** | **4** | **4** |
 
-**Lecture.** Ce que le logiciel doit *faire*, il le fait : les familles A et B sont couvertes à 10 sur 11. Ce qui manque est concentré sur deux familles — **la méthode et la validation (D)**, et **les besoins des usagers (E)**. Aucune des deux ne demande du développement : elles demandent un protocole écrit, un calcul de contrôle et des réponses d'habitants.
+**Cinq exigences ajoutées le 02/01/2027** (EP-30 à EP-34), à la suite de l'audit stratégique : le projet répondait à « où » et jamais à « quand », alors que le thème impose l'anticipation. Elles ne sont pas ajoutées *après coup pour gonfler le bilan* — elles décrivent une lacune que l'audit a nommée et que T58 à T61 ont comblée, chacune avec son critère vérifiable.
 
-**Le chemin critique n'est pas le code. C'est D et E.**
+**Lecture.** Ce que le logiciel doit *faire*, il le fait : A et B sont couvertes à 15 sur 16. Ce qui manque reste concentré sur **les besoins des usagers (E)**, abandonnés par décision (DEC-34), et sur **la reproductibilité de la carte (D/F)**, qui dépend d'une livraison interne à l'équipe.
+
+**Le chemin critique n'est toujours pas le code.**
+
+### Ce que la couverture ne dit pas
+
+Une exigence couverte n'est pas une exigence qui *marche bien*. EP-31 à EP-34 sont satisfaites, et pourtant la mesure de T61 montre que la veille n'aurait anticipé que **2 épisodes sur 6**. Le cahier des charges vérifie qu'une fonction existe et qu'elle est honnête sur ses limites ; il ne certifie pas une performance. **Les deux tableaux doivent être lus ensemble.**
 
 ---
 
