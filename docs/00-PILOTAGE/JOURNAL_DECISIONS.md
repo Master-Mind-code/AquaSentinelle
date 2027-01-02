@@ -364,6 +364,27 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
 - **Conséquences :** tâche T67, fonction de purge appelée par le cycle, durées dans
   `config/retention.yaml`, et des tests qui vérifient qu'une donnée dépassant sa durée disparaît
   réellement.
+- **Cinq défauts de la première version, relevés le jour même par une revue de sécurité
+  automatique et corrigés — consignés ici parce qu'ils sont faciles à réintroduire :**
+  1. *La purge n'aurait effacé aucun fichier photo.* `observation.photo_chemin` vaut
+     `"<point_id>/<uuid>.jpg"` et une photo de signalement est rangée sous `signalements/` ; le code
+     réduisait le chemin à son nom et avalait le `FileNotFoundError`. La base déclarait la photo
+     détachée, le fichier restait sur le disque. **Un contrôle qui passe au vert sans rien faire est
+     un défaut bloquant (DEC-33).**
+  2. *Une clé étrangère annulait toute la purge.* `envoi.abonne_id` référence `abonne` sans
+     `ON DELETE` : un seul abonné ayant reçu un message faisait échouer le `DELETE`, donc la
+     transaction, donc la purge de tout le monde. Les envois sont détachés d'abord, et chaque
+     catégorie tourne dans son propre point de reprise.
+  3. *Effacer un contact n'anonymise pas une demande d'aide.* La description libre, le repère de
+     lieu et la position d'une personne bloquée chez elle l'identifient aussi sûrement qu'un numéro.
+  4. *Les échecs d'effacement étaient tus.* Une photo qu'on n'a pas su effacer reste sur le disque
+     alors que la base ne la connaît plus : `effacer_fichiers()` renvoie désormais les échecs.
+  5. *La configuration portait une justification fausse* — « aucun contact n'est attaché à un
+     signalement », alors que `signalement.relais_id` en attache un. Corrigée, **pas effacée** : une
+     justification fausse dans un fichier de configuration est plus dangereuse qu'une absence de
+     justification, parce qu'elle est crue.
+- **Preuve :** `tests/test_retention.py`, 10 tests ; les deux qui couvrent les défauts graves ont
+  été vérifiés **capables d'échouer** en réintroduisant le code d'origine.
 
 ## DEC-34 — Le recueil de l'avis des habitants est abandonné pour cette livraison
 

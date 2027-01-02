@@ -29,8 +29,19 @@ photos_jours: 365
 # suppose de le garder assez longtemps, et pas davantage.
 journal_jours: 365
 
-# Positions des signalements citoyens : NON purgées, et c'est un choix motivé.
-# Un signalement décrit un LIEU (route inondée, caniveau bouché), pas une personne : aucun contact
-# n'y est attaché. Les effacer détruirait la carte publique sans protéger quiconque.
-# Ce qui est purgé dans un signalement, c'est sa photo, selon photos_jours ci-dessus.
-signalements_positions_purgees: false
+# Signalements citoyens. CORRECTION DU 02/01/2027 : la première version de ce fichier affirmait
+# qu'« aucun contact n'est attaché à un signalement ». C'ÉTAIT FAUX. signalement.relais_id relie le
+# signalement à une personne identifiée, dont le contact chiffré est en base. Une revue de sécurité
+# l'a relevé le jour meme. L'affirmation est corrigée, pas effacée : une justification fausse dans un
+# fichier de configuration est plus dangereuse qu'une absence de justification, parce qu'elle est crue.
+#
+# Ce qui est délié après cette durée : le lien vers le relais et la description libre.
+# Ce qui RESTE : le type, la position et la date — ce qui fait l'utilité de la carte publique.
+# Un signalement décrit bien un lieu ; c'est son AUTEUR qui n'était pas anonyme.
+# 365 jours : une saison complète, pour pouvoir comparer d'une année sur l'autre.
+signalements_jours: 365
+
+# Relais sans aucune activité (observation, signalement, relevé de pluviomètre) depuis cette durée :
+# le contact chiffré, son empreinte et l'identifiant Telegram sont effacés. Le pseudo et les
+# compteurs de fiabilité restent : ils ne désignent personne et le recoupement s'en sert.
+relais_inactifs_jours: 365

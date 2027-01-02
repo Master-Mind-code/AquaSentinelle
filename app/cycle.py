@@ -52,8 +52,7 @@ def cycle_complet(collecte: bool = True, chirps: bool = True, aujourdhui: date |
     # transaction validée. Une politique de conservation qui n'est pas appliquée est une promesse.
     with transaction() as cx:
         purge = retention.purger(cx, aujourdhui)
-    fichiers = purge.pop("fichiers_a_effacer")
-    purge["photos_effacees"] = retention.effacer_fichiers(fichiers)
+    purge["fichiers"] = retention.effacer_fichiers(purge.pop("fichiers_a_effacer"))
     bilan["retention"] = purge
     return bilan
 
