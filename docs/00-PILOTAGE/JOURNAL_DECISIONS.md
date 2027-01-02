@@ -304,6 +304,67 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
 
 ---
 
+## DEC-35 — Licence du code, propriété des données, conditions de transmission (clôt DEC-23)
+
+- **Date :** 2 janvier 2027 · **Statut :** **Proposée par M1, à ratifier en réunion d'équipe**
+- **Contexte :** DEC-23 était ouverte depuis octobre et bloquait le rapport final. Un jury demande
+  toujours « à qui appartient la donnée ». Sans réponse, le projet n'est pas transmissible.
+- **Décision, en trois régimes distincts — car il n'y en a pas un seul :**
+
+  1. **Le code** (`app/`, `src/`, `scripts/`, `tests/`, `db/`) : proposé sous **licence MIT**.
+     Motif : l'objectif déclaré est l'adoption par un organisme public ; une licence permissive
+     retire le maximum d'obstacles à une reprise, et aucune partie du code ne contient de savoir-faire
+     qu'il faudrait protéger. **Réserve explicite :** la propriété intellectuelle d'un travail
+     d'étudiant peut être partagée avec l'établissement. **Nous n'avons pas vérifié le règlement de
+     l'ESATIC sur ce point.** Tant que ce n'est pas fait, cette licence est une intention, pas un
+     engagement — et c'est ce qu'il faut dire.
+  2. **La carte de susceptibilité v0** : **CC BY-NC-SA 4.0 obligatoire**, non par choix mais par
+     héritage. Elle dérive de FABDEM V1-2 et le partage à l'identique s'impose (voir
+     `docs/02-EXISTANT/T63_licence_modele_de_terrain.md`). Conséquence concrète : **l'État ne pourrait
+     pas verser cette carte dans un portail de donnée ouverte sous sa propre licence.**
+  3. **La base d'événements (T13)** : proposée sous **CC BY 4.0**. Les faits ne sont pas appropriables,
+     mais la compilation, le géocodage et le rattachement aux communes représentent le travail de M3 et
+     méritent attribution.
+
+- **Transmission à un tiers :** le dépôt, `config/carte_v0.yaml`, `config/veille.yaml`,
+  `scripts/auditer_carte_v0.py` et la documentation. **Jamais la sauvegarde de la base** : elle
+  contient des contacts chiffrés d'abonnés et de demandeurs d'aide. Une base de démonstration
+  reconstruite depuis les seules couches ouvertes tient ce rôle.
+- **Alternatives écartées :** AGPL-3.0 pour le code (empêcherait une reprise fermée par un
+  prestataire, mais ajoute une contrainte que beaucoup d'administrations refusent d'instruire) ;
+  une licence unique pour tout le projet (juridiquement impossible : le partage à l'identique de
+  FABDEM l'interdit).
+- **Conséquences :** un fichier `LICENSE` reste à écrire une fois le point ESATIC tranché. Le README
+  doit porter les trois régimes, pas un seul.
+- **Preuve :** `docs/02-EXISTANT/T63_licence_modele_de_terrain.md`, sources primaires consultées le
+  02/01/2027.
+
+## DEC-36 — Conservation et suppression des données personnelles (clôt DEC-24)
+
+- **Date :** 2 janvier 2027 · **Statut :** **Proposée par M1, à ratifier en réunion d'équipe**
+- **Contexte mesuré, et il est mauvais :** recherche faite ce jour sur tout le dépôt
+  (`DELETE FROM`, « conservation », « rétention », « purge », « anonymis », « ARTCI ») :
+  **aucun mécanisme de suppression des données personnelles n'existe.** `PEREMPTION_JOURS` ne
+  concerne que la fraîcheur du statut des points de contrôle des caniveaux, pas les personnes.
+  Les données personnelles détenues sont : le contact chiffré et son empreinte des abonnés
+  (`abonne`), le contact chiffré des demandeurs d'aide (`demande_aide`), les photos de terrain
+  (`observation.photo_chemin`, visages floutés et EXIF supprimés), et les positions des signalements.
+  **Tout est conservé indéfiniment**, y compris après désabonnement.
+- **Décision :** des durées de conservation sont fixées, écrites en configuration et **appliquées par
+  un mécanisme automatique**, pas seulement annoncées. Une politique sans mécanisme est une promesse.
+- **Justification :** conserver indéfiniment le numéro d'une personne qui s'est désabonnée est
+  indéfendable devant n'importe quelle autorité de protection des données, et devant la personne
+  elle-même. Le chiffrement protège d'une fuite, il ne justifie pas la conservation.
+- **Alternatives écartées :** s'en remettre au chiffrement (protège du vol, pas de l'excès de
+  conservation) ; écrire la politique sans l'implémenter (c'est ce qu'on reproche aux autres) ;
+  tout supprimer à la fin de chaque saison (casserait l'anti-abus et le suivi des demandes).
+- **Réserve honnête :** nous n'avons **pas** consulté le cadre exact de l'ARTCI ni effectué de
+  déclaration. Les durées ci-dessous sont un choix de prudence raisonné, pas une conformité établie.
+  Un déploiement réel exige cette vérification, et nous le disons plutôt que de laisser croire.
+- **Conséquences :** tâche T67, fonction de purge appelée par le cycle, durées dans
+  `config/retention.yaml`, et des tests qui vérifient qu'une donnée dépassant sa durée disparaît
+  réellement.
+
 ## DEC-34 — Le recueil de l'avis des habitants est abandonné pour cette livraison
 
 - **Date :** 27 décembre 2026 · **Statut :** Prise par le chef d'équipe
@@ -335,8 +396,8 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
 | DEC-22 | Réaffectation éventuelle de la compétence IoT vers la couche terrain | Cohérence de l'effort avec DEC-04 et DEC-06 | Cette semaine |
 | ~~DEC-16~~ | ✅ Justification écrite de la pile technique — [faite le 25/10](../06-CONCEPTION/architecture.md#4-justification-des-choix-techniques-dec-16), 9 choix justifiés. **Justifications reconstituées : à relire et confirmer par l'équipe** | — | Fait |
 | DEC-17 | Mode de démonstration : en ligne, hors ligne, ou rejeu enregistré | Phase 9, risque R-T2 | Avant la soutenance |
-| DEC-23 | Licence du code, propriété des données, conditions de transmission à un tiers | DEC-25, transmissibilité | Avant le rapport final |
-| DEC-24 | Politique de conservation et de suppression des données personnelles (cadre ARTCI) | DEC-25, risque R-E3 | Avant le rapport final |
+| ~~DEC-23~~ | ✅ Close par **DEC-35** le 02/01/2027 — trois régimes distincts. **Réserve : règlement ESATIC sur la propriété des travaux d'étudiants non vérifié** | — | Fait |
+| ~~DEC-24~~ | ✅ Close par **DEC-36** le 02/01/2027 — durées fixées et purge implémentée (T67). **Réserve : cadre ARTCI non consulté** | — | Fait |
 
 ## DEC-27 — Axe principal : la prévention ; la gestion de crise n'est plus développée
 

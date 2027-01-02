@@ -10,7 +10,7 @@ from datetime import date
 
 from app.db import journaliser, transaction
 from app.securite import masquer_secrets
-from app.services import alertes, capteurs, curage, pluie, score
+from app.services import alertes, capteurs, curage, pluie, retention, score
 from app.services.decision import verrouiller_zone
 
 
@@ -48,6 +48,13 @@ def cycle_complet(collecte: bool = True, chirps: bool = True, aujourdhui: date |
         bilan["escalades"] = alertes.escalader(cx)
         bilan["curages_notifies"] = curage.notifier(cx, aujourdhui)
         bilan["capteurs_muets"] = capteurs.surveiller_silence(cx)
+    # Conservation des données personnelles (DEC-36) : en base d'abord, puis le disque une fois la
+    # transaction validée. Une politique de conservation qui n'est pas appliquée est une promesse.
+    with transaction() as cx:
+        purge = retention.purger(cx, aujourdhui)
+    fichiers = purge.pop("fichiers_a_effacer")
+    purge["photos_effacees"] = retention.effacer_fichiers(fichiers)
+    bilan["retention"] = purge
     return bilan
 
 

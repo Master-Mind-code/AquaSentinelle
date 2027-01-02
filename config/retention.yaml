@@ -1,0 +1,36 @@
+# Durées de conservation des données personnelles (DEC-36, T67, 02/01/2027).
+#
+# Avant ce fichier, AUCUNE donnée personnelle n'était jamais supprimée : le contact chiffré d'une
+# personne désabonnée restait en base indéfiniment. Le chiffrement protège d'une fuite ; il ne
+# justifie pas la conservation.
+#
+# Toutes les durées sont en jours et s'appliquent à une date de référence propre à chaque donnée.
+# Le code applicatif n'en contient aucune : il les lit ici.
+#
+# RÉSERVE : ces durées sont un choix de prudence raisonné. Le cadre exact de l'ARTCI n'a PAS été
+# consulté et aucune déclaration n'a été faite. Un déploiement réel exige cette vérification.
+
+# Abonnés désabonnés : la ligne entière est SUPPRIMÉE (contact chiffré et empreinte).
+# 30 jours, pour couvrir un désabonnement par erreur et un réabonnement rapide, sans plus.
+abonnes_desabonnes_jours: 30
+
+# Demandes d'aide closes : le contact chiffré est EFFACÉ, la demande reste (situation, zone, date).
+# L'existence d'une demande est une information utile au service ; le numéro de la personne ne l'est
+# plus une fois la demande close. 90 jours pour permettre un suivi ou une réclamation.
+demandes_aide_closes_jours: 90
+
+# Photos de terrain : visages floutés et EXIF déjà supprimés à l'envoi, mais une photo de rue
+# reste une donnée de contexte. Le fichier est effacé et la colonne mise à nul ; la classification
+# (propre / partiel / bouché) et sa date restent, ce qui suffit au suivi des caniveaux.
+# 365 jours : une saison des pluies complète, pour pouvoir comparer d'une année sur l'autre.
+photos_jours: 365
+
+# Journal d'actions : conservé un an. Il sert à rendre compte (qui a validé quelle alerte), ce qui
+# suppose de le garder assez longtemps, et pas davantage.
+journal_jours: 365
+
+# Positions des signalements citoyens : NON purgées, et c'est un choix motivé.
+# Un signalement décrit un LIEU (route inondée, caniveau bouché), pas une personne : aucun contact
+# n'y est attaché. Les effacer détruirait la carte publique sans protéger quiconque.
+# Ce qui est purgé dans un signalement, c'est sa photo, selon photos_jours ci-dessus.
+signalements_positions_purgees: false
