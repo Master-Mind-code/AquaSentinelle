@@ -395,10 +395,20 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
      disque et plus rien en base ne permettait de le retrouver pour réessayer. L'ordre est inversé —
      `purger()` ne détache plus rien, `detacher_photos()` n'efface la référence que des fichiers
      réellement partis, et un échec est donc repris au cycle suivant.
-- **Preuve :** `tests/test_retention.py`, **13 tests** ; ceux qui couvrent les défauts graves ont
+- **Preuve :** `tests/test_retention.py`, **14 tests** ; ceux qui couvrent les défauts graves ont
   été vérifiés **capables d'échouer** en réintroduisant le code d'origine.
-- **Ce que ces huit défauts enseignent :** un module de conservation est exactement le genre de code
-  qui « marche » sans rien faire. Sept des huit auraient laissé la politique inappliquée tout en
+- **Deux défauts encore, à une troisième revue, dont un que j'avais introduit :**
+  9. *La lecture des photos n'était plus sous point de reprise.* En séparant lecture et
+     détachement (défaut 8), j'ai sorti `photos_a_effacer()` du mécanisme qui isole chaque
+     catégorie : une erreur de lecture aurait annulé les cinq catégories déjà traitées. Remise sous
+     point de reprise. **Corriger un défaut en en créant un autre est le risque courant d'une
+     réorganisation faite vite.**
+  10. *Corriger `aide.creer()` ne protégeait que l'avenir.* Les lignes de journal déjà écrites
+      portaient encore la position. `_journal_aide_historique()` les caviarde, et le fait de façon
+      **idempotente à chaque cycle** plutôt que par une migration à lancer une fois — qu'on
+      oublierait sur une base déjà déployée.
+- **Ce que ces dix défauts enseignent :** un module de conservation est exactement le genre de code
+  qui « marche » sans rien faire. Huit des dix auraient laissé la politique inappliquée tout en
   affichant un bilan rassurant. Aucun n'aurait été trouvé en relisant le code ; tous l'ont été en
   confrontant le code au schéma réel et aux chemins réellement écrits sur le disque.
 

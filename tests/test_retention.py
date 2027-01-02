@@ -335,3 +335,32 @@ def test_le_journal_ne_porte_jamais_la_position_d_une_demande_d_aide():
             assert "5.33" not in message and "4.01" not in message, f"position dans le journal : {message}"
             assert "premier étage" not in message and "pharmacie" not in message
         cx.rollback()
+
+
+def test_les_lignes_de_journal_deja_ecrites_sont_caviardees():
+    """Corriger aide.creer() ne protège que l'avenir : les lignes déjà écrites portent la position.
+
+    Une correction qui ne traite pas l'existant n'est qu'une moitié de correction. Le caviardage est
+    idempotent : il tourne à chaque cycle sans effet une fois fait, plutôt que de dépendre d'une
+    migration qu'on oublierait de lancer sur une base déjà déployée.
+    """
+    from app.db import transaction
+    from app.services.retention import purger
+    with transaction() as cx:
+        cx.execute(text("""
+            INSERT INTO journal (type, message) VALUES
+              ('aide', 'demande 4242 : bloque (5.33333, -4.01234)'),
+              ('aide', 'demande 4243 : blesse (derrière la pharmacie du Plateau)'),
+              ('aide', 'demande 4244 : bloque, zone cocody')
+        """))
+        bilan = purger(cx, AUJOURDHUI)
+        assert bilan["journal_aide_caviarde"] >= 2
+        messages = [r[0] for r in cx.execute(text(
+            "SELECT message FROM journal WHERE type = 'aide' AND message LIKE 'demande 424%'"))]
+        for m in messages:
+            assert "5.33" not in m and "pharmacie" not in m, f"lieu encore présent : {m}"
+        assert "demande 4242 : bloque" in messages
+        assert "demande 4244 : bloque, zone cocody" in messages, "une ligne déjà propre ne doit pas être touchée"
+        # idempotence : un second passage ne trouve plus rien à caviarder
+        assert purger(cx, AUJOURDHUI)["journal_aide_caviarde"] == 0
+        cx.rollback()

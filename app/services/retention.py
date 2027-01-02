@@ -165,6 +165,23 @@ def _relais_inactifs(cx: Connection, limite: date) -> int:
     """), {"limite": limite}).rowcount
 
 
+def _journal_aide_historique(cx: Connection) -> int:
+    """Retire le lieu des lignes de journal « aide » écrites AVANT la correction du 02/01/2027.
+
+    Corriger `aide.creer()` ne protège que les demandes à venir : les lignes déjà écrites portent
+    encore la position GPS à cinq décimales ou le repère en clair. Une correction qui ne traite pas
+    l'existant n'est qu'une moitié de correction.
+
+    Idempotent : une ligne déjà caviardée ne correspond plus au motif. La fonction peut donc tourner
+    à chaque cycle sans effet ni coût, et n'a pas besoin d'une migration à lancer une seule fois —
+    qu'on oublierait de lancer sur une base déjà déployée.
+    """
+    return cx.execute(text(r"""
+        UPDATE journal SET message = regexp_replace(message, ' \(.*\)$', '')
+        WHERE type = 'aide' AND message ~ '^demande [0-9]+ : [^(]+ \(.+\)$'
+    """)).rowcount
+
+
 def purger(cx: Connection, aujourdhui: date | None = None) -> dict:
     """Applique les durées de conservation. Renvoie le bilan et les fichiers à effacer ensuite.
 
@@ -180,6 +197,7 @@ def purger(cx: Connection, aujourdhui: date | None = None) -> dict:
         ("relais_anonymises", lambda: _relais_inactifs(cx, _limite("relais_inactifs_jours", aujourdhui))),
         ("journal_purge", lambda: cx.execute(text("DELETE FROM journal WHERE le < :limite"),
                                             {"limite": _limite("journal_jours", aujourdhui)}).rowcount),
+        ("journal_aide_caviarde", lambda: _journal_aide_historique(cx)),
     )
     for nom, action in taches:
         point = cx.begin_nested()
@@ -189,8 +207,19 @@ def purger(cx: Connection, aujourdhui: date | None = None) -> dict:
         except Exception as e:
             point.rollback()
             bilan[nom] = f"echec: {type(e).__name__}"
-    fichiers = photos_a_effacer(cx, aujourdhui)
-    bilan["photos_au_terme"] = len(fichiers)
+    # Sous point de reprise comme les autres : une lecture qui échoue ne doit pas emporter les
+    # catégories déjà traitées. Regression introduite le 02/01/2027 en séparant lecture et
+    # détachement, relevée le jour même.
+    point = cx.begin_nested()
+    try:
+        fichiers = photos_a_effacer(cx, aujourdhui)
+        bilan["photos_au_terme"] = len(fichiers)
+        point.commit()
+    except Exception as e:
+        point.rollback()
+        fichiers = []
+        bilan["photos_au_terme"] = f"echec: {type(e).__name__}"
+
     journaliser(cx, "retention", "purge : " + ", ".join(f"{c}={v}" for c, v in bilan.items()))
     return {**bilan, "fichiers_a_effacer": fichiers}
 
