@@ -1,0 +1,37 @@
+# Veille à 72 heures sur les 13 communes du District (T59, 02/01/2027).
+#
+# Ce fichier porte TOUS les paramètres de la veille. Le code applicatif n'en contient aucun :
+# règle non négociable du dépôt (CLAUDE.md).
+#
+# Pourquoi 3 jours : l'API de prévision Open-Meteo sert les modèles à courte échéance avec une
+# qualité qui se dégrade vite ; au-delà de 72 h la prévision de pluie convective sur Abidjan n'a
+# plus de valeur décisionnelle. La collecte (app/services/pluie.py) en demande 2 par défaut, donc
+# l'horizon effectif dépend de ce qui a été collecté : la veille affiche l'horizon réellement couvert.
+horizon_jours: 3
+
+# Règle de classement des communes. Ce n'est PAS un score composé : aucune pondération n'est
+# appliquée entre les trois composantes, parce qu'aucune pondération ne serait validée.
+# Les communes sont triées par niveau de pluie prévu, puis, à niveau égal, par population exposée.
+# Une commune sans donnée de pluie est placée à part, jamais en vert par défaut.
+classement:
+  - niveau_pluie_decroissant
+  - population_exposee_decroissante
+
+# Nombre de carreaux de 100 m proposés par commune quand la veille monte.
+carreaux_par_commune: 10
+
+# État de preuve de chaque composante, affiché à côté de la composante elle-même.
+# Modifier ce texte demande de modifier la preuve correspondante, pas l'inverse.
+preuves:
+  quand: >-
+    Prévision issue du maximum de cinq modèles (ECMWF IFS, GFS, ICON, Météo-France, UKMO).
+    Seuils calibrés le 04/10/2026 sur 11 événements confirmés : 4 détectés sur 7 à 30 mm prévus.
+    Échantillon petit ; à revoir à chaque nouvel événement documenté.
+  ou: >-
+    Susceptibilité du terrain (carte v0). NON CORROBORÉE pour l'inondation : la validation T55
+    donne un rapport à l'attendu de 1,01, c'est-à-dire une détection équivalente au hasard.
+    Conservée pour le glissement de terrain et pour situer la population exposée, pas pour décider.
+  pourquoi: >-
+    État d'évacuation des eaux relevé sur le terrain (points de contrôle des caniveaux).
+    Couverture partielle : une commune sans point de contrôle frais n'a pas de mesure, ce qui
+    n'est pas la même chose qu'un bon état. T55 a montré que c'est l'information manquante.

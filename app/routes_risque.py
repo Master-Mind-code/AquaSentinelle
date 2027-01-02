@@ -10,6 +10,7 @@ from fastapi.responses import Response
 
 from app.db import transaction
 from app.services import tableau_prevention
+from app.services import anticipation as ant
 from app.services import zones_risque as zr
 
 router = APIRouter(prefix="/api/risque", tags=["zones à risque"])
@@ -25,6 +26,29 @@ def meta():
     """Sources, licences, dates des couches et statut de validation."""
     with transaction() as cx:
         return zr.meta(cx)
+
+
+@router.get("/veille")
+def veille():
+    """Veille à 72 h : les 13 communes classées selon la regle déclarée en configuration.
+
+    Trois composantes séparées, jamais fondues dans un score : quand (prévision), où (terrain),
+    pourquoi (évacuation des eaux). Chacune porte son état de preuve.
+    """
+    with transaction() as cx:
+        _carte(cx)
+        return ant.veille(cx)
+
+
+@router.get("/veille/{commune_id}")
+def veille_commune(commune_id: str):
+    """Une commune de la veille, avec les carreaux de 100 m à regarder d'abord."""
+    with transaction() as cx:
+        _carte(cx)
+        r = ant.commune(cx, commune_id)
+    if r is None:
+        raise HTTPException(404, "Commune inconnue")
+    return r
 
 
 @router.get("/communes")

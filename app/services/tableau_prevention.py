@@ -91,11 +91,18 @@ def _par_commune(cx: Connection) -> dict[str, dict]:
 
 
 def _zone_alerte_par_commune(cx: Connection) -> dict[str, str]:
-    """Zone d'alerte pluie du District la plus proche du centre de chaque commune (lien provisoire, revu en T29)."""
+    """Zone d'alerte pluie de chaque commune.
+
+    Depuis T58 (02/01/2027), chacune des 13 communes a SA zone de prévision : on prend donc la zone
+    qui porte l'identifiant de la commune. Le plus-proche-voisin ne sert plus que de filet de
+    sécurité si une zone venait à manquer. Sans cette préférence, Abobo restait rattachée à Anyama,
+    a 10 km, parce que le centre géométrique de son contour tombe loin de ses quartiers bâtis.
+    """
     rows = cx.execute(text("""
         SELECT c.id AS commune_id, z.id AS zone_id
         FROM commune c CROSS JOIN LATERAL (
-          SELECT id FROM zone WHERE region = :r ORDER BY centre <-> ST_PointOnSurface(c.contour) LIMIT 1) z
+          SELECT id FROM zone WHERE region = :r
+          ORDER BY (id <> c.id), centre <-> ST_PointOnSurface(c.contour) LIMIT 1) z
     """), {"r": REGION})
     return {r.commune_id: r.zone_id for r in rows}
 

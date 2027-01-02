@@ -55,6 +55,25 @@ def page_zones_risque(request: Request):
     return rendu(request, "zones_risque.html", meta=meta)
 
 
+@router.get("/veille")
+def page_veille(request: Request):
+    """Veille à 72 h sur les 13 communes (T60) : la page d'entrée de la prévention.
+
+    Trois composantes séparées et jamais fondues : quand (prévision de pluie), où (susceptibilité du
+    terrain, non corroborée pour l'inondation), pourquoi (évacuation des eaux). Chacune porte son
+    état de preuve, lu dans config/veille.yaml.
+    """
+    from app.services import anticipation, zones_risque
+    with transaction() as cx:
+        meta = zones_risque.meta(cx)
+        v = anticipation.veille(cx) if meta["chargee"] else None
+        choisie = request.query_params.get("commune", "")
+        if v and choisie not in {c["id"] for c in v["communes"]}:
+            choisie = ""
+        detail = anticipation.commune(cx, choisie) if v and choisie else None
+    return rendu(request, "veille.html", meta=meta, v=v, detail=detail, commune_choisie=choisie)
+
+
 @router.get("/risque/tableau-de-bord")
 def page_tableau_prevention(request: Request):
     """Tableau de bord prévention (T30, N6) : où agir avant la saison, quoi surveiller dans les 48 h."""

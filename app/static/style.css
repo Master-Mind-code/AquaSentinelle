@@ -1240,3 +1240,33 @@ dialog.guide[open] { animation: monte .4s var(--sortie); }
 .tdb-filtre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .tdb-filtre label { font-weight: 700; margin: 0; }
 .tdb-filtre select { min-height: 44px; min-width: 220px; }
+
+/* --- Veille a 72 h (T60, 02/01/2027) -------------------------------------------------------- */
+/* Les couleurs reprennent les variables du theme : clair et sombre suivent sans regle en double. */
+.veille-datee { margin: 0 0 14px; color: var(--doux); }
+.veille-calme { display: flex; gap: 10px; align-items: flex-start; padding: 14px 18px; margin: 0 0 18px;
+  border-radius: var(--rayon); background: var(--vert-fond); color: var(--vert-encre); }
+
+.veille-preuves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+@media (max-width: 900px) { .veille-preuves { grid-template-columns: minmax(0, 1fr); } }
+.veille-preuve { padding: 16px 18px; border-radius: var(--rayon); border: 1px solid var(--trait, rgba(128,128,128,.28)); }
+.veille-preuve h3 { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-size: 17px; }
+.veille-preuve p { margin: 0 0 8px; font-size: 15px; }
+.veille-etat { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px;
+  font: 700 13px/1.4 var(--police); }
+.veille-etat-calibre { background: var(--vert-fond); color: var(--vert-encre); }
+.veille-etat-negatif { background: var(--rouge-fond); color: var(--rouge-encre); }
+.veille-etat-partiel { background: var(--orange-fond); color: var(--orange-encre); }
+.veille-regle { margin: 12px 0 0; font-size: 15px; }
+
+.veille-niveau { display: inline-block; min-width: 8ch; text-align: center; padding: 3px 10px;
+  border-radius: 999px; font: 700 14px/1.5 var(--police); text-transform: uppercase; letter-spacing: .04em; }
+.veille-vert { background: var(--vert-fond); color: var(--vert-encre); }
+.veille-orange { background: var(--orange-fond); color: var(--orange-encre); }
+.veille-rouge { background: var(--rouge-fond); color: var(--rouge-encre); }
+/* « inconnu » n'emprunte PAS le vert : une panne de collecte ne doit jamais se lire comme une accalmie. */
+.veille-inconnu { background: var(--info-fond); color: var(--info-encre); }
+.veille-non-mesure { font-style: italic; color: var(--info-encre); }
+.veille-table th[scope="row"] a { font-weight: 700; }
+.veille-table tr.veille-surveiller th[scope="row"] { box-shadow: inset 3px 0 0 var(--champ-orange); padding-left: 10px; }
+.veille-note { margin: 12px 0 0; font-size: 15px; }

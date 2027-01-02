@@ -11,6 +11,25 @@ zones:
   - {id: yopougon, nom: Yopougon, region: District d'Abidjan, type: urbaine, lat: 5.3350, lon: -4.0870}
   - {id: abobo, nom: Abobo, region: District d'Abidjan, type: urbaine, lat: 5.4167, lon: -4.0167}
   - {id: anyama, nom: Anyama, region: District d'Abidjan, type: urbaine, lat: 5.4950, lon: -4.0517}
+  # Les neuf autres communes du District, ajoutées le 02/01/2027 (T58) : sans elles, la veille
+  # ne pouvait rien dire de 9 communes sur 13.
+  #
+  # Coordonnées = CENTROÏDE DES BÂTIMENTS de la commune (958 210 bâtiments importés, Google Open
+  # Buildings v3), c'est-à-dire le point où se trouvent réellement les habitants — et non le centre
+  # géométrique du contour. L'écart compte : pour Abobo, dont la commune s'étend loin à l'ouest sur
+  # des terrains peu bâtis, ST_PointOnSurface tombe à 10,3 km du centroïde bâti. Prendre le contour
+  # aurait place le point de prévision là où personne n'habite.
+  # Les quatre zones déjà présentes ne sont PAS déplacées : leur historique de pluie en dépend, et
+  # le centre saisi à la main pour Abobo se trouve à 1,6 km du centroïde bâti — il était juste.
+  - {id: adjame, nom: Adjamé, region: District d'Abidjan, type: urbaine, lat: 5.3653, lon: -4.0222}
+  - {id: bingerville, nom: Bingerville, region: District d'Abidjan, type: urbaine, lat: 5.3553, lon: -3.8853}
+  - {id: cocody, nom: Cocody, region: District d'Abidjan, type: urbaine, lat: 5.3748, lon: -3.9692}
+  - {id: koumassi, nom: Koumassi, region: District d'Abidjan, type: urbaine, lat: 5.2997, lon: -3.9522}
+  - {id: marcory, nom: Marcory, region: District d'Abidjan, type: urbaine, lat: 5.299, lon: -3.9775}
+  - {id: plateau, nom: Plateau, region: District d'Abidjan, type: urbaine, lat: 5.3279, lon: -4.022}
+  - {id: port-bouet, nom: Port-Bouët, region: District d'Abidjan, type: urbaine, lat: 5.2583, lon: -3.9253}
+  - {id: songon, nom: Songon, region: District d'Abidjan, type: urbaine, lat: 5.3316, lon: -4.2165}
+  - {id: treichville, nom: Treichville, region: District d'Abidjan, type: urbaine, lat: 5.3003, lon: -4.0059}
   # --- Littoral ---
   - {id: grand-bassam, nom: Grand-Bassam, region: Sud-Comoé, type: mixte, lat: 5.2110, lon: -3.7390,
      riviere: {nom: Comoé, lat: 5.325, lon: -3.675}}

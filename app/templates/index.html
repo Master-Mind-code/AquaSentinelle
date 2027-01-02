@@ -129,7 +129,7 @@
 <script>(function () { var t; try { t = localStorage.getItem("aqua-theme"); } catch (e) {}
   if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", t); })();</script>
-<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux de vigilance · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte publique des alertes et signalements · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% elif page == "tableau_prevention" %}Tableau de bord prévention · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
+<title>{% if page == "accord" %}Accord et qualité de l'IA · AquaSentinelle{% elif page == "accueil" %}Niveaux de vigilance · AquaSentinelle CI{% elif page == "aide" %}Demande d'aide d'urgence · AquaSentinelle{% elif page == "aide_suivi" %}Suivi de votre demande · AquaSentinelle{% elif page == "carte" %}Tableau de bord · AquaSentinelle{% elif page == "carte_publique" %}Carte publique des alertes et signalements · AquaSentinelle CI{% elif page == "connexion" %}Connexion · AquaSentinelle{% elif page == "erreur" %}Erreur · AquaSentinelle{% elif page == "guide_video" %}Comment utiliser AquaSentinelle · vidéo{% elif page == "op_aide" %}Demandes d'aide · AquaSentinelle{% elif page == "op_capteurs" %}Capteurs · AquaSentinelle{% elif page == "op_lieux" %}Lieux sûrs · AquaSentinelle{% elif page == "pluviometre" %}Pluviomètre · AquaSentinelle{% elif page == "prevention" %}Prévention et consignes · AquaSentinelle CI{% elif page == "relais" %}Point {{ point.id }} · AquaSentinelle{% elif page == "relais_merci" %}Merci · AquaSentinelle{% elif page == "signaler" %}Signaler un problème · AquaSentinelle{% elif page == "signaler_merci" %}Merci · AquaSentinelle{% elif page == "simulation" %}Simulation · AquaSentinelle{% elif page == "veille" %}Veille à 72 heures · AquaSentinelle CI{% elif page == "zones_risque" %}Zones à risque · AquaSentinelle CI{% elif page == "tableau_prevention" %}Tableau de bord prévention · AquaSentinelle CI{% else %}AquaSentinelle CI{% endif %}</title>
 <link rel="icon" href="/static/logo-picto.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
@@ -692,6 +692,139 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
      (r.pic_prevu != null ? `Débit maximal prévu sur 7 jours : <b>${r.pic_prevu.toFixed(0)} m³/s</b>` : ""));
 }));
 </script>
+{% elif page == "veille" %}
+{#- T60 (02/01/2027) : veille à 72 h sur les 13 communes. Trois composantes séparées, jamais fondues
+    dans un score : quand (prévision), où (terrain), pourquoi (évacuation). Chacune porte sa preuve. -#}
+<section class="tete" aria-labelledby="titre-page">
+  <div class="tete-texte">
+    <h1 id="titre-page">Veille à 72 heures</h1>
+    <p class="tete-chapeau">Les 13 communes du District d'Abidjan, classées selon ce que la pluie prévue
+      annonce pour les prochains jours &mdash; et non selon le seul relief. L'outil dit aussi ce qu'il ne
+      sait pas faire.</p>
+    <div class="tete-actions">
+      <a class="bouton" href="/risque/tableau-de-bord">{{ icone('chart-column') }}Tableau de bord</a>
+      <a class="bouton leger" href="/risque">{{ icone('map') }}Carte des zones à risque</a>
+    </div>
+  </div>
+</section>
+
+{% if not v %}
+<p class="alerte-boite">La carte des zones à risque n'est pas encore chargée sur ce serveur : la veille
+  ne peut pas situer la population exposée. Lancer <code>scripts/importer_carte_v0.py</code>.</p>
+{% else %}
+
+<p class="veille-datee">Situation établie le <b>{{ v.date }}</b> &middot; horizon demandé
+  <b>{{ v.horizon_jours }} jours</b>, horizon réellement couvert par la prévision
+  <b>{{ v.jours_couverts }} jour{{ 's' if v.jours_couverts > 1 else '' }}</b>.
+  {% if v.jours_couverts < v.horizon_jours %}<br>La collecte n'a pas encore rempli tout l'horizon :
+  ce qui est affiché porte sur les jours couverts, pas sur les {{ v.horizon_jours }}.{% endif %}</p>
+
+{% if v.a_surveiller %}
+<p class="alerte-boite">{{ icone('triangle-alert') }}<span><b>{{ v.a_surveiller }} commune{{ 's' if v.a_surveiller > 1 else '' }}
+  à surveiller</b> sur les {{ v.jours_couverts }} jour{{ 's' if v.jours_couverts > 1 else '' }} couvert{{ 's' if v.jours_couverts > 1 else '' }}.</span></p>
+{% elif v.sans_donnee == v.communes | length %}
+<p class="alerte-boite">{{ icone('triangle-alert') }}<span><b>Aucune prévision disponible</b> pour aucune commune :
+  la collecte n'a pas tourné, ou l'API de prévision n'a pas répondu. <b>L'absence de donnée n'est pas
+  une absence de risque</b> &mdash; cette page ne doit pas être lue comme une accalmie.</span></p>
+{% else %}
+<p class="veille-calme">{{ icone('check') }} Aucune commune n'atteint le seuil de vigilance sur les jours
+  couverts. {% if v.sans_donnee %}<b>{{ v.sans_donnee }} commune{{ 's' if v.sans_donnee > 1 else '' }} sans
+  donnée de pluie</b> : leur situation est inconnue, pas calme.{% endif %}</p>
+{% endif %}
+
+<section class="tdb-bloc" aria-labelledby="titre-composantes">
+  <h2 id="titre-composantes" class="tdb-titre">Sur quoi repose cette veille</h2>
+  <p>Trois questions distinctes, trois sources distinctes, trois niveaux de preuve distincts. Elles ne
+    sont <b>pas fondues dans un score unique</b> : aucune pondération entre elles ne serait validée, et
+    un chiffre unique cacherait lequel des trois porte la décision.</p>
+  <div class="veille-preuves">
+    <article class="veille-preuve">
+      <h3>{{ icone('clock') }} Quand &mdash; la prévision de pluie</h3>
+      <p>{{ v.preuves.quand }}</p>
+      <p class="veille-etat veille-etat-calibre">Calibré sur des événements constatés</p>
+    </article>
+    <article class="veille-preuve">
+      <h3>{{ icone('map') }} Où &mdash; la susceptibilité du terrain</h3>
+      <p>{{ v.preuves.ou }}</p>
+      <p class="veille-etat veille-etat-negatif">Validation négative pour l'inondation</p>
+    </article>
+    <article class="veille-preuve">
+      <h3>{{ icone('droplets') }} Pourquoi &mdash; l'évacuation des eaux</h3>
+      <p>{{ v.preuves.pourquoi }}</p>
+      <p class="veille-etat veille-etat-partiel">Couverture partielle du terrain</p>
+    </article>
+  </div>
+  <p class="veille-regle"><b>Règle de classement, déclarée et vérifiable :</b>
+    {% for r in v.regle_de_classement %}{{ r | replace('_', ' ') }}{% if not loop.last %}, puis {% endif %}{% endfor %}.
+    Elle est écrite dans <code>config/veille.yaml</code>, pas dans le code.</p>
+</section>
+
+<section class="tdb-bloc" aria-labelledby="titre-communes">
+  <h2 id="titre-communes" class="tdb-titre">Les 13 communes</h2>
+  <table class="tdb-table veille-table">
+    <caption class="visuellement-cache">Communes du District classées par niveau de pluie prévu puis par population exposée</caption>
+    <thead><tr>
+      <th scope="col" class="nb">#</th><th scope="col">Commune</th><th scope="col">Pluie prévue</th>
+      <th scope="col" class="nb">Habitants exposés</th><th scope="col">Évacuation des eaux</th>
+      <th scope="col">Pourquoi ce rang</th>
+    </tr></thead>
+    <tbody>
+    {% for l in v.communes %}
+      <tr{% if l.a_surveiller %} class="veille-surveiller"{% endif %}>
+        <td class="nb">{{ l.rang }}</td>
+        <th scope="row"><a href="/veille?commune={{ l.id }}">{{ l.nom }}</a></th>
+        <td>{% if l.quand.niveau %}<span class="veille-niveau veille-{{ l.quand.niveau }}">{{ l.quand.niveau }}</span>
+            <span class="nb">{{ l.quand.pluie_prevue_mm | nombre(1) }} mm</span>
+          {% else %}<span class="veille-niveau veille-inconnu">inconnu</span>{% endif %}</td>
+        <td class="nb">{{ l.ou.population_exposee | nombre }}</td>
+        <td>{% if l.pourquoi.mesure %}{{ l.pourquoi.part_bouches_pct | nombre(0) }} % bouchés
+            ({{ l.pourquoi.points_frais }} point{{ 's' if l.pourquoi.points_frais > 1 else '' }})
+          {% else %}<span class="veille-non-mesure">non mesurée</span>{% endif %}</td>
+        <td>{{ l.quand.raison }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="veille-note">&laquo; Habitants exposés &raquo; vient de la carte de susceptibilité, dont la
+    validation est <b>négative pour l'inondation</b> : c'est un ordre de grandeur de population en zone
+    basse ou en pente, pas une prévision de sinistre. &laquo; Non mesurée &raquo; veut dire qu'aucun point
+    de contrôle récent n'existe dans la commune &mdash; ce n'est pas la même chose qu'un bon etat.</p>
+</section>
+
+{% if detail %}
+{% set d = detail.commune %}
+<section class="tdb-bloc" aria-labelledby="titre-detail">
+  <h2 id="titre-detail" class="tdb-titre">{{ d.nom }} &mdash; où regarder d'abord</h2>
+  <p>Si la veille monte sur cette commune, voici les carreaux de 100 m où vivent le plus d'habitants
+    classés à risque par la carte. <b>Ordre de priorité d'inspection, pas prévision d'inondation.</b></p>
+  {% if detail.carreaux %}
+  <table class="tdb-table">
+    <caption class="visuellement-cache">Carreaux de 100 m de {{ d.nom }}, par habitants exposés</caption>
+    <thead><tr><th scope="col" class="nb">#</th><th scope="col" class="nb">Habitants à risque</th>
+      <th scope="col">Cause principale</th><th scope="col" class="nb">Latitude</th><th scope="col" class="nb">Longitude</th></tr></thead>
+    <tbody>
+    {% for c in detail.carreaux %}
+      <tr><td class="nb">{{ loop.index }}</td>
+        <td class="nb">{{ c.population_risque | nombre }}</td>
+        <td>{{ c.cause or "non renseignée" }}</td>
+        <td class="nb">{{ c.lat | nombre(4) if c.lat is defined else "" }}</td>
+        <td class="nb">{{ c.lon | nombre(4) if c.lon is defined else "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Aucun carreau à risque relevé dans cette commune par la carte importée.</p>
+  {% endif %}
+  <p><a class="bouton leger" href="/veille">{{ icone('chevron-left') }}Revenir aux 13 communes</a></p>
+</section>
+{% endif %}
+
+<div class="risque-avertissement" role="note">
+  {{ icone('info') }}
+  <p><b>Une susceptibilité n'est pas une prévision.</b> {{ v.avertissement }}
+    {% if v.statut %}<br><b>{{ v.statut }}</b>{% endif %}</p>
+</div>
+{% endif %}
 {% elif page == "zones_risque" %}
 {#- T28 (N5) : carte publique des zones à risque et fiche « pourquoi ici », d'après la démonstration du géomaticien -#}
 <section class="tete tete-carte tete-risque" aria-labelledby="titre-page">
@@ -786,7 +919,7 @@ fetch("/api/rivieres").then(r => r.json()).then(rs => rs.forEach(r => {
 {% if tdb and tdb.validation %}
 {% set v = tdb.validation %}
 <div class="risque-avertissement" role="note">
-  {{ icone('alerte') }}
+  {{ icone('triangle-alert') }}
   <p><b>Résultat de la validation (T55).</b> Le protocole a été écrit avant le calcul.
     Détection et non-détection sont publiées ensemble, comme nous nous y sommes engagés.</p>
   <table class="tdb-table">
@@ -1879,6 +2012,7 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
   <div class="interieur">
     <a class="marque" href="/risque"><img src="/static/logo-picto.png" alt=""><span>AquaSentinelle <b>CI</b></span></a>
     <nav class="nav-public" id="nav-public" aria-label="Navigation principale">
+      <a href="/veille" {% if chemin == '/veille' %}aria-current="page"{% endif %}>Veille 72 h</a>
       <a href="/risque" {% if chemin == '/risque' %}aria-current="page"{% endif %}>Zones à risque</a>
       <a href="/risque/tableau-de-bord" {% if chemin == '/risque/tableau-de-bord' %}aria-current="page"{% endif %}>Priorités</a>
       <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte publique</a>
@@ -1895,6 +2029,7 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
 </header>
 <div class="menu-mobile" id="menu-mobile">
   <nav aria-label="Menu principal">
+    <a href="/veille" {% if chemin == '/veille' %}aria-current="page"{% endif %}>Veille à 72 heures</a>
     <a href="/risque" {% if chemin == '/risque' %}aria-current="page"{% endif %}>Zones à risque</a>
     <a href="/risque/tableau-de-bord" {% if chemin == '/risque/tableau-de-bord' %}aria-current="page"{% endif %}>Priorités de prévention</a>
     <a href="/carte" {% if chemin == '/carte' %}aria-current="page"{% endif %}>Carte publique</a>
@@ -1922,6 +2057,7 @@ document.getElementById("axe").textContent = jours.length ? `du ${jours[0]} au $
   </div>
   <div class="pied-colonnes">
     <div class="demi"><b>Le portail</b><ul>
+      <li><a href="/veille">Veille à 72 heures</a></li>
       <li><a href="/risque">Zones à risque</a></li><li><a href="/risque/tableau-de-bord">Priorités de prévention</a></li>
       <li><a href="/carte">Carte publique des alertes et signalements</a></li><li><a href="/">Niveaux de vigilance</a></li>
       <li><a href="/signaler">Signaler un problème</a></li><li><a href="/prevention">Consignes</a></li></ul></div>
