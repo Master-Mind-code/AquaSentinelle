@@ -25,8 +25,11 @@ carreaux_par_commune: 10
 preuves:
   quand: >-
     Prévision issue du maximum de cinq modèles (ECMWF IFS, GFS, ICON, Météo-France, UKMO).
-    Seuils calibrés le 04/10/2026 sur 11 événements confirmés : 4 détectés sur 7 à 30 mm prévus.
-    Échantillon petit ; à revoir à chaque nouvel événement documenté.
+    Seuils calibrés le 04/10/2026 sur 11 événements confirmés. Rejeu du 02/01/2027 sur l'archive
+    des prévisions réellement émises (T61) : sur 6 épisodes documentés, la veille serait passée
+    en orange AVANT le début dans 2 cas, et PENDANT dans 5 cas. Les modèles globaux voient mal
+    les orages d'Abidjan à 24 h, d'où un seuil orange bas (30 mm) qui compense leur
+    sous-estimation. C'est une veille de surveillance, pas une prévision.
   ou: >-
     Susceptibilité du terrain (carte v0). NON CORROBORÉE pour l'inondation : la validation T55
     donne un rapport à l'attendu de 1,01, c'est-à-dire une détection équivalente au hasard.
