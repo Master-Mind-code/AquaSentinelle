@@ -255,6 +255,7 @@ def test_le_chemin_des_photos_est_celui_du_disque_pas_un_nom_de_fichier():
     assert not photo_obs.exists(), "la photo d'observation doit être réellement effacée du disque"
     assert not photo_sig.exists(), "la photo de signalement doit être réellement effacée du disque"
     assert bilan["effaces"] >= 2 and bilan["echecs"] == 0
+    assert f"{point_id}/obs-retention.jpg" in bilan["partis"]
 
 
 def test_effacer_fichiers_signale_ses_echecs_au_lieu_de_les_taire():
@@ -264,3 +265,73 @@ def test_effacer_fichiers_signale_ses_echecs_au_lieu_de_les_taire():
     assert bilan["echecs"] == 1, "le chemin sortant du dossier doit être compté comme un échec"
     assert bilan["deja_absents"] == 1
     assert bilan["effaces"] == 0
+
+
+def test_une_photo_non_effacable_garde_sa_reference_en_base():
+    """Le piège « fail-open » : détacher une photo avant de l'avoir effacée la rend ORPHELINE.
+
+    Le fichier reste sur le disque et plus rien en base ne permet de le retrouver pour réessayer.
+    La purge ne détache donc plus rien par elle-même : detacher_photos() ne met à nul que les
+    références des fichiers réellement partis. Relevé par une revue de sécurité le 02/01/2027.
+    """
+    from app.db import transaction
+    from app.services.retention import detacher_photos, photos_a_effacer, purger
+    with transaction() as cx:
+        z = _zone_quelconque(cx)
+        vieux = AUJOURDHUI - timedelta(days=_duree("photos_jours") + 1)
+        sid = cx.execute(text("""
+            INSERT INTO signalement (type, position, zone_id, photo_chemin, recu_le, expire_le)
+            VALUES ('caniveau', ST_SetSRID(ST_MakePoint(-4.01, 5.33), 4326), :z, 'orpheline.jpg', :d, :d)
+            RETURNING id
+        """), {"z": z, "d": vieux}).scalar_one()
+        purger(cx, AUJOURDHUI)
+        reste = cx.execute(text("SELECT photo_chemin FROM signalement WHERE id = :i"), {"i": sid}).scalar_one()
+        assert reste == "orpheline.jpg", "purger() ne doit PAS détacher la photo avant son effacement"
+        assert "signalements/orpheline.jpg" in photos_a_effacer(cx, AUJOURDHUI)
+        # effacement réussi : la référence part alors, et seulement alors
+        detacher_photos(cx, ["signalements/orpheline.jpg"])
+        apres = cx.execute(text("SELECT photo_chemin FROM signalement WHERE id = :i"), {"i": sid}).scalar_one()
+        assert apres is None
+        cx.rollback()
+
+
+def test_un_relais_anonymise_perd_aussi_son_pseudo():
+    """Le pseudo est le nom d'utilisateur Telegram (bot/telegram_bot.py) : un identifiant direct.
+    La première version le conservait en affirmant qu'il « ne désigne personne ». C'était faux."""
+    from app.db import transaction
+    from app.securite import chiffrer
+    from app.services.retention import purger
+    with transaction() as cx:
+        z = _zone_quelconque(cx)
+        vieux = AUJOURDHUI - timedelta(days=_duree("relais_inactifs_jours") + 1)
+        rid = cx.execute(text("""
+            INSERT INTO relais (zone_id, pseudo, contact_chiffre, telegram_id, consentement, cree_le)
+            VALUES (:z, 'kouassi_jean', :c, '123456789', true, :d) RETURNING id
+        """), {"z": z, "c": chiffrer("+2250155555555"), "d": vieux}).scalar_one()
+        bilan = purger(cx, AUJOURDHUI)
+        assert bilan["relais_anonymises"] >= 1
+        r = cx.execute(text("SELECT pseudo, contact_chiffre, telegram_id, fiabilite FROM relais WHERE id = :i"),
+                       {"i": rid}).one()
+        assert r.pseudo == f"relais-{rid}", "le pseudo Telegram doit disparaître"
+        assert r.contact_chiffre is None and r.telegram_id is None
+        assert r.fiabilite is not None, "les compteurs de fiabilité restent : ils ne désignent personne"
+        cx.rollback()
+
+
+def test_le_journal_ne_porte_jamais_la_position_d_une_demande_d_aide():
+    """La demande est anonymisée à 90 jours, le journal conservé un an : une position GPS écrite
+    dans le journal y survivrait 275 jours. Relevé par une revue de sécurité le 02/01/2027."""
+    from app.db import transaction
+    from app.services import aide
+    with transaction() as cx:
+        d = aide.creer(cx, situation="bloque", nb_personnes=3, description="premier étage",
+                       lat=5.33333, lon=-4.01234, precision_m=8.0,
+                       lieu_texte="derrière la pharmacie", contact="+2250166666666")
+        lignes = [r[0] for r in cx.execute(text(
+            "SELECT message FROM journal WHERE type = 'aide' AND message LIKE :m"),
+            {"m": f"demande {d['id']} %"})]
+        assert lignes, "la creation doit bien être journalisée"
+        for message in lignes:
+            assert "5.33" not in message and "4.01" not in message, f"position dans le journal : {message}"
+            assert "premier étage" not in message and "pharmacie" not in message
+        cx.rollback()

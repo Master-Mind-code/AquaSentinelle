@@ -383,8 +383,24 @@ faits mais jamais écrite — à confirmer par l'équipe) · `Révisée` · `Aba
      signalement », alors que `signalement.relais_id` en attache un. Corrigée, **pas effacée** : une
      justification fausse dans un fichier de configuration est plus dangereuse qu'une absence de
      justification, parce qu'elle est crue.
-- **Preuve :** `tests/test_retention.py`, 10 tests ; les deux qui couvrent les défauts graves ont
+- **Trois défauts de plus, relevés par une seconde revue le même jour :**
+  6. *Le journal gardait la position d'une personne en détresse.* `aide.creer()` y écrivait la
+     position GPS à cinq décimales — un mètre près. La demande est anonymisée à 90 jours, le journal
+     conservé un an : la position y survivait **275 jours**. Le journal ne porte plus que la zone ;
+     les opérateurs reçoivent le lieu par notification, ce qui est le besoin légitime.
+  7. *Le pseudo d'un relais est son nom d'utilisateur Telegram* (`bot/telegram_bot.py` enregistre
+     `username`, à défaut le prénom) : un identifiant direct. La première version le conservait en
+     affirmant qu'il « ne désigne personne ». Faux. Il devient `relais-<id>`.
+  8. *Détacher une photo avant de l'avoir effacée la rendait orpheline* : le fichier restait sur le
+     disque et plus rien en base ne permettait de le retrouver pour réessayer. L'ordre est inversé —
+     `purger()` ne détache plus rien, `detacher_photos()` n'efface la référence que des fichiers
+     réellement partis, et un échec est donc repris au cycle suivant.
+- **Preuve :** `tests/test_retention.py`, **13 tests** ; ceux qui couvrent les défauts graves ont
   été vérifiés **capables d'échouer** en réintroduisant le code d'origine.
+- **Ce que ces huit défauts enseignent :** un module de conservation est exactement le genre de code
+  qui « marche » sans rien faire. Sept des huit auraient laissé la politique inappliquée tout en
+  affichant un bilan rassurant. Aucun n'aurait été trouvé en relisant le code ; tous l'ont été en
+  confrontant le code au schéma réel et aux chemins réellement écrits sur le disque.
 
 ## DEC-34 — Le recueil de l'avis des habitants est abandonné pour cette livraison
 

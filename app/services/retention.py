@@ -22,9 +22,21 @@ module, et traités ici. Ils sont documentés parce qu'ils sont faciles à réin
 4. **Un signalement n'est pas anonyme.** ``signalement.relais_id`` le relie à une personne
    identifiée. Le fichier de configuration affirmait le contraire : c'était faux, et corrigé.
 
-Deux temps, volontairement séparés : :func:`purger` agit en base et **renvoie** les fichiers à
-effacer sans y toucher ; :func:`effacer_fichiers` fait le travail sur le disque, **après**
-validation de la transaction. Les mélanger perdrait des fichiers si la transaction était annulée.
+Une seconde revue, le même jour, en a relevé trois de plus, également traités :
+
+5. **Le journal gardait la position d'une personne en détresse.** `aide.creer()` y écrivait la
+   position GPS à cinq décimales. La demande est anonymisée à 90 jours, le journal conservé un an :
+   la position y survivait 275 jours. Le journal ne porte plus que la zone.
+6. **Le pseudo d'un relais est le nom d'utilisateur Telegram**, donc un identifiant direct. Il est
+   remplacé par `relais-<id>`, et non conservé comme l'affirmait la première version.
+7. **Détacher une photo avant de l'avoir effacée la rendait orpheline** : le fichier restait sur le
+   disque et plus rien ne permettait de le retrouver. L'ordre est inversé, voir ci-dessous.
+
+**Trois temps, dans cet ordre, et l'ordre est le correctif :** :func:`purger` agit en base ;
+:func:`photos_a_effacer` dit quels fichiers sont au terme **sans rien détacher** ;
+:func:`effacer_fichiers` travaille sur le disque **après** validation ; :func:`detacher_photos`
+ne met à nul que les références des fichiers réellement partis. Un fichier qu'on n'a pas su
+effacer garde sa référence et sera repris au cycle suivant.
 """
 from __future__ import annotations
 
@@ -79,19 +91,40 @@ def _demandes_aide(cx: Connection, limite: date) -> int:
     """), {"limite": limite}).rowcount
 
 
-def _photos(cx: Connection, limite: date) -> list[str]:
-    """Détache les photos et renvoie leur chemin RELATIF AU DOSSIER DES PHOTOS, tel qu'il faut
-    l'ouvrir : le chemin d'une observation porte déjà son sous-dossier, celui d'un signalement non."""
-    fichiers = [r[0] for r in cx.execute(text("""
+def photos_a_effacer(cx: Connection, aujourdhui: date | None = None) -> list[str]:
+    """Chemins des photos arrivées au terme, RELATIFS AU DOSSIER DES PHOTOS, tels qu'il faut les
+    ouvrir : le chemin d'une observation porte déjà son sous-dossier, celui d'un signalement non.
+
+    **Cette fonction ne détache rien.** La référence en base est le seul moyen de retrouver un
+    fichier pour réessayer : la détacher avant d'avoir réussi à l'effacer rendrait la photo
+    orpheline — présente sur le disque, inaccessible, jamais reprise. Le détachement se fait après,
+    par :func:`detacher_photos`, et seulement pour les fichiers réellement partis.
+    """
+    limite = _limite("photos_jours", aujourdhui or date.today())
+    return [r[0] for r in cx.execute(text("""
         SELECT photo_chemin FROM observation WHERE photo_chemin IS NOT NULL AND recu_le < :limite
         UNION ALL
         SELECT :prefixe || photo_chemin FROM signalement
         WHERE photo_chemin IS NOT NULL AND recu_le < :limite
     """), {"limite": limite, "prefixe": DOSSIER_SIGNALEMENTS + "/"})]
-    for table in ("observation", "signalement"):
-        cx.execute(text(f"UPDATE {table} SET photo_chemin = NULL "
-                        "WHERE photo_chemin IS NOT NULL AND recu_le < :limite"), {"limite": limite})
-    return fichiers
+
+
+def detacher_photos(cx: Connection, partis: list[str]) -> int:
+    """Met `photo_chemin` à nul pour les seuls fichiers qui ne sont plus sur le disque.
+
+    Un fichier qu'on n'a pas su effacer garde sa référence et sera repris au cycle suivant.
+    """
+    if not partis:
+        return 0
+    prefixe = DOSSIER_SIGNALEMENTS + "/"
+    sans_prefixe = [c[len(prefixe):] for c in partis if c.startswith(prefixe)]
+    n = cx.execute(text("UPDATE observation SET photo_chemin = NULL WHERE photo_chemin = ANY(:c)"),
+                   {"c": partis}).rowcount
+    if sans_prefixe:
+        n += cx.execute(text("UPDATE signalement SET photo_chemin = NULL WHERE photo_chemin = ANY(:c)"),
+                        {"c": sans_prefixe}).rowcount
+    journaliser(cx, "retention", f"photos detachees apres effacement : {n}")
+    return n
 
 
 def _signalements(cx: Connection, limite: date) -> int:
@@ -109,14 +142,22 @@ def _signalements(cx: Connection, limite: date) -> int:
 
 
 def _relais_inactifs(cx: Connection, limite: date) -> int:
-    """Efface le contact d'un relais sans aucune activité depuis sa durée de conservation.
+    """Anonymise un relais sans aucune activité depuis sa durée de conservation.
 
-    Le pseudo et les compteurs de fiabilité restent : ils ne désignent personne et le recoupement
-    s'en sert. Ce qui part, c'est ce qui permet de joindre la personne.
+    **Le pseudo part aussi, et c'est une correction.** La première version le conservait en
+    affirmant qu'il « ne désigne personne » : faux. `bot/telegram_bot.py` enregistre comme pseudo
+    le `username` Telegram, ou à défaut le prénom — un identifiant direct. Il est remplacé par
+    `relais-<id>`, valeur neutre qui satisfait la contrainte NOT NULL.
+
+    Ce qui reste : les compteurs de fiabilité, dont le recoupement des signalements se sert et qui
+    ne désignent personne.
     """
     return cx.execute(text("""
-        UPDATE relais SET contact_chiffre = NULL, contact_empreinte = NULL, telegram_id = NULL
-        WHERE (contact_chiffre IS NOT NULL OR contact_empreinte IS NOT NULL OR telegram_id IS NOT NULL)
+        UPDATE relais
+        SET contact_chiffre = NULL, contact_empreinte = NULL, telegram_id = NULL,
+            pseudo = 'relais-' || id
+        WHERE (contact_chiffre IS NOT NULL OR contact_empreinte IS NOT NULL
+               OR telegram_id IS NOT NULL OR pseudo <> 'relais-' || id)
           AND cree_le < :limite
           AND NOT EXISTS (SELECT 1 FROM observation o WHERE o.relais_id = relais.id AND o.recu_le >= :limite)
           AND NOT EXISTS (SELECT 1 FROM signalement s WHERE s.relais_id = relais.id AND s.recu_le >= :limite)
@@ -132,7 +173,6 @@ def purger(cx: Connection, aujourdhui: date | None = None) -> dict:
     """
     aujourdhui = aujourdhui or date.today()
     bilan: dict = {}
-    fichiers: list[str] = []
     taches = (
         ("abonnes_supprimes", lambda: _abonnes(cx, _limite("abonnes_desabonnes_jours", aujourdhui))),
         ("demandes_anonymisees", lambda: _demandes_aide(cx, _limite("demandes_aide_closes_jours", aujourdhui))),
@@ -149,15 +189,8 @@ def purger(cx: Connection, aujourdhui: date | None = None) -> dict:
         except Exception as e:
             point.rollback()
             bilan[nom] = f"echec: {type(e).__name__}"
-    point = cx.begin_nested()
-    try:
-        fichiers = _photos(cx, _limite("photos_jours", aujourdhui))
-        bilan["photos_detachees"] = len(fichiers)
-        point.commit()
-    except Exception as e:
-        point.rollback()
-        bilan["photos_detachees"] = f"echec: {type(e).__name__}"
-
+    fichiers = photos_a_effacer(cx, aujourdhui)
+    bilan["photos_au_terme"] = len(fichiers)
     journaliser(cx, "retention", "purge : " + ", ".join(f"{c}={v}" for c, v in bilan.items()))
     return {**bilan, "fichiers_a_effacer": fichiers}
 
@@ -170,7 +203,7 @@ def effacer_fichiers(fichiers: list[str]) -> dict:
     Un fichier déjà absent n'est pas un échec : le but est qu'il ne reste rien.
     """
     dossier = Path(reglages().dossier_photos).resolve()
-    efface, absents, echecs = 0, 0, []
+    efface, absents, echecs, partis = 0, 0, [], []
     for chemin in fichiers:
         f = (dossier / chemin).resolve()
         if not f.is_relative_to(dossier):   # un chemin venu de la base ne sort jamais du dossier
@@ -179,8 +212,10 @@ def effacer_fichiers(fichiers: list[str]) -> dict:
         try:
             f.unlink()
             efface += 1
+            partis.append(chemin)
         except FileNotFoundError:
             absents += 1
+            partis.append(chemin)          # deja absent : le but est qu'il ne reste rien
         except OSError:
-            echecs.append(chemin)
-    return {"effaces": efface, "deja_absents": absents, "echecs": len(echecs)}
+            echecs.append(chemin)          # garde sa reference : repris au cycle suivant
+    return {"effaces": efface, "deja_absents": absents, "echecs": len(echecs), "partis": partis}

@@ -52,7 +52,14 @@ def cycle_complet(collecte: bool = True, chirps: bool = True, aujourdhui: date |
     # transaction validée. Une politique de conservation qui n'est pas appliquée est une promesse.
     with transaction() as cx:
         purge = retention.purger(cx, aujourdhui)
-    purge["fichiers"] = retention.effacer_fichiers(purge.pop("fichiers_a_effacer"))
+    # Le disque APRÈS la base, et le détachement APRÈS le disque : une photo dont l'effacement
+    # échoue garde sa référence, seul moyen de la reprendre au cycle suivant.
+    fichiers = retention.effacer_fichiers(purge.pop("fichiers_a_effacer"))
+    if fichiers["partis"]:
+        with transaction() as cx:
+            retention.detacher_photos(cx, fichiers.pop("partis"))
+    fichiers.pop("partis", None)
+    purge["fichiers"] = fichiers
     bilan["retention"] = purge
     return bilan
 

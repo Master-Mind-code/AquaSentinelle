@@ -47,7 +47,11 @@ def creer(cx: Connection, situation: str, nb_personnes: int | None, description:
     ou = f"{lat:.5f}, {lon:.5f}" if lat is not None else lieu_texte
     notifier_operateurs(cx, f"DEMANDE D'AIDE n° {did} : {SITUATIONS[situation]}, {nb_personnes or '?'} personne(s), "
                         f"{ou}. {reglages().base_url}/operateur/aide")
-    journaliser(cx, "aide", f"demande {did} : {situation} ({ou})")
+    # Le journal ne porte PAS le lieu. La position GPS à cinq décimales (un mètre près) ou le repère
+    # en clair identifient une personne en détresse chez elle ; la demande est anonymisée au bout de
+    # 90 jours (DEC-36) mais le journal est conservé un an, et la position y survivrait.
+    # Les opérateurs reçoivent le lieu par notification, ce qui est le besoin légitime.
+    journaliser(cx, "aide", f"demande {did} : {situation}, zone {zone or 'inconnue'}")
     return {"id": did, "jeton": jeton}
 
 

@@ -6,8 +6,16 @@ N'y ajouter que ce qui est **durable et non déductible du code**. Tout le reste
 ## Ce qu'est le projet, depuis le 10 novembre 2026
 
 Outil d'aide à la décision pour la **prévention** des inondations et glissements de terrain dans les
-**13 communes du District d'Abidjan**. Question à laquelle il répond : « ma maison est-elle dans une
-zone basse ou sur une pente à évacuer ? »
+**13 communes du District d'Abidjan**. Deux questions, à deux horizons :
+
+- pour un service technique, chaque matin : « quelles communes surveiller dans les 72 prochaines
+  heures, et pourquoi ? » → `/veille`, `app/services/anticipation.py` (T59/T60, 02/01/2027)
+- pour un habitant : « ma maison est-elle dans une zone basse ou sur une pente à évacuer ? » → `/risque`
+
+**Ne pas confondre quatre mots**, le dépôt les distingue partout : une *susceptibilité* n'a pas
+d'horizon ; une *veille* dit quoi surveiller à 72 h ; une *prévision* annonce une valeur ; une
+*alerte* demande de prévenir la population. Le projet livre la susceptibilité et la veille. Il
+**consomme** des prévisions, il n'en produit pas.
 
 La gestion de crise n'est plus développée (DEC-27). Le module caniveaux est conservé et testé mais
 **au second plan** (DEC-28) : ce n'est plus le cœur ni l'innovation revendiquée. Les documents
@@ -23,10 +31,10 @@ docker compose up -d db          # PostGIS sur le port 5434 (5432 et 5433 souven
 python -m pytest -q              # depuis la RACINE du dépôt
 ```
 
-Sans la base, **94 tests sur 127 sont silencieusement sautés** et la suite paraît verte. Toujours
+Sans la base, **129 tests sur 162 sont silencieusement sautés** (mesuré le 02/01/2027) et la suite paraît verte. Toujours
 démarrer `db` avant de conclure quoi que ce soit d'un `pytest`.
 
-**État de référence attendu : 134 passent, 3 échouent** (relevé du 27/12/2026). Les 3 échecs (`test_integration.py`,
+**État de référence attendu : 159 passent, 3 échouent** (relevé du 02/01/2027). Les 3 échecs (`test_integration.py`,
 floutage des visages) viennent du poste, pas du code : plusieurs paquets OpenCV y coexistent et
 c'est `opencv-python-headless` 5.1 qui est importé, alors que `requirements-app.txt` épingle
 `>=4.9,<5` parce qu'OpenCV 5 a retiré `CascadeClassifier`. **Ne pas modifier le code pour les faire
@@ -43,7 +51,8 @@ Audit du 27/12/2026 (`docs/00-PILOTAGE/AUDIT_PERIMETRE_2026-12-27.md`) : l'appli
 routes, dont 15 seulement** servent l'objectif annoncé, et 37 % des services relèvent de la
 prévention. Cause : le recadrage a **ajouté** la prévention sans **retirer** la chaîne d'alerte.
 
-**Cœur** (revendiqué) : carte de susceptibilité, `/api/risque`, tableau de bord, base d'événements.
+**Cœur** (revendiqué) : **veille à 72 h** (`/veille`), carte de susceptibilité, `/api/risque`,
+tableau de bord, base d'événements.
 **Second plan** (conservé, testé, non revendiqué) : alerte pluie, caniveaux, relais, QR, photos —
 à ne pas supprimer, car T55 montre que l'évacuation des eaux est l'information manquante.
 **Hors périmètre démontré** : couverture nationale hors District, crues de fleuve, capteurs IoT
@@ -84,6 +93,15 @@ c'est ce qui a fait dire à un professeur que le projet était « un peu lourd �
   bâtiment porte un `commune_id` unique et la somme des compteurs égale exactement les 958 210
   bâtiments importés. Les totaux restent cependant **provisoires** tant que T55 n'a pas validé la
   carte (DEC-29).
+- **Trois composantes de la veille, jamais fondues dans un score** (T59) : *quand* (prévision,
+  calibrée), *où* (terrain, **validation T55 négative**), *pourquoi* (évacuation, couverture
+  partielle). Chacune s'affiche avec son état de preuve, lu dans `config/veille.yaml`. Inventer une
+  pondération entre elles donnerait une précision que rien ne valide.
+- **Une absence de donnée n'est jamais affichée comme une situation calme.** Une commune sans
+  prévision ressort « inconnu », pas « vert » — un test l'interdit de changer.
+- **Les données personnelles sont supprimées au terme de leur conservation** (DEC-36) :
+  `config/retention.yaml` porte les durées, `app/services/retention.py` les applique, `app/cycle.py`
+  l'appelle. Avant le 02/01/2027, rien n'était jamais supprimé.
 - Afficher sur la carte : « Une susceptibilité n'est pas une prévision », la date de chaque couche,
   et les licences FABDEM V1-2 (CC BY-NC-SA), Google Open Buildings v3, WorldPop,
   © contributeurs OpenStreetMap.
@@ -96,6 +114,12 @@ c'est ce qui a fait dire à un professeur que le projet était « un peu lourd �
 
 Suivi : `../Recadrage_Prevention_2026-11/03_..._Deadlines_v1.2.xlsx` (55 tâches, codes T01–T57,
 membres M1–M5 ; M1 = chef d'équipe). Au 26/12/2026 : 11 terminées au fichier, ~32 % réel. **Présentation le 09/01/2027** : le planning du fichier, calé sur une soutenance au 26/03/2027, est caduc. Périmètre et critères d'acceptation figés dans `docs/05-CAHIER-DES-CHARGES/cahier-des-charges-v2.md` (T18).
+
+Audit stratégique du 02/01/2027 (`docs/00-PILOTAGE/AUDIT_STRATEGIQUE_2027-01-02.md`) : le projet
+disait « où » et jamais « quand », alors qu'il possédait les deux moitiés. T58–T61 ont joint les
+deux. **Résultat mesuré du rejeu (T61) : la veille aurait anticipé 2 épisodes sur 6 avant leur
+début, et en aurait détecté 5 sur 6 pendant.** Les modèles globaux ne voient pas les orages
+convectifs d'Abidjan à 24 h ; c'est une limite de donnée, pas de code.
 
 Le développement a 2 à 10 semaines d'avance ; **le chemin critique est passé côté donnée et
 méthode** : T50 (fiche méthode), T51 (contrôles qualité), T12 (sites constatés), T22 (protocole,
